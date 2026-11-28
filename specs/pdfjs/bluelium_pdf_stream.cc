@@ -8,6 +8,8 @@
 #include "base/functional/bind.h"
 #include "net/base/net_errors.h"
 #include "services/network/public/cpp/url_loader_completion_status.h"
+#include "services/network/public/mojom/early_hints.mojom.h"
+#include "services/network/public/mojom/url_response_head.mojom.h"
 
 namespace extensions {
 
