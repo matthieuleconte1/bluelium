@@ -17,8 +17,9 @@ Usage (depuis n'importe où) :
       (à reprendre au job suivant). 0 : compilation finie.
   build-windows.py refresh  <helium-windows> <dépôt bluelium> <version>
       À la reprise d'un état : réécrit les fichiers créés par la série
-      (NEW_FILES des specs) qui ont changé depuis, et met meta.env à la
-      version demandée. Les éditions (EDITS) ne sont pas rejouées.
+      (NEW_FILES des specs, avec les éditions qui les visent) qui ont changé
+      depuis, et met meta.env à la version demandée. Les éditions des
+      fichiers de Chromium ne sont pas rejouées.
   build-windows.py package  <helium-windows> <dossier de sortie>
       Installateur non signé bluelium-<version>-windows-x64-installer.exe
       (+ .sha256), à partir du script NSIS de Helium renommé.
@@ -148,22 +149,30 @@ def refresh(root, repo, version):
       _, spec, *rest = line.split()
       if spec != '-' and (not rest or 'win' in rest[0].split(',')):
         specs.append(runpy.run_path(str(repo / 'specs' / spec)))
-  # Un fichier neuf qu'une autre spec édite ensuite ne peut pas être réécrit
-  # tel quel (on perdrait l'édition) : il faudrait repréparer.
-  edited = {e[0] for s in specs for e in s.get('EDITS', [])}
-  changed = 0
+  # Contenu attendu des fichiers neufs, éditions des specs suivantes
+  # comprises (même ordre et mêmes règles que apply_spec.py : une spec
+  # applique ses éditions, puis écrit ses fichiers neufs).
+  expected = {}
   for s in specs:
-    for path, content in s.get('NEW_FILES', {}).items():
-      target = SOURCE_TREE / path
-      old = target.read_text(encoding='utf-8') if target.is_file() else None
-      if old == content:
+    for e in s.get('EDITS', []):
+      path, old, new = e[0], e[1], e[2]
+      upstream = e[3] if len(e) > 3 else None
+      text = expected.get(path)
+      if text is None or new in text or (upstream and upstream in text and old not in text):
         continue
-      if path in edited:
-        sys.exit(f'ÉCHEC : {path} a changé mais une spec l\'édite : reprendre ne suffit pas')
-      target.parent.mkdir(parents=True, exist_ok=True)
-      target.write_text(content, encoding='utf-8', newline='\n')
-      changed += 1
-      print(f'réécrit : {path}')
+      if text.count(old) != 1:
+        sys.exit(f'ÉCHEC : motif introuvable dans {path} (fichier neuf de la série)')
+      expected[path] = text.replace(old, new, 1)
+    expected.update(s.get('NEW_FILES', {}))
+  changed = 0
+  for path, content in expected.items():
+    target = SOURCE_TREE / path
+    if target.is_file() and target.read_text(encoding='utf-8') == content:
+      continue
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding='utf-8', newline='\n')
+    changed += 1
+    print(f'réécrit : {path}')
   write_meta(BUILD_DIR, repo, version)
   print(f'=== {changed} fichier(s) de la série mis à jour, version {version}')
 
