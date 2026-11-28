@@ -131,6 +131,12 @@ jobs:
           [ "$code" -le 1 ] || { echo "::error::7z x a échoué (code $code)"; exit "$code"; }
           rm -rf C:/etat-recu
           cat "$HW/build/meta.env"
+      # Reprise sur un état d'avant un correctif : les fichiers neufs de la
+      # série qui ont changé sont réécrits (siso ne recompile que ce qui en
+      # dépend), et la version suit celle du run.
+      - if: ${{ !inputs.premiere }}
+        name: Série à jour dans l'état
+        run: python bluelium/scripts/build-windows.py refresh "$HW" bluelium '${{ inputs.version }}'
 
       - id: build
         name: Compilation
@@ -181,7 +187,9 @@ jobs:
           [ "$code" -eq 0 ] || echo "::warning::7z : fichiers ignorés (liens symboliques), voir le log"
           7z t "$ETAT/etat.zip" >/dev/null
           ls -la "$ETAT"
-      - if: steps.emballe.outcome == 'success'
+      # !cancelled() : sinon, après un échec de compilation, l'état n'était
+      # pas envoyé et la reprise repartait de la tranche d'avant.
+      - if: ${{ !cancelled() && steps.emballe.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: windows-etat

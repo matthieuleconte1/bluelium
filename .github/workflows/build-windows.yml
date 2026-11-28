@@ -21,13 +21,6 @@ name: Build Windows
 on:
   schedule:
     - cron: '0 2 * * *'
-  # Branche de mise au point : un changement des workflows Windows lance un
-  # build. À retirer à la fusion dans main.
-  push:
-    branches: [windows-build]
-    paths:
-      - '.github/workflows/build-windows.yml'
-      - '.github/workflows/build-windows-phase.yml'
   workflow_dispatch:
     inputs:
       tag:

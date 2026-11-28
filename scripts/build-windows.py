@@ -15,6 +15,10 @@ Usage (depuis n'importe où) :
       Compile. Sans échéance : jusqu'au bout. Avec : s'arrête à temps
       (RESERVE_MIN minutes avant la fin du job, défaut 60) et sort en 42
       (à reprendre au job suivant). 0 : compilation finie.
+  build-windows.py refresh  <helium-windows> <dépôt bluelium> <version>
+      À la reprise d'un état : réécrit les fichiers créés par la série
+      (NEW_FILES des specs) qui ont changé depuis, et met meta.env à la
+      version demandée. Les éditions (EDITS) ne sont pas rejouées.
   build-windows.py package  <helium-windows> <dossier de sortie>
       Installateur non signé bluelium-<version>-windows-x64-installer.exe
       (+ .sha256), à partir du script NSIS de Helium renommé.
@@ -116,15 +120,52 @@ def prepare(root, repo, version):
   args_gn.write_text(text.replace('\nsymbol_level=1\n', '\nsymbol_level=0\n'), encoding='utf-8')
   gn.gen()
 
+  write_meta(BUILD_DIR, repo, version)
+  print(f'=== préparé : Bluelium {version} (Windows x64), compilation à lancer')
+
+
+def write_meta(build_dir, repo, version):
   couleur = [sys.executable, str(repo / 'tools' / 'couleur.py'), str(repo)]
   serie = subprocess.run(couleur + ['--serie'], capture_output=True, text=True,
                          check=True).stdout.strip()
   nom = subprocess.run(couleur + ['--nom'], capture_output=True, text=True,
                        encoding='utf-8', check=True).stdout.strip()
-  (BUILD_DIR / 'meta.env').write_text(
+  (build_dir / 'meta.env').write_text(
       f'VERSION={version}\nHELIUM_TAG={version.split("-", 1)[0]}\nSERIE={serie}\n'
       f'NOM="{nom}"\nARCH=x64\n', encoding='utf-8', newline='\n')
-  print(f'=== préparé : Bluelium {version} (Windows x64), compilation à lancer')
+
+
+def refresh(root, repo, version):
+  """Remet à jour, dans un arbre déjà préparé, les fichiers neufs de la série."""
+  import runpy
+  repo = Path(repo).resolve()
+  root = helium(root)
+  from scripts import BUILD_DIR, SOURCE_TREE
+  specs = []
+  for line in (repo / 'specs' / 'SERIES').read_text(encoding='utf-8').splitlines():
+    line = line.split('#', 1)[0].strip()
+    if line:
+      _, spec, *rest = line.split()
+      if spec != '-' and (not rest or 'win' in rest[0].split(',')):
+        specs.append(runpy.run_path(str(repo / 'specs' / spec)))
+  # Un fichier neuf qu'une autre spec édite ensuite ne peut pas être réécrit
+  # tel quel (on perdrait l'édition) : il faudrait repréparer.
+  edited = {e[0] for s in specs for e in s.get('EDITS', [])}
+  changed = 0
+  for s in specs:
+    for path, content in s.get('NEW_FILES', {}).items():
+      target = SOURCE_TREE / path
+      old = target.read_text(encoding='utf-8') if target.is_file() else None
+      if old == content:
+        continue
+      if path in edited:
+        sys.exit(f'ÉCHEC : {path} a changé mais une spec l\'édite : reprendre ne suffit pas')
+      target.parent.mkdir(parents=True, exist_ok=True)
+      target.write_text(content, encoding='utf-8', newline='\n')
+      changed += 1
+      print(f'réécrit : {path}')
+  write_meta(BUILD_DIR, repo, version)
+  print(f'=== {changed} fichier(s) de la série mis à jour, version {version}')
 
 
 def compile_(root, start=None, minutes=None):
@@ -195,7 +236,8 @@ def package(root, dest):
 
 if __name__ == '__main__':
   # Commande : (fonction, nombres d'arguments acceptés).
-  commands = {'prepare': (prepare, (3,)), 'compile': (compile_, (1, 3)),
+  commands = {'prepare': (prepare, (3,)), 'refresh': (refresh, (3,)),
+              'compile': (compile_, (1, 3)),
               'package': (package, (2,))}
   command, *rest = sys.argv[1:] or ['']
   if command not in commands or len(rest) not in commands[command][1]:
