@@ -89,12 +89,12 @@ base::DictValue Detect(const base::FilePath& target) {
 #if BUILDFLAG(IS_MAC)
   base::FilePath home;
   if (base::PathService::Get(base::DIR_HOME, &home)) {
-    root = home.Append("Library/Application Support/net.imput.helium");
+    root = home.Append(FILE_PATH_LITERAL("Library/Application Support/net.imput.helium"));
   }
 #elif BUILDFLAG(IS_LINUX)
   auto env = base::Environment::Create();
   root = base::nix::GetXDGDirectory(env.get(), base::nix::kXdgConfigHomeEnvVar,
-                                    ".config").Append("net.imput.helium");
+                                    ".config").Append(FILE_PATH_LITERAL("net.imput.helium"));
 #endif
   result.Set("status", "not_found");
   result.Set("profiles", base::ListValue());
@@ -111,13 +111,13 @@ base::DictValue Detect(const base::FilePath& target) {
   }
   // Bluelium : profil déjà recopié en entier depuis Helium (lanceur AppImage
   // ou tools/migrate-helium-macos.sh) : ne pas proposer un second import.
-  if (base::PathExists(target.DirName().Append(".copie-depuis-helium"))) {
+  if (base::PathExists(target.DirName().Append(FILE_PATH_LITERAL(".copie-depuis-helium")))) {
     result.Set("status", "same_profile");
     return result;
   }
   result.Set("status", "available");
   // Bluelium : verrou présent, même périmé => ne jamais essayer de l'effacer.
-  const auto lock = root.Append("SingletonLock");
+  const auto lock = root.Append(FILE_PATH_LITERAL("SingletonLock"));
   result.Set("sourceBusy", base::PathExists(lock) || base::IsLink(lock));
   base::FileEnumerator directories(root, false, base::FileEnumerator::DIRECTORIES);
   for (auto dir = directories.Next(); !dir.empty(); dir = directories.Next()) {
@@ -126,7 +126,7 @@ base::DictValue Detect(const base::FilePath& target) {
       continue;
     }
     // Bluelium : pas de profil symbolique ni de chemin fourni par JavaScript.
-    if (base::IsLink(dir) || !base::PathExists(dir.Append("Preferences"))) {
+    if (base::IsLink(dir) || !base::PathExists(dir.Append(FILE_PATH_LITERAL("Preferences")))) {
       continue;
     }
     uint16_t supported = 0;
@@ -233,7 +233,8 @@ void BlueliumHeliumImportHandler::OnReady(std::string callback_id,
   user_data_importer::SourceProfile source;
   source.importer_name = u"Helium";
   source.importer_type = user_data_importer::TYPE_CHROME;
-  source.source_path = base::FilePath::FromUTF8Unsafe(*root).Append(id);
+  source.source_path = base::FilePath::FromUTF8Unsafe(*root).Append(
+      base::FilePath::FromUTF8Unsafe(id));
   source.profile = base::UTF8ToUTF16(id);
   source.services_supported = selected->FindInt("items").value_or(0);
   requested_ = source.services_supported;
