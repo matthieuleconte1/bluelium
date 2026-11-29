@@ -74,7 +74,11 @@ THEME = '''// Bluelium : couleurs réellement calculées par le navigateur (Pris
 // accent libre, OLED et nuit), plutôt qu'une seconde palette Material.
 base::DictValue GlypheShimmerTheme(Profile* profile,
                                   const ui::ColorProvider& provider) {
-  const auto hex = [](SkColor color) {
+  // Les jetons translucides (ceux de la Nuit) sont posés sur la surface :
+  // sans alpha, Red(0x29) devenait un rouge plein dans le fond d'étoiles.
+  const SkColor surface = provider.GetColor(ui::kColorSysSurface);
+  const auto hex = [surface](SkColor color) {
+    color = color_utils::GetResultingPaintColor(color, surface);
     return base::StringPrintf("#%02x%02x%02x", SkColorGetR(color),
                               SkColorGetG(color), SkColorGetB(color));
   };
@@ -85,6 +89,11 @@ base::DictValue GlypheShimmerTheme(Profile* profile,
   }
   base::DictValue result;
   result.Set("seed", hex(seed));
+  // Prism (bleu par défaut) : Shimmer garde ses propres couleurs, comme
+  // sans « Couleur du navigateur » ; seul le mode clair ou sombre suit.
+  result.Set("shimmerDefault", seed == ui::kGlyphePrismSeed &&
+                                   !ui::IsGlypheOled() &&
+                                   !ui::IsGlypheRedNight());
   result.Set("dark", color_utils::IsDark(provider.GetColor(ui::kColorSysSurface)));
   base::DictValue colors;
   const auto add = [&](const char* name, ui::ColorId id) {
@@ -108,6 +117,13 @@ base::DictValue GlypheShimmerTheme(Profile* profile,
   add("--stars-top", ui::kColorSysSurfaceContainerLowest);
   add("--stars-bottom", ui::kColorSysPrimaryContainer);
   add("--star-color", ui::kColorSysOnPrimaryContainer);
+  if (ui::IsGlypheRedNight()) {
+    // Nuit : ciel noir comme en OLED, étoiles rouges atténuées.
+    const SkColor red = ui::GlypheRedNightColor();
+    colors.Set("--stars-top", hex(SK_ColorBLACK));
+    colors.Set("--stars-bottom", hex(SkColorSetA(red, 0x1a)));
+    colors.Set("--star-color", hex(SkColorSetA(red, 0xb0)));
+  }
   result.Set("colors", std::move(colors));
   return result;
 }
@@ -181,6 +197,7 @@ EDITS = [
      '#include "content/public/browser/web_contents_observer.h"\n'
      '#include "ui/color/color_id.h"\n'
      '#include "ui/color/color_provider.h"\n'
+     '#include "ui/color/glyphe_red_night.h"\n'
      '#include "ui/gfx/color_utils.h"\n'),
     (UI, '// Bluelium : API d\'extension attendues par Shimmer (voir glyphe-shim.js).\n',
      THEME + '// Bluelium : API d\'extension attendues par Shimmer (voir glyphe-shim.js).\n'),
@@ -231,7 +248,7 @@ EDITS = [
     (JS, 'async function jh(){try{let e=await fetch(`glyphe-theme.json`,{cache:`no-store`});if(e.ok){let t=(await e.json()).seed;if(typeof t==`string`&&/^#[0-9a-f]{6}$/i.test(t))return t}}catch{}return null}/*Glyphe*/',
      'async function jh(){try{let e=await window.glypheBrowser.getTheme();if(e&&/^#[0-9a-f]{6}$/i.test(e.seed)&&e.colors){glypheBrowserTheme=e;return e.seed}}catch{}return null}/* Bluelium : thème natif. */'),
     (JS, 'function Mh(e){if(xh?.seed!==e)return!1;',
-     'function Mh(e){if(glypheFollowBrowser&&glypheBrowserTheme?.seed===e){let t=JSON.stringify(glypheBrowserTheme),n=Ch!==t;Uo(glypheBrowserTheme.dark?`dark`:`light`);for(let[e,t]of Object.entries(glypheBrowserTheme.colors))document.documentElement.style.setProperty(e,t);return yh=e,Ch=t,n}if(xh?.seed!==e)return!1;'),
+     'function Mh(e){if(glypheFollowBrowser&&glypheBrowserTheme?.seed===e){let t=JSON.stringify(glypheBrowserTheme),n=Ch!==t,s=document.documentElement.style;Uo(glypheBrowserTheme.dark?`dark`:`light`);if(glypheBrowserTheme.shimmerDefault)for(let e of [...Object.keys(bh),`--intro-gradient-start`,`--intro-gradient-end`])s.removeProperty(e);else for(let[e,t]of Object.entries(glypheBrowserTheme.colors))s.setProperty(e,t);return yh=e,Ch=t,n}if(xh?.seed!==e)return!1;'),
     (JS, 'async function Fh(e=``){let t=await jh(),',
      'async function Fh(e=``){glypheFollowBrowser=!0;let t=await jh(),'),
     (JS, 'return xh?.seed!==n&&await Sh(n),{changed:Mh(n),fromPolicy:!!t}',
