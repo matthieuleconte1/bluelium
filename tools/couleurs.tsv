@@ -2,28 +2,28 @@
 # Source : https://fr.wikipedia.org/wiki/Liste_de_noms_de_couleur (CC BY-SA 4.0).
 # Colonnes : identifiant (version), nom affiché, exemple de teinte.
 # Ne pas réordonner : l'ordre fixe la couleur de chaque série.
-abricot	Abricot	#E67E30
-acajou	Acajou	#88421D
-aigue-marine	Aigue-marine	#79F8F8
-amande	Amande	#82C46C
-amarante	Amarante	#91283B
-ambre	Ambre	#F0C300
-amethyste	Améthyste	#884DA7
-anthracite	Anthracite	#303030
-argent	Argent	#FFFFFF
-aubergine	Aubergine	#370028
-aurore	Aurore	#FFCB60
-avocat	Avocat	#568203
-azur	Azur	#007FFF
-basane	Basané	#8B6C42
-beurre	Beurre	#F0E36B
-bis	Bis	#766F64
-bisque	Bisque	#FFE4C4
-bistre	Bistre	#856D4D
-bitume	Bitume	#4E3D28
+orange-abricot	Orange abricot	#E67E30
+marron-acajou	Marron acajou	#88421D
+bleu-aigue-marine	Bleu aigue-marine	#79F8F8
+vert-amande	Vert amande	#82C46C
+rouge-amarante	Rouge amarante	#91283B
+jaune-ambre	Jaune ambre	#F0C300
+violet-amethyste	Violet améthyste	#884DA7
+gris-anthracite	Gris anthracite	#303030
+gris-argent	Gris argent	#FFFFFF
+violet-aubergine	Violet aubergine	#370028
+jaune-aurore	Jaune aurore	#FFCB60
+vert-avocat	Vert avocat	#568203
+bleu-azur	Bleu azur	#007FFF
+marron-basane	Marron basané	#8B6C42
+jaune-beurre	Jaune beurre	#F0E36B
+beige-bis	Beige bis	#766F64
+beige-bisque	Beige bisque	#FFE4C4
+marron-bistre	Marron bistre	#856D4D
+marron-bitume	Marron bitume	#4E3D28
 blanc-casse	Blanc cassé	#FEFEE2
 blanc-lunaire	Blanc lunaire	#F4FEFE
-ble	Blé	#E8D630
+jaune-ble	Jaune blé	#E8D630
 bleu-acier	Bleu acier	#3A8EBA
 bleu-bleuet	Bleu bleuet	#5472AE
 bleu-canard	Bleu canard	#048B9A
@@ -42,56 +42,56 @@ bleu-petrole	Bleu pétrole	#1D4851
 bleu-roi	Bleu roi	#318CE7
 bleu-saphir	Bleu saphir	#0131B4
 bleu-turquin	Bleu turquin	#425B8A
-bouton-d-or	Bouton d'or	#FCDC12
-brique	Brique	#842E1B
-bronze	Bronze	#614E1A
-brou-de-noix	Brou de noix	#3F2204
-cacao	Cacao	#614B3A
-cachou	Cachou	#2F1B0C
-cafe	Café	#462E01
-cannelle	Cannelle	#7E5835
-capucine	Capucine	#FF5E4D
-caramel	Caramel	#7E3300
-carmin	Carmin	#960018
-carotte	Carotte	#F4661B
-chamois	Chamois	#D0C07A
-chartreuse	Chartreuse	#7FFF00
-chaudron	Chaudron	#85530F
-chocolat	Chocolat	#5A3A22
-cinabre	Cinabre	#DB1702
-citrouille	Citrouille	#DF6D14
-coeruleum	Cœruleum	#357AB7
-coquille-d-oeuf	Coquille d'œuf	#FDE9E0
-corail	Corail	#E73E01
-cramoisi	Cramoisi	#DC143C
-cuisse-de-nymphe	Cuisse de nymphe	#FEE7F0
-cuivre	Cuivre	#B36700
-cyan	Cyan	#2BFAFA
-ecarlate	Écarlate	#ED0000
-ecru	Écru	#FEFEE0
-emeraude	Émeraude	#00815F
-fauve	Fauve	#AD4F09
-flave	Flave	#E6E697
-fraise	Fraise	#BF3030
-framboise	Framboise	#C72C48
-fumee	Fumée	#BBD2E1
-garance	Garance	#EE1010
-glauque	Glauque	#649B88
-glycine	Glycine	#C9A0DC
-grege	Grège	#BBAE98
-grenadine	Grenadine	#E9383F
-grenat	Grenat	#6E0B14
+jaune-bouton-d-or	Jaune bouton d'or	#FCDC12
+rouge-brique	Rouge brique	#842E1B
+marron-bronze	Marron bronze	#614E1A
+marron-brou-de-noix	Marron brou de noix	#3F2204
+marron-cacao	Marron cacao	#614B3A
+marron-cachou	Marron cachou	#2F1B0C
+marron-cafe	Marron café	#462E01
+marron-cannelle	Marron cannelle	#7E5835
+orange-capucine	Orange capucine	#FF5E4D
+marron-caramel	Marron caramel	#7E3300
+rouge-carmin	Rouge carmin	#960018
+orange-carotte	Orange carotte	#F4661B
+jaune-chamois	Jaune chamois	#D0C07A
+vert-chartreuse	Vert chartreuse	#7FFF00
+marron-chaudron	Marron chaudron	#85530F
+marron-chocolat	Marron chocolat	#5A3A22
+rouge-cinabre	Rouge cinabre	#DB1702
+orange-citrouille	Orange citrouille	#DF6D14
+bleu-coeruleum	Bleu cœruleum	#357AB7
+blanc-coquille-d-oeuf	Blanc coquille d'œuf	#FDE9E0
+orange-corail	Orange corail	#E73E01
+rouge-cramoisi	Rouge cramoisi	#DC143C
+rose-cuisse-de-nymphe	Rose cuisse de nymphe	#FEE7F0
+orange-cuivre	Orange cuivre	#B36700
+bleu-cyan	Bleu cyan	#2BFAFA
+rouge-ecarlate	Rouge écarlate	#ED0000
+blanc-ecru	Blanc écru	#FEFEE0
+vert-emeraude	Vert émeraude	#00815F
+marron-fauve	Marron fauve	#AD4F09
+jaune-flave	Jaune flave	#E6E697
+rouge-fraise	Rouge fraise	#BF3030
+rouge-framboise	Rouge framboise	#C72C48
+gris-fumee	Gris fumée	#BBD2E1
+rouge-garance	Rouge garance	#EE1010
+vert-glauque	Vert glauque	#649B88
+violet-glycine	Violet glycine	#C9A0DC
+beige-grege	Beige grège	#BBAE98
+rouge-grenadine	Rouge grenadine	#E9383F
+rouge-grenat	Rouge grenat	#6E0B14
 gris-acier	Gris acier	#AFAFAF
 gris-de-payne	Gris de Payne	#677179
 gris-fer	Gris fer	#7F7F7F
 gris-perle	Gris perle	#CECECE
 gris-souris	Gris souris	#9E9E9E
-groseille	Groseille	#CF0A1D
-gueules	Gueules	#E21313
-heliotrope	Héliotrope	#DF73FF
-incarnat	Incarnat	#FF6F7D
-indigo	Indigo	#791CF8
-isabelle	Isabelle	#FEA777
+rouge-groseille	Rouge groseille	#CF0A1D
+rouge-gueules	Rouge gueules	#E21313
+violet-heliotrope	Violet héliotrope	#DF73FF
+rose-incarnat	Rose incarnat	#FF6F7D
+bleu-indigo	Bleu indigo	#791CF8
+beige-isabelle	Beige isabelle	#FEA777
 jaune-canari	Jaune canari	#E7F00D
 jaune-citron	Jaune citron	#F7FF3C
 jaune-de-cobalt	Jaune de cobalt	#FDEE00
@@ -99,43 +99,43 @@ jaune-de-mars	Jaune de Mars	#EED153
 jaune-de-naples	Jaune de Naples	#FFF0BC
 jaune-imperial	Jaune impérial	#FFE436
 jaune-mimosa	Jaune mimosa	#FEF86C
-lapis-lazuli	Lapis-lazuli	#26619C
-lavalliere	Lavallière	#8F5922
-lavande	Lavande	#9683EC
-lie-de-vin	Lie de vin	#AC1E44
-lilas	Lilas	#B666D2
-lime	Lime	#9EFD38
-lin	Lin	#FAF0E6
-magenta	Magenta	#FF00FF
-mais	Maïs	#FFDE75
-malachite	Malachite	#1FA055
-mandarine	Mandarine	#FEA347
+bleu-lapis-lazuli	Bleu lapis-lazuli	#26619C
+marron-lavalliere	Marron lavallière	#8F5922
+violet-lavande	Violet lavande	#9683EC
+rouge-lie-de-vin	Rouge lie de vin	#AC1E44
+violet-lilas	Violet lilas	#B666D2
+vert-lime	Vert lime	#9EFD38
+beige-lin	Beige lin	#FAF0E6
+rose-magenta	Rose magenta	#FF00FF
+jaune-mais	Jaune maïs	#FFDE75
+vert-malachite	Vert malachite	#1FA055
+orange-mandarine	Orange mandarine	#FEA347
 marron	Marron	#582900
-mastic	Mastic	#B3B191
-mauve	Mauve	#D473D4
-menthe	Menthe	#16B84E
-moutarde	Moutarde	#C7CF00
-nacarat	Nacarat	#FC5D5D
-nankin	Nankin	#F7E269
-noisette	Noisette	#955628
+beige-mastic	Beige mastic	#B3B191
+violet-mauve	Violet mauve	#D473D4
+vert-menthe	Vert menthe	#16B84E
+jaune-moutarde	Jaune moutarde	#C7CF00
+rouge-nacarat	Rouge nacarat	#FC5D5D
+jaune-nankin	Jaune nankin	#F7E269
+marron-noisette	Marron noisette	#955628
 ocre-jaune	Ocre jaune	#DFAF2C
 ocre-rouge	Ocre rouge	#DD985C
-olive	Olive	#708D23
-or	Or	#FFD700
+vert-olive	Vert olive	#708D23
+jaune-or	Jaune or	#FFD700
 orange-brule	Orange brûlé	#CC5500
-orchidee	Orchidée	#DA70D6
-orpiment	Orpiment	#FCD21C
-paille	Paille	#FEE347
-parme	Parme	#CFA0E9
-pelure-d-oignon	Pelure d'oignon	#D58490
-pervenche	Pervenche	#CCCCFF
-pistache	Pistache	#BEF574
-poil-de-chameau	Poil de chameau	#B67823
-ponceau	Ponceau	#C60800
-pourpre	Pourpre	#9E0E40
-prasin	Prasin	#4CA66B
-prune	Prune	#811453
-puce	Puce	#4E1609
+violet-orchidee	Violet orchidée	#DA70D6
+jaune-orpiment	Jaune orpiment	#FCD21C
+jaune-paille	Jaune paille	#FEE347
+violet-parme	Violet parme	#CFA0E9
+rose-pelure-d-oignon	Rose pelure d'oignon	#D58490
+bleu-pervenche	Bleu pervenche	#CCCCFF
+vert-pistache	Vert pistache	#BEF574
+marron-poil-de-chameau	Marron poil de chameau	#B67823
+rouge-ponceau	Rouge ponceau	#C60800
+rouge-pourpre	Rouge pourpre	#9E0E40
+vert-prasin	Vert prasin	#4CA66B
+violet-prune	Violet prune	#811453
+marron-puce	Marron puce	#4E1609
 rose-mountbatten	Rose Mountbatten	#997A8D
 rouge-anglais	Rouge anglais	#F7230C
 rouge-cardinal	Rouge cardinal	#B82010
@@ -147,27 +147,27 @@ rouge-indien	Rouge indien	#CD5C5C
 rouge-sang	Rouge sang	#850606
 rouge-tomate	Rouge tomate	#DE2916
 rouge-tomette	Rouge tomette	#AE4A34
-rouille	Rouille	#985717
-rubis	Rubis	#E0115F
-sable	Sable	#E0CDA9
-safre	Safre	#0131B4
-sang-de-boeuf	Sang de bœuf	#730800
-sanguine	Sanguine	#850606
-sarcelle	Sarcelle	#008080
-saumon	Saumon	#F88E55
-sepia	Sépia	#AE8964
-sinople	Sinople	#149414
-smalt	Smalt	#003399
-soufre	Soufre	#FFFF6B
-tabac	Tabac	#9F551E
-taupe	Taupe	#463F32
-terre-d-ombre	Terre d'ombre	#926D27
-topaze	Topaze	#FAEA73
-tourterelle	Tourterelle	#BBACAC
-turquoise	Turquoise	#25FDE9
-vanille	Vanille	#E1CE9A
-vermeil	Vermeil	#FF0921
-vermillon	Vermillon	#DB1702
+marron-rouille	Marron rouille	#985717
+rouge-rubis	Rouge rubis	#E0115F
+beige-sable	Beige sable	#E0CDA9
+bleu-safre	Bleu safre	#0131B4
+rouge-sang-de-boeuf	Rouge sang de bœuf	#730800
+rouge-sanguine	Rouge sanguine	#850606
+bleu-sarcelle	Bleu sarcelle	#008080
+rose-saumon	Rose saumon	#F88E55
+marron-sepia	Marron sépia	#AE8964
+vert-sinople	Vert sinople	#149414
+bleu-smalt	Bleu smalt	#003399
+jaune-soufre	Jaune soufre	#FFFF6B
+marron-tabac	Marron tabac	#9F551E
+gris-taupe	Gris taupe	#463F32
+marron-terre-d-ombre	Marron terre d'ombre	#926D27
+jaune-topaze	Jaune topaze	#FAEA73
+gris-tourterelle	Gris tourterelle	#BBACAC
+bleu-turquoise	Bleu turquoise	#25FDE9
+jaune-vanille	Jaune vanille	#E1CE9A
+rouge-vermeil	Rouge vermeil	#FF0921
+rouge-vermillon	Rouge vermillon	#DB1702
 vert-bouteille	Vert bouteille	#096A09
 vert-celadon	Vert céladon	#83A697
 vert-d-eau	Vert d'eau	#B0F2B6
@@ -189,5 +189,5 @@ vert-tilleul	Vert tilleul	#A5D152
 vert-veronese	Vert Véronèse	#5A6521
 violet	Violet	#8806CE
 violet-d-eveque	Violet d'évêque	#723E64
-viride	Viride	#40826D
-zinzolin	Zinzolin	#6C0277
+vert-viride	Vert viride	#40826D
+violet-zinzolin	Violet zinzolin	#6C0277
