@@ -48,7 +48,7 @@ page-color-internal.patch     page_color_internal_spec.py
 motion-tuning.patch           motion_tuning_spec.py          mac
 motion-pill.patch             motion_pill_spec.py            mac
 macos-identity.patch           macos_identity_spec.py         mac
-sparkle-bluelium.patch        sparkle_bluelium_spec.py       mac
+sparkle-bluelium.patch        sparkle_bluelium_spec.py       mac,win
 pdfjs.patch                   pdfjs_spec.py
 red-night-schedule.patch      red_night_schedule_spec.py
 night-schedule-ui.patch         night_schedule_ui_spec.py
@@ -66,6 +66,7 @@ linux-update.patch            linux_update_spec.py           linux
 linux-identity.patch          linux_identity_spec.py         linux
 wayland-gamma22.patch         wayland_gamma22_spec.py        linux
 windows-identity.patch        windows_identity_spec.py       win
+windows-update.patch          windows_update_spec.py         win
 extensions-group.patch        extensions_group_spec.py
 split-tab-hover.patch         split_tab_hover_spec.py
 newtab-tab.patch              newtab_tab_spec.py

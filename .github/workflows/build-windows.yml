@@ -15,7 +15,9 @@
 # « reprendre » = l'id d'un run échoué relance depuis son état gardé.
 # Une annulation à la main n'ouvre pas d'issue.
 #
-# Pas de signature ni de mise à jour intégrée (WinSparkle) pour l'instant.
+# Pas de signature Authenticode. Mise à jour intégrée (WinSparkle) : la
+# publication envoie aussi le paquet de mise à jour et l'appcast signé EdDSA
+# (scripts/publish-windows.sh) ; « prerelease » pour un test.
 name: Build Windows
 
 on:
@@ -36,6 +38,10 @@ on:
       publier:
         description: "Id d'un run dont publier le paquet (après test et page)"
         required: false
+      prerelease:
+        description: 'Publier comme pré-version (test de la mise à jour automatique)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -182,11 +188,18 @@ jobs:
           path: paquet
           run-id: ${{ inputs.publier }}
           github-token: ${{ github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - env:
           GH_TOKEN: ${{ github.token }}
           BLUELIUM_REPO: ${{ github.repository }}
+          # Signe le paquet de mise à jour (appcast WinSparkle), comme Sparkle.
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          PRERELEASE: ${{ inputs.prerelease && '1' || '' }}
         run: |
           set -euo pipefail
+          python3 -m pip install --quiet cryptography
           . paquet/meta.env
           PAGE="docs/patch-notes/$VERSION.html"
           [ -f "$PAGE" ] || { echo "::error::$PAGE absente de main (règle d'AGENTS.md)"; exit 1; }

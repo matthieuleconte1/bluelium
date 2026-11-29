@@ -22,11 +22,14 @@ Usage (depuis n'importe où) :
       fichiers de Chromium ne sont pas rejouées.
   build-windows.py package  <helium-windows> <dossier de sortie>
       Installateur non signé bluelium-<version>-windows-x64-installer.exe
-      (+ .sha256), à partir du script NSIS de Helium renommé.
+      (+ .sha256), à partir du script NSIS de Helium renommé, et paquet de
+      mise à jour WinSparkle bluelium-<version>-windows-x64-update.exe
+      (mini_installer de Chromium).
 
 Variables : JOBS (tâches de compilation), RESERVE_MIN.
 Sans symboles de débogage (symbol_level=0) : place disque des runners gratuits.
-Non signé, sans mise à jour intégrée (WinSparkle coupé : pas de clé).
+Non signé (SmartScreen). Mises à jour WinSparkle vérifiées par la clé EdDSA de
+Bluelium (specs windows_update et sparkle_bluelium, scripts/publish-windows.sh).
 """
 import configparser
 import hashlib
@@ -111,6 +114,13 @@ def prepare(root, repo, version):
     sys.exit(f'ÉCHEC : un patch Bluelium ne s\'applique pas sur Helium Windows : {failed[:160]}')
 
   remoteexec.configure()
+  # WinSparkle (specs windows_update et sparkle_bluelium) : clé EdDSA de
+  # Bluelium. Helium exige aussi une organisation Authenticode ; l'installateur
+  # Bluelium n'est pas signé, la valeur ne correspond donc à rien et seule
+  # l'EdDSA compte (spec windows_update).
+  os.environ['WINSPARKLE_ED_KEY'] = (
+      repo / 'autobuild' / 'sparkle-public-key').read_text(encoding='utf-8').strip()
+  os.environ['WINSPARKLE_AUTHENTICODE_ORG'] = 'Bluelium'
   gn.write_args(False, False)
   # Sans symboles de débogage : les PDB de symbol_level=1 ne tiennent pas sur
   # le disque d'un runner gratuit (Helium compile sur de gros runners Depot).
@@ -118,11 +128,34 @@ def prepare(root, repo, version):
   text = args_gn.read_text(encoding='utf-8')
   if 'symbol_level=1\n' not in text:
     sys.exit('ÉCHEC : args.gn de Helium sans symbol_level=1, à revoir')
-  args_gn.write_text(text.replace('\nsymbol_level=1\n', '\nsymbol_level=0\n'), encoding='utf-8')
+  if 'enable_winsparkle=true\n' not in text:
+    sys.exit('ÉCHEC : args.gn sans enable_winsparkle=true (WinSparkle de Helium a changé ?)')
+  text = text.replace('\nsymbol_level=1\n', '\nsymbol_level=0\n')
+  args_gn.write_text(set_update_version(text, update_version(repo, version)), encoding='utf-8')
   gn.gen()
 
   write_meta(BUILD_DIR, repo, version)
   print(f'=== préparé : Bluelium {version} (Windows x64), compilation à lancer')
+
+
+def update_version(repo, version):
+  """Version comparée par WinSparkle : <Helium>.<AAAAMMJJ>.<hhmm> (UTC) de la
+  date du commit de la série. Même couleur, même numéro ; nouvelle couleur,
+  numéro plus grand. Deux segments : WinSparkle compare avec atoi (32 bits)."""
+  serie = subprocess.run([sys.executable, str(repo / 'tools' / 'couleur.py'), str(repo),
+                          '--serie'], capture_output=True, text=True, check=True).stdout.strip()
+  date = subprocess.run(['git', '-C', str(repo), 'log', '-1', '--format=%cd',
+                         '--date=format-local:%Y%m%d.%H%M', serie],
+                        capture_output=True, text=True, check=True,
+                        env=dict(os.environ, TZ='UTC')).stdout.strip()
+  if not re.fullmatch(r'\d{8}\.\d{4}', date):
+    sys.exit(f'ÉCHEC : date de la série {serie} illisible : {date!r}')
+  return f'{version.split("-", 1)[0]}.{date}'
+
+
+def set_update_version(args_text, value):
+  lines = [l for l in args_text.splitlines() if not l.startswith('bluelium_update_version=')]
+  return '\n'.join(lines + [f'bluelium_update_version="{value}"']) + '\n'
 
 
 def write_meta(build_dir, repo, version):
@@ -173,6 +206,14 @@ def refresh(root, repo, version):
     target.write_text(content, encoding='utf-8', newline='\n')
     changed += 1
     print(f'réécrit : {path}')
+  # Version WinSparkle de la série actuelle (GN régénère build.ninja seul).
+  from scripts import OUT_DIR
+  args_gn = OUT_DIR / 'args.gn'
+  text = args_gn.read_text(encoding='utf-8')
+  new_text = set_update_version(text, update_version(repo, version))
+  if new_text != text:
+    args_gn.write_text(new_text, encoding='utf-8')
+    print('args.gn : bluelium_update_version mis à jour')
   write_meta(BUILD_DIR, repo, version)
   print(f'=== {changed} fichier(s) de la série mis à jour, version {version}')
 
@@ -237,10 +278,23 @@ def package(root, dest):
       f'-DICON_FILE={SOURCE_TREE / "chrome/app/theme/chromium/win/chromium.ico"}',
       f'-DOUTPUT_FILE={output}', f'-DLICENSE_FILE={root / "LICENSE"}',
       str(script)], check=True)
-  digest = hashlib.sha256(output.read_bytes()).hexdigest()
-  (dest / f'{name}.sha256').write_text(f'{digest}  {name}\n', encoding='utf-8', newline='\n')
-  (dest / 'meta.env').write_bytes((root / 'build' / 'meta.env').read_bytes())
-  print(f'=== paquet : {output}')
+  # Mise à jour WinSparkle : le mini_installer de Chromium (il accepte
+  # --do-not-launch-chrome, que passe WinSparkle), pas l'installateur NSIS.
+  update = dest / f'bluelium-{version}-windows-x64-update.exe'
+  update.write_bytes((OUT_DIR / 'mini_installer.exe').read_bytes())
+  for f in (output, update):
+    digest = hashlib.sha256(f.read_bytes()).hexdigest()
+    (dest / f'{f.name}.sha256').write_text(f'{digest}  {f.name}\n', encoding='utf-8',
+                                          newline='\n')
+  # Version compilée (args.gn) : l'appcast doit annoncer exactement celle-ci.
+  compiled = re.search(r'^bluelium_update_version="([^"]+)"$',
+                       (OUT_DIR / 'args.gn').read_text(encoding='utf-8'), re.M)
+  if not compiled:
+    sys.exit('ÉCHEC : args.gn sans bluelium_update_version')
+  (dest / 'meta.env').write_text(
+      (root / 'build' / 'meta.env').read_text(encoding='utf-8')
+      + f'UPDATE_VERSION={compiled.group(1)}\n', encoding='utf-8', newline='\n')
+  print(f'=== paquet : {output}, mise à jour : {update} ({compiled.group(1)})')
 
 
 if __name__ == '__main__':

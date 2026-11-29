@@ -282,8 +282,14 @@ for `win` (`scripts/build-windows.py`), in jobs under 6 h like macOS.
   with **publier** set to the run ID.
 - **On failure** an `auto-build-windows` issue is opened. Resume with
   **reprendre** set to the run ID. A manual cancel opens nothing.
-- Unsigned (SmartScreen asks for confirmation), no built-in updates yet.
-  Installs to `%LOCALAPPDATA%\Bluelium`, alongside Helium.
+- Unsigned (SmartScreen asks for confirmation). Installs to
+  `%LOCALAPPDATA%\Bluelium`, alongside Helium.
+- Built-in updates (WinSparkle, untested so far): publishing also uploads
+  `bluelium-<version>-windows-x64-update.exe` and replaces
+  `appcast-windows-x64.xml` in the `appcast` release, signed with the same
+  EdDSA key as macOS (secret `SPARKLE_PRIVATE_KEY`). No Authenticode
+  signature: the EdDSA signature is what Bluelium checks. **prerelease**
+  marks a test release.
 
 </details>
 
