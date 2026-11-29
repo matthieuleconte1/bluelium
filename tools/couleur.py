@@ -4,14 +4,15 @@
 Usage : couleur.py [dépôt] [--serie | --nom | --teinte]
 
 La version Bluelium est « <version Helium>-<couleur> », par exemple
-0.22.5.1-cinabre. La couleur est tirée du dernier commit qui touche la série
+0.22.5.1-rouge-cinabre. La couleur est tirée du dernier commit qui touche la série
 (SERIE_PATHS) : mêmes patchs, même couleur, sur macOS comme sous Linux.
 Une nouvelle série change de couleur ; deux séries peuvent tomber sur la même
 (une chance sur le nombre de couleurs), l'auto-build Linux le signale.
 
-Sans option : l'identifiant (« cinabre »). --serie : le commit court de la
-série. --nom : le nom affiché (« Cinabre »). --teinte : le code (#DB1702).
-Liste : tools/couleurs.tsv, tirée de Wikipédia.
+Sans option : l'identifiant (« rouge-cinabre »). --serie : le commit court de la
+série. --nom : le nom affiché (« Rouge cinabre »). --teinte : le code (#DB1702).
+Liste : tools/couleurs.tsv, tirée de Wikipédia ; chaque nom commence par sa
+famille (violet-aubergine, vert-celadon) pour dire la couleur.
 """
 import subprocess
 import sys
