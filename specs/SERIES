@@ -71,3 +71,5 @@ newtab-tab.patch              newtab_tab_spec.py
 toolbar-declutter.patch       toolbar_declutter_spec.py
 app-menu-dots.patch           app_menu_dots_spec.py
 assistant-extensions.patch    assistant_extensions_spec.py
+branding.patch                branding_spec.py
+macos-branding.patch          macos_branding_spec.py         mac
