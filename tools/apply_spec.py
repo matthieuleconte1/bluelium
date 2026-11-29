@@ -3,6 +3,8 @@
 
 Usage : apply_spec.py <src> <spec.py> <patch_out>
 La spec définit NEW_FILES = {chemin: contenu} et EDITS = [(chemin, ancien, nouveau)].
+BINARY_FILES = {chemin: octets} remplace des fichiers binaires (icônes) ; le
+.patch ne les nomme que par une ligne « Binary files … differ ».
 Idempotent : une modification déjà présente est ignorée.
 Une édition peut porter un 4e élément, un texte qui signale que Helium fait
 déjà la même chose : s'il est dans le fichier et que l'ancien motif n'y est
@@ -18,6 +20,7 @@ from pathlib import Path
 src, spec_path, patch_out = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
 spec = runpy.run_path(spec_path)
 new_files = spec.get('NEW_FILES', {})
+binary_files = spec.get('BINARY_FILES', {})
 edits = [(e[0], e[1], e[2], e[3] if len(e) > 3 else None) for e in spec.get('EDITS', [])]
 
 originals = {}
@@ -57,6 +60,10 @@ for path, content in new_files.items():
   (src / path).parent.mkdir(parents=True, exist_ok=True)
   (src / path).write_text(content, encoding='utf-8', newline='\n')
 
+for path, content in binary_files.items():
+  (src / path).parent.mkdir(parents=True, exist_ok=True)
+  (src / path).write_bytes(content)
+
 out = []
 for path, content in new_files.items():
   out += difflib.unified_diff([], content.splitlines(True), '/dev/null', 'b/' + path, n=3)
@@ -68,5 +75,8 @@ for path in dict.fromkeys(p for p, _, _, _ in edits):
   after = (src / path).read_text(encoding='utf-8')
   out += difflib.unified_diff(before.splitlines(True), after.splitlines(True),
                               'a/' + path, 'b/' + path, n=3)
+for path in binary_files:
+  out.append(f'diff --git a/{path} b/{path}\nBinary files a/{path} and b/{path} differ\n')
 Path(patch_out).write_text(''.join(out), encoding='utf-8', newline='\n')
-print('OK', patch_out, len(new_files) + len(dict.fromkeys(p for p, _, _, _ in edits)), 'fichiers')
+print('OK', patch_out, len(new_files) + len(binary_files)
+      + len(dict.fromkeys(p for p, _, _, _ in edits)), 'fichiers')

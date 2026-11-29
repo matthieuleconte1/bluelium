@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0b1fa0"/><stop offset=".5" stop-color="#3450d1"/><stop offset="1" stop-color="#5a86ff"/>
+    </linearGradient>
+    <linearGradient id="glyph" x1="0" y1="0" x2="0" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d6e0ff"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3.1" stdDeviation="3.1" flood-color="#000" flood-opacity=".3"/>
+    </filter></defs><rect x="0" y="0" width="256" height="256" rx="67" fill="url(#bg)"/><path d="M305.24 475.7L256 512L206.76 475.7L229.136 302.496L90.1 408.44L34 384L40.85 323.27L202.256 256L40.85 188.73L34 128L90.1 103.56L229.136 209.504L206.76 36.3L256 0L305.24 36.3L282.864 209.504L421.9 103.56L478 128L471.15 188.73L309.744 256L471.15 323.27L478 384L421.9 408.44L282.864 302.496L305.24 475.7Z" transform="translate(35.84 35.84) scale(0.3600)" fill="#fbfcff"/></svg>

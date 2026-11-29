@@ -25,11 +25,37 @@ fi
 echo "Compilation de $VERSION pendant au plus $((remaining / 60)) min"
 echo "status=running" >> "$OUT"
 
+# Compilations en parallèle selon la mémoire : les runners « macos-latest »
+# vont de 3 cœurs / 7 Go à 5 cœurs / 14 Go, et un fichier Blink prend
+# jusqu'à ~2 Go. Trop de compilations sur 7 Go : la machine swappe et des
+# compilateurs sont tués (exit=-1). JOBS (variable) l'emporte.
+ncpu=$(sysctl -n hw.ncpu)
+mem_gb=$(( $(sysctl -n hw.memsize) / 1073741824 ))
+if [ -z "${JOBS:-}" ]; then
+  JOBS=$(( (mem_gb - 2) / 2 ))
+  [ "$JOBS" -ge 1 ] || JOBS=1
+  [ "$JOBS" -le "$ncpu" ] || JOBS=$ncpu
+fi
+echo "Machine : $ncpu cœurs, $mem_gb Go ; $JOBS compilations en parallèle"
+
 TIMEOUT=$(command -v gtimeout || command -v timeout)
 export _root_dir=$W
+compile() {
+  local left=$(( MINUTES*60 - RESERVE_MIN*60 - $(date +%s) + START ))
+  "$TIMEOUT" -k 7m -s TERM "${left}s" \
+    bash "$W/devutils/shared.sh" build -j "$1"
+}
 code=0
-"$TIMEOUT" -k 7m -s TERM "${remaining}s" \
-  bash "$W/devutils/shared.sh" build ${JOBS:+-j "$JOBS"} || code=$?
+compile "$JOBS" || code=$?
+# Un échec peut venir d'un compilateur tué faute de mémoire : une seconde
+# tentative, avec moitié moins de compilations, s'il reste au moins 20 min.
+if [ "$code" != 0 ] && [ "$code" != 124 ] \
+   && [ $(( MINUTES*60 - RESERVE_MIN*60 - $(date +%s) + START )) -gt 1200 ]; then
+  JOBS=$(( JOBS > 1 ? JOBS / 2 : 1 ))
+  echo "=== échec (code $code) : nouvelle tentative avec $JOBS compilations en parallèle"
+  code=0
+  compile "$JOBS" || code=$?
+fi
 case $code in
   0)   echo "status=finished" >> "$OUT"; echo "=== compilation terminée" ;;
   124) echo "=== temps écoulé : la suite au job suivant" ;;

@@ -15,6 +15,8 @@
 # - Reprise : un échec en cours de route garde l'état ; le bilan relance
 #   seul une fois le build depuis cet état (« reprendre »), puis ouvre une
 #   issue (étiquette auto-build-macos), fermée au build suivant réussi.
+#   Tant que l'issue est ouverte, le build de la nuit reprend lui aussi
+#   depuis l'état du dernier run qu'elle cite, s'il est encore là (5 jours).
 # - Mac à soi : variable de dépôt MACOS_RUNNER (ex. ["self-hosted","macOS"])
 #   ou champ « runner » : le build tourne dessus, sans la limite de 6 h.
 #
@@ -66,6 +68,7 @@ jobs:
       version: ${{ steps.choix.outputs.version }}
       runner: ${{ steps.choix.outputs.runner }}
       minutes: ${{ steps.choix.outputs.minutes }}
+      source_run: ${{ steps.choix.outputs.source_run }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -106,10 +109,32 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Bluelium macOS $VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
           if [ -n "$REPRENDRE" ]; then
+            echo "source_run=$REPRENDRE" >> "$GITHUB_OUTPUT"
             echo "mode=reprendre" >> "$GITHUB_OUTPUT"; exit 0
           fi
 
           if [ "$FORCE" != true ]; then
+            # Un build de cette version a échoué (issue « échec <version> »
+            # ouverte) et son état est encore là : le reprendre plutôt que
+            # tout recompiler. Le run le plus récent cité dans l'issue d'abord.
+            N=$(gh issue list --repo "$REPO" --label auto-build-macos --state open \
+                  --json number,title -q '.[] | "\(.number)\t\(.title)"' \
+                | awk -F'\t' -v t="Auto-build macOS : échec $VERSION" '$2 == t { print $1; exit }')
+            if [ -n "$N" ]; then
+              # shellcheck disable=SC2016 # les ` sont du texte de l'issue
+              for ID in $(gh issue view "$N" --repo "$REPO" --json body,comments \
+                            -q '.body, .comments[].body' \
+                          | grep -oE 'reprendre\*\* = `[0-9]+`' | grep -oE '[0-9]+' | tac); do
+                if gh api "repos/$REPO/actions/runs/$ID/artifacts" \
+                     -q '.artifacts[] | select(.name == "macos-etat" and (.expired | not)) | .id' \
+                     | grep -q .; then
+                  echo "Reprise de l'état du run $ID (issue #$N)." | tee -a "$GITHUB_STEP_SUMMARY"
+                  echo "source_run=$ID" >> "$GITHUB_OUTPUT"
+                  echo "mode=reprendre" >> "$GITHUB_OUTPUT"; exit 0
+                fi
+              done
+            fi
+
             if gh release view "v$VERSION-macos" --repo "$REPO" >/dev/null 2>&1 \
                || gh release view "v$VERSION" --repo "$REPO" --json assets -q '.assets[].name' 2>/dev/null \
                   | grep -q -- "-macos-arm64.dmg$"; then
@@ -179,10 +204,15 @@ jobs:
       runner: ${{ needs.choix.outputs.runner }}
       minutes: ${{ fromJSON(needs.choix.outputs.minutes) }}
       helium_tag: ${{ needs.choix.outputs.tag }}
-      source_run: ${{ needs.choix.outputs.mode == 'reprendre' && inputs.reprendre || '' }}
+      source_run: ${{ needs.choix.outputs.source_run }}
+  # !cancelled() : sans lui, GitHub ajoute success(), faux dès qu'un job plus
+  # haut dans la chaîne est sauté (la préparation, à la reprise), et les
+  # étapes 02 à 10 étaient sautées.
   etape_02:
     needs: [choix, etape_01]
-    if: needs.etape_01.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_01.result == 'success' &&
+      needs.etape_01.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -191,7 +221,9 @@ jobs:
       helium_tag: ${{ needs.choix.outputs.tag }}
   etape_03:
     needs: [choix, etape_02]
-    if: needs.etape_02.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_02.result == 'success' &&
+      needs.etape_02.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -200,7 +232,9 @@ jobs:
       helium_tag: ${{ needs.choix.outputs.tag }}
   etape_04:
     needs: [choix, etape_03]
-    if: needs.etape_03.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_03.result == 'success' &&
+      needs.etape_03.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -209,7 +243,9 @@ jobs:
       helium_tag: ${{ needs.choix.outputs.tag }}
   etape_05:
     needs: [choix, etape_04]
-    if: needs.etape_04.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_04.result == 'success' &&
+      needs.etape_04.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -218,7 +254,9 @@ jobs:
       helium_tag: ${{ needs.choix.outputs.tag }}
   etape_06:
     needs: [choix, etape_05]
-    if: needs.etape_05.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_05.result == 'success' &&
+      needs.etape_05.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -227,7 +265,9 @@ jobs:
       helium_tag: ${{ needs.choix.outputs.tag }}
   etape_07:
     needs: [choix, etape_06]
-    if: needs.etape_06.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_06.result == 'success' &&
+      needs.etape_06.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -236,7 +276,9 @@ jobs:
       helium_tag: ${{ needs.choix.outputs.tag }}
   etape_08:
     needs: [choix, etape_07]
-    if: needs.etape_07.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_07.result == 'success' &&
+      needs.etape_07.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -245,7 +287,9 @@ jobs:
       helium_tag: ${{ needs.choix.outputs.tag }}
   etape_09:
     needs: [choix, etape_08]
-    if: needs.etape_08.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_08.result == 'success' &&
+      needs.etape_08.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -254,7 +298,9 @@ jobs:
       helium_tag: ${{ needs.choix.outputs.tag }}
   etape_10:
     needs: [choix, etape_09]
-    if: needs.etape_09.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_09.result == 'success' &&
+      needs.etape_09.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -362,7 +408,9 @@ jobs:
             exit 0
           fi
           case " $RESULTATS " in
-            *" failure "*|*" cancelled "*) ;;
+            *" failure "*) ;;
+            # Annulé à la main : ni reprise automatique ni issue.
+            *" cancelled "*) echo "Run annulé : rien à faire." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0 ;;
             *) # Pas d'échec : fini (paquet publié ou en attente de sa page),
                # sauf si les 10 étapes n'ont pas suffi (traité ci-dessous).
                case "$STATUTS" in *finished*) exit 0 ;; esac

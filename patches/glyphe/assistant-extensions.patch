@@ -1,0 +1,164 @@
+--- a/chrome/browser/ui/views/side_panel/glyphe_assistant.cc
++++ b/chrome/browser/ui/views/side_panel/glyphe_assistant.cc
+@@ -24,6 +24,18 @@
+ #include "components/prefs/pref_change_registrar.h"
+ #include "components/prefs/pref_service.h"
+ #include "components/vector_icons/vector_icons.h"
++// Bluelium : extensions Claude et ChatGPT.
++#include <string>
++#include "base/location.h"
++#include "base/memory/weak_ptr.h"
++#include "base/scoped_observation.h"
++#include "base/task/single_thread_task_runner.h"
++#include "chrome/browser/ui/extensions/extensions_container.h"  // nogncheck
++#include "chrome/browser/ui/singleton_tabs.h"  // nogncheck
++#include "chrome/browser/ui/toolbar/toolbar_action_view_model.h"  // nogncheck
++#include "extensions/browser/extension_registry.h"  // nogncheck
++#include "extensions/browser/extension_registry_observer.h"  // nogncheck
++#include "extensions/common/extension_urls.h"  // nogncheck
+ #include "ui/accessibility/ax_enums.mojom.h"
+ #include "ui/actions/actions.h"
+ #include "ui/base/metadata/metadata_header_macros.h"
+@@ -85,6 +97,36 @@
+   return index >= 0 && index < kAssistantCount ? index : 0;
+ }
+ 
++// Bluelium : extension officielle de l’assistant (Gemini et Le Chat n’en
++// ont pas).
++const char* ExtensionIdFor(int index) {
++  switch (index) {
++    case 0:
++      return "fcoeoabgfenejglbffodgkkbkcdhcgfn";  // Claude
++    case 1:
++      return "hehggadaopoacecdllhhajmbjkdcmajg";  // ChatGPT
++    default:
++      return nullptr;
++  }
++}
++
++// Comme un clic sur l’icône de l’extension dans la barre d’outils : panneau
++// latéral, popup ou action, selon l’extension. Lancé hors du rappel du
++// bouton, car le panneau de l’extension remplace l’onglet IA.
++void RunExtensionAction(base::WeakPtr<BrowserWindowInterface> browser,
++                        const std::string& extension_id) {
++  if (!browser) {
++    return;
++  }
++  ExtensionsContainer* container = ExtensionsContainer::From(*browser);
++  ToolbarActionViewModel* action =
++      container ? container->GetActionForId(extension_id) : nullptr;
++  if (action) {
++    action->ExecuteUserAction(
++        ToolbarActionViewModel::InvocationSource::kMenuEntry);
++  }
++}
++
+ gfx::ImageSkia LoadLogo(int index) {
+   const AssistantInfo info = GetInfo(index);
+   gfx::ImageSkia image =
+@@ -127,7 +169,8 @@
+ END_METADATA
+ 
+ // Panneau : groupe segmenté + fermeture en haut, vues web dessous.
+-class AssistantView : public views::View {
++class AssistantView : public views::View,
++                      public extensions::ExtensionRegistryObserver {
+   METADATA_HEADER(AssistantView, views::View)
+ 
+  public:
+@@ -174,6 +217,14 @@
+     auto* spacer = header->AddChildView(std::make_unique<views::View>());
+     header_layout->SetFlexForView(spacer, 1);
+ 
++    // Bluelium : extension de l’assistant (Claude, ChatGPT).
++    extension_ = header->AddChildView(
++        views::CreateVectorImageButtonWithNativeTheme(
++            base::BindRepeating(&AssistantView::OnExtension,
++                                base::Unretained(this)),
++            vector_icons::kChromeExtensionIcon, 16));
++    extension_->SetPreferredSize(gfx::Size(30, 30));
++
+     auto* close = header->AddChildView(
+         views::CreateVectorImageButtonWithNativeTheme(
+             base::BindRepeating(&AssistantView::OnClose,
+@@ -194,7 +245,20 @@
+     registrar_.Add(prefs::kGlypheAssistantCurrent,
+                    base::BindRepeating(&AssistantView::Sync,
+                                        base::Unretained(this)));
++    extension_observation_.Observe(
++        extensions::ExtensionRegistry::Get(profile_));
+     Sync();
++  }
++
++  // extensions::ExtensionRegistryObserver :
++  void OnExtensionLoaded(content::BrowserContext* browser_context,
++                         const extensions::Extension* extension) override {
++    UpdateExtensionButton();
++  }
++  void OnExtensionUnloaded(content::BrowserContext* browser_context,
++                           const extensions::Extension* extension,
++                           extensions::UnloadedExtensionReason reason) override {
++    UpdateExtensionButton();
+   }
+ 
+   void OnThemeChanged() override {
+@@ -240,7 +304,47 @@
+              : nullptr);
+     }
+     UpdateButtonColors();
++    UpdateExtensionButton();
+     InvalidateLayout();
++  }
++
++  bool IsExtensionEnabled(const char* extension_id) const {
++    return extensions::ExtensionRegistry::Get(profile_)
++        ->enabled_extensions()
++        .Contains(extension_id);
++  }
++
++  // Visible pour Claude et ChatGPT ; l’infobulle dit ce que fait le clic.
++  void UpdateExtensionButton() {
++    const int current = CurrentAssistant(profile_);
++    const char* extension_id = ExtensionIdFor(current);
++    extension_->SetVisible(extension_id != nullptr);
++    if (!extension_id) {
++      return;
++    }
++    const std::u16string text =
++        std::u16string(IsExtensionEnabled(extension_id)
++                           ? u"Ouvrir l’extension "
++                           : u"Installer l’extension ") +
++        GetInfo(current).name;
++    extension_->SetTooltipText(text);
++    extension_->GetViewAccessibility().SetName(text);
++  }
++
++  void OnExtension() {
++    const char* extension_id = ExtensionIdFor(CurrentAssistant(profile_));
++    if (!extension_id) {
++      return;
++    }
++    if (!IsExtensionEnabled(extension_id)) {
++      ShowSingletonTab(
++          browser_, GURL(extension_urls::GetWebstoreItemDetailURLPrefix() +
++                         extension_id));
++      return;
++    }
++    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
++        FROM_HERE, base::BindOnce(&RunExtensionAction, browser_->GetWeakPtr(),
++                                  std::string(extension_id)));
+   }
+ 
+   void UpdateButtonColors() {
+@@ -274,6 +378,11 @@
+   SkColor text_off_ = SK_ColorBLACK;
+   bool has_text_colors_ = false;
+   raw_ptr<views::View> body_ = nullptr;
++  // Bluelium : bouton de l’extension de l’assistant.
++  raw_ptr<views::ImageButton> extension_ = nullptr;
++  base::ScopedObservation<extensions::ExtensionRegistry,
++                          extensions::ExtensionRegistryObserver>
++      extension_observation_{this};
+   PrefChangeRegistrar registrar_;
+ };
+ 
