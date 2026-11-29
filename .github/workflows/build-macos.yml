@@ -180,9 +180,14 @@ jobs:
       minutes: ${{ fromJSON(needs.choix.outputs.minutes) }}
       helium_tag: ${{ needs.choix.outputs.tag }}
       source_run: ${{ needs.choix.outputs.mode == 'reprendre' && inputs.reprendre || '' }}
+  # !cancelled() : sans lui, GitHub ajoute success(), faux dès qu'un job plus
+  # haut dans la chaîne est sauté (la préparation, à la reprise), et les
+  # étapes 02 à 10 étaient sautées.
   etape_02:
     needs: [choix, etape_01]
-    if: needs.etape_01.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_01.result == 'success' &&
+      needs.etape_01.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -191,7 +196,9 @@ jobs:
       helium_tag: ${{ needs.choix.outputs.tag }}
   etape_03:
     needs: [choix, etape_02]
-    if: needs.etape_02.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_02.result == 'success' &&
+      needs.etape_02.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -200,7 +207,9 @@ jobs:
       helium_tag: ${{ needs.choix.outputs.tag }}
   etape_04:
     needs: [choix, etape_03]
-    if: needs.etape_03.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_03.result == 'success' &&
+      needs.etape_03.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -209,7 +218,9 @@ jobs:
       helium_tag: ${{ needs.choix.outputs.tag }}
   etape_05:
     needs: [choix, etape_04]
-    if: needs.etape_04.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_04.result == 'success' &&
+      needs.etape_04.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -218,7 +229,9 @@ jobs:
       helium_tag: ${{ needs.choix.outputs.tag }}
   etape_06:
     needs: [choix, etape_05]
-    if: needs.etape_05.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_05.result == 'success' &&
+      needs.etape_05.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -227,7 +240,9 @@ jobs:
       helium_tag: ${{ needs.choix.outputs.tag }}
   etape_07:
     needs: [choix, etape_06]
-    if: needs.etape_06.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_06.result == 'success' &&
+      needs.etape_06.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -236,7 +251,9 @@ jobs:
       helium_tag: ${{ needs.choix.outputs.tag }}
   etape_08:
     needs: [choix, etape_07]
-    if: needs.etape_07.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_07.result == 'success' &&
+      needs.etape_07.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -245,7 +262,9 @@ jobs:
       helium_tag: ${{ needs.choix.outputs.tag }}
   etape_09:
     needs: [choix, etape_08]
-    if: needs.etape_08.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_08.result == 'success' &&
+      needs.etape_08.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
@@ -254,7 +273,9 @@ jobs:
       helium_tag: ${{ needs.choix.outputs.tag }}
   etape_10:
     needs: [choix, etape_09]
-    if: needs.etape_09.outputs.status == 'running'
+    if: >-
+      !cancelled() && needs.etape_09.result == 'success' &&
+      needs.etape_09.outputs.status == 'running'
     uses: ./.github/workflows/build-macos-phase.yml
     secrets: inherit
     with:
