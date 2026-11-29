@@ -52,18 +52,10 @@ Nuit de Bluelium continue à s'appliquer au contenu comme aux autres pages.
 
 ## PDF téléchargés
 
-La valeur par défaut de `download.open_pdf_in_system_reader` devient `true`.
-Les chemins existants de Chromium gèrent la bulle, `chrome://downloads` et
-l'ouverture à la fin du téléchargement avec l'application système.
-Sous Linux, l'ouverture est déléguée au mécanisme système existant
-(`xdg-open` selon l'environnement) ; aucune commande shell n'est ajoutée.
-
-Chromium associe cette préférence à l'ouverture automatique des PDF : avec
-la valeur `true`, un PDF téléchargé peut donc s'ouvrir dès sa fin. Le menu du
-téléchargement « Toujours ouvrir avec le lecteur système » permet de
-revenir au comportement précédent. Une valeur `false` explicitement
-préexistante dans un profil n'est pas écrasée. Le réglage qui force le
-**téléchargement de tous les PDF** reste distinct et n'est pas changé.
+Bluelium garde le réglage de Chromium : un PDF téléchargé ne s'ouvre pas
+automatiquement dans le lecteur du système. Le menu du téléchargement
+« Toujours ouvrir avec le lecteur système » reste disponible. Le réglage qui
+force le **téléchargement de tous les PDF** n'est pas changé.
 
 ## Reproduire le build sur l'arbre existant
 

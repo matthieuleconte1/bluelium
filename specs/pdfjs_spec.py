@@ -44,29 +44,8 @@ for name in ('bluelium_pdf_stream.h', 'bluelium_pdf_stream.cc'):
     NEW_FILES[API + name] = (PARTS / name).read_text()
 
 EDITS = [
-    # Aucun effet sur les liens ou navigations PDF : uniquement les téléchargements.
-    ('chrome/browser/download/download_prefs.cc',
-     '  registry->RegisterBooleanPref(prefs::kOpenPdfDownloadInSystemReader, false);',
-     '  // Bluelium : les téléchargements PDF utilisent le lecteur du système.\n'
-     '  registry->RegisterBooleanPref(prefs::kOpenPdfDownloadInSystemReader, true);'),
-    ('chrome/browser/download/download_prefs_unittest.cc',
-     'TEST(DownloadPrefsTest, Pdf) {\n'
-     '  const base::FilePath kPdfFile(FILE_PATH_LITERAL("abcd.pdf"));\n'
-     '  const GURL kURL("http://basic.com");\n\n'
-     '  content::BrowserTaskEnvironment task_environment;\n'
-     '  TestingProfile profile;\n'
-     '  DownloadPrefs prefs(&profile);',
-     'TEST(DownloadPrefsTest, Pdf) {\n'
-     '  const base::FilePath kPdfFile(FILE_PATH_LITERAL("abcd.pdf"));\n'
-     '  const GURL kURL("http://basic.com");\n\n'
-     '  content::BrowserTaskEnvironment task_environment;\n'
-     '  TestingProfile profile;\n'
-     '  DownloadPrefs prefs(&profile);\n'
-     '#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC)\n'
-     '  // Bluelium : lecteur systeme par defaut, choix utilisateur reversible.\n'
-     '  EXPECT_TRUE(prefs.ShouldOpenPdfInSystemReader());\n'
-     '  prefs.SetShouldOpenPdfInSystemReader(false);\n'
-     '#endif'),
+    # Bluelium : les PDF téléchargés gardent le réglage de Chromium (pas
+    # d'ouverture automatique dans le lecteur du système).
     ('third_party/pdfjs/web/viewer.html',
      '    <link rel="stylesheet" href="viewer.css" />',
      '    <link rel="stylesheet" href="viewer.css" />\n'
