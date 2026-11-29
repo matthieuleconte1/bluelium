@@ -94,6 +94,20 @@ jobs:
           path: ${{ env.BLUELIUM_MAC_WORK }}/releases/
           retention-days: 14
           overwrite: true
+      # Base du prochain build (incrémental) : l'état final, gardé 30 jours.
+      # Facultatif : un échec ici ne touche pas au paquet.
+      - if: steps.paquet.outcome == 'success'
+        continue-on-error: true
+        run: bluelium/scripts/ci-macos/pack.sh "$GITHUB_WORKSPACE/etat"
+      - if: steps.paquet.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-etat
+          path: ${{ github.workspace }}/etat/
+          retention-days: 30
+          compression-level: 0
+          overwrite: true
 
       # Pas fini (ou paquet raté) : l'état pour l'étape suivante ou une reprise.
       - if: >-

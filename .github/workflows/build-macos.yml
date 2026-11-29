@@ -17,6 +17,11 @@
 #   issue (étiquette auto-build-macos), fermée au build suivant réussi.
 #   Tant que l'issue est ouverte, le build de la nuit reprend lui aussi
 #   depuis l'état du dernier run qu'elle cite, s'il est encore là (5 jours).
+# - Build incrémental : une nouvelle version part de l'état du dernier build
+#   (même version de Helium) : sources neuves greffées dessus
+#   (scripts/ci-macos/graft.sh), seuls les fichiers changés sont recompilés.
+#   L'état final d'un build fini est gardé 30 jours pour ça. « complet »
+#   force un build depuis zéro.
 # - Mac à soi : variable de dépôt MACOS_RUNNER (ex. ["self-hosted","macOS"])
 #   ou champ « runner » : le build tourne dessus, sans la limite de 6 h.
 #
@@ -45,6 +50,10 @@ on:
       publier:
         description: "Id d'un run dont publier le paquet (après ajout de la page)"
         required: false
+      complet:
+        description: "Build complet, sans partir de l'état du dernier build"
+        type: boolean
+        default: false
       tentative:
         description: 'Numéro de reprise automatique (interne)'
         required: false
@@ -69,6 +78,7 @@ jobs:
       runner: ${{ steps.choix.outputs.runner }}
       minutes: ${{ steps.choix.outputs.minutes }}
       source_run: ${{ steps.choix.outputs.source_run }}
+      base_run: ${{ steps.choix.outputs.base_run }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -82,6 +92,7 @@ jobs:
           RUNNER: ${{ inputs.runner || vars.MACOS_RUNNER || 'macos-latest' }}
           REPRENDRE: ${{ inputs.reprendre }}
           PUBLIER: ${{ inputs.publier }}
+          COMPLET: ${{ inputs.complet }}
           SIGNATURE: ${{ secrets.MACOS_SIGN_P12 != '' && secrets.SPARKLE_PRIVATE_KEY != '' }}
         run: |
           set -euo pipefail
@@ -149,6 +160,20 @@ jobs:
             fi
           fi
           echo "mode=construire" >> "$GITHUB_OUTPUT"
+          # Build incrémental : l'état le plus récent d'un build précédent.
+          # La préparation vérifie qu'il est de la même version de Helium.
+          if [ "$COMPLET" != true ]; then
+            for ID in $(gh run list --repo "$REPO" --workflow build-macos.yml --status completed \
+                          -L 30 --json databaseId -q '.[].databaseId'); do
+              if gh api "repos/$REPO/actions/runs/$ID/artifacts" \
+                   -q '.artifacts[] | select(.name == "macos-etat" and (.expired | not)) | .id' \
+                   | grep -q .; then
+                echo "Base du build incrémental : l'état du run $ID." | tee -a "$GITHUB_STEP_SUMMARY"
+                echo "base_run=$ID" >> "$GITHUB_OUTPUT"
+                break
+              fi
+            done
+          fi
 
   preparation:
     needs: choix
@@ -176,6 +201,18 @@ jobs:
           . "$BLUELIUM_MAC_WORK/meta.env"
           [ "$VERSION" = '${{ needs.choix.outputs.version }}' ] \
             || { echo "::error::version $VERSION au lieu de ${{ needs.choix.outputs.version }}"; exit 1; }
+      # Build incrémental : sans base (ou base illisible), build complet.
+      - id: base
+        if: needs.choix.outputs.base_run != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-etat
+          path: ${{ github.workspace }}/etat-base
+          run-id: ${{ needs.choix.outputs.base_run }}
+          github-token: ${{ github.token }}
+      - if: steps.base.outcome == 'success'
+        run: bluelium/scripts/ci-macos/graft.sh "$GITHUB_WORKSPACE/etat-base"
       - run: bluelium/scripts/ci-macos/pack.sh "$GITHUB_WORKSPACE/etat"
       - uses: actions/upload-artifact@v4
         with:
