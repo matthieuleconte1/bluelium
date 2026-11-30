@@ -9,6 +9,11 @@ La version Bluelium est « <version Helium>-<couleur> », par exemple
 Une nouvelle série change de couleur ; deux séries peuvent tomber sur la même
 (une chance sur le nombre de couleurs), l'auto-build Linux le signale.
 
+Refaire une version sous le même nom (correctif publié à nouveau) : le
+commit qui change la série porte la ligne « Bluelium-Serie: <commit> » (la
+série d'origine) ; couleur et série restent alors celles de ce commit, et les
+releases de cette version sont remplacées.
+
 Sans option : l'identifiant (« rouge-cinabre »). --serie : le commit court de la
 série. --nom : le nom affiché (« Rouge cinabre »). --teinte : le code (#DB1702).
 Liste : tools/couleurs.tsv, tirée de Wikipédia ; chaque nom commence par sa
@@ -32,6 +37,11 @@ def serie(repo):
                        capture_output=True, text=True, check=True).stdout.strip()
   if not out:
     sys.exit('couleur : aucun commit de la série (dépôt superficiel ?)')
+  suite = subprocess.run(['git', '-C', str(repo), 'log', '-1', '--format=%(trailers:key=Bluelium-Serie,valueonly)', out],
+                         capture_output=True, text=True, check=True).stdout.strip()
+  if suite:
+    out = subprocess.run(['git', '-C', str(repo), 'rev-parse', '--verify', suite.split()[0] + '^{commit}'],
+                         capture_output=True, text=True, check=True).stdout.strip()
   return out
 
 

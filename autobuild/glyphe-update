@@ -105,6 +105,20 @@ def running():
   return False
 
 
+def sha_of(path):
+  """Empreinte de l'archive installée (une version republiée sous le même nom
+  a une autre archive)."""
+  try:
+    return (path / 'ARCHIVE_SHA256').read_text().strip()
+  except OSError:
+    return ''
+
+
+def up_to_date(latest):
+  return any(version_of(p) == latest['version'] and sha_of(p) == latest['sha256']
+             for p in (APP, STAGED))
+
+
 def apply_staged():
   version = version_of(STAGED)
   if not version or not (STAGED / 'helium').is_file():
@@ -137,6 +151,7 @@ def download(latest):
   extracted = DOWNLOAD / f"bluelium-{latest['version']}"
   if version_of(extracted) != latest['version']:
     raise RuntimeError('paquet incohérent (VERSION)')
+  (extracted / 'ARCHIVE_SHA256').write_text(latest['sha256'] + '\n')
   if STAGED.exists():
     shutil.rmtree(STAGED)
   extracted.rename(STAGED)
@@ -149,7 +164,7 @@ def check():
   if not latest:
     print('Aucune version publiée pour l’instant.')
     return
-  if latest['version'] in (version_of(APP), version_of(STAGED)):
+  if up_to_date(latest):
     print(f'À jour : {version_of(APP) or "build manuel"} (publiée : {latest["version"]})')
   else:
     download(latest)
