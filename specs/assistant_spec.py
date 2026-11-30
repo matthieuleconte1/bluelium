@@ -327,6 +327,7 @@ NEW_CC = '''// Helium Glyphe — onglet IA : Claude, ChatGPT, Gemini et Le Chat.
 #include "base/containers/span.h"
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
+#include "base/time/time.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/actions/chrome_action_id.h"
 #include "chrome/browser/ui/browser_actions.h"  // nogncheck
@@ -346,7 +347,12 @@ NEW_CC = '''// Helium Glyphe — onglet IA : Claude, ChatGPT, Gemini et Le Chat.
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/color/color_id.h"
 #include "ui/color/color_provider.h"
+#include "ui/compositor/layer_animator.h"
+#include "ui/compositor/scoped_layer_animation_settings.h"
+#include "ui/gfx/animation/animation.h"
+#include "ui/gfx/animation/tween.h"
 #include "ui/gfx/geometry/insets.h"
+#include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/image/image.h"
 #include "ui/gfx/image/image_skia.h"
 #include "ui/gfx/image/image_skia_operations.h"
@@ -361,6 +367,7 @@ NEW_CC = '''// Helium Glyphe — onglet IA : Claude, ChatGPT, Gemini et Le Chat.
 #include "ui/views/controls/webview/webview.h"
 #include "ui/views/layout/box_layout.h"
 #include "ui/views/view.h"
+#include "ui/views/view_class_properties.h"
 #include "url/gurl.h"
 
 namespace glyphe {
@@ -453,6 +460,15 @@ class AssistantView : public views::View {
     group->GetViewAccessibility().SetRole(ax::mojom::Role::kGroup);
     group->GetViewAccessibility().SetName(std::u16string(u"Assistant"));
 
+    // Bluelium : pastille active coulissante derrière les boutons.
+    pill_ = group->AddChildView(std::make_unique<views::View>());
+    pill_->SetPaintToLayer();
+    pill_->layer()->SetFillsBoundsOpaquely(false);
+    pill_->SetCanProcessEventsWithinSubtree(false);
+    pill_->SetProperty(views::kViewIgnoredByLayoutKey, true);
+    pill_->SetBackground(views::CreateRoundedRectBackground(
+        kColorTabBackgroundActiveFrameActive, 8));
+
     for (int i = 0; i < kAssistantCount; ++i) {
       auto button = std::make_unique<views::LabelButton>(
           base::BindRepeating(&AssistantView::OnPicked, base::Unretained(this),
@@ -461,6 +477,8 @@ class AssistantView : public views::View {
       button->SetHorizontalAlignment(gfx::ALIGN_CENTER);
       button->SetBorder(views::CreateEmptyBorder(gfx::Insets::VH(0, 12)));
       button->SetMinSize(gfx::Size(0, 28));
+      button->SetPaintToLayer();
+      button->layer()->SetFillsBoundsOpaquely(false);
       buttons_[i] = group->AddChildView(std::move(button));
     }
 
@@ -489,6 +507,11 @@ class AssistantView : public views::View {
     Sync();
   }
 
+  void Layout(PassKey) override {
+    LayoutSuperclass<views::View>(this);
+    PositionPill(/*animate=*/false);
+  }
+
  private:
   void Sync() {
     const int current = CurrentAssistant(profile_);
@@ -497,18 +520,44 @@ class AssistantView : public views::View {
       web_view->LoadInitialURL(GURL(GetInfo(current).url));
       web_views_[current] = body_->AddChildView(std::move(web_view));
     }
+    PositionPill(/*animate=*/pill_positioned_);
     for (int i = 0; i < kAssistantCount; ++i) {
       if (web_views_[i]) {
         web_views_[i]->SetVisible(i == current);
       }
       const bool on = i == current;
-      buttons_[i]->SetBackground(
-          on ? views::CreateRoundedRectBackground(ui::kColorSysBase, 8)
-             : nullptr);
       buttons_[i]->SetEnabledTextColors(
           on ? ui::kColorSysOnSurface : ui::kColorSysOnSurfaceSecondary);
     }
     InvalidateLayout();
+  }
+
+  void PositionPill(bool animate) {
+    const int current = CurrentAssistant(profile_);
+    if (!pill_ || !buttons_[current]) {
+      return;
+    }
+    const gfx::Rect target = buttons_[current]->bounds();
+    if (target.IsEmpty()) {
+      return;
+    }
+    if (pill_positioned_ && target == pill_target_) {
+      return;
+    }
+    pill_target_ = target;
+    if (!animate || !pill_positioned_ ||
+        !gfx::Animation::ShouldRenderRichAnimation()) {
+      pill_->layer()->GetAnimator()->StopAnimating();
+      pill_->SetBoundsRect(target);
+      pill_positioned_ = true;
+      return;
+    }
+    ui::ScopedLayerAnimationSettings settings(pill_->layer()->GetAnimator());
+    settings.SetTransitionDuration(base::Milliseconds(150));
+    settings.SetTweenType(gfx::Tween::FAST_OUT_SLOW_IN);
+    settings.SetPreemptionStrategy(
+        ui::LayerAnimator::IMMEDIATELY_ANIMATE_TO_NEW_TARGET);
+    pill_->SetBoundsRect(target);
   }
 
   void OnPicked(int index) {
@@ -522,6 +571,9 @@ class AssistantView : public views::View {
   raw_ptr<Profile> profile_;
   std::array<raw_ptr<views::LabelButton>, kAssistantCount> buttons_ = {};
   std::array<raw_ptr<views::WebView>, kAssistantCount> web_views_ = {};
+  raw_ptr<views::View> pill_ = nullptr;
+  gfx::Rect pill_target_;
+  bool pill_positioned_ = false;
   raw_ptr<views::View> body_ = nullptr;
   PrefChangeRegistrar registrar_;
 };
@@ -622,9 +674,6 @@ for _old, _new in [
      '    layer()->SetFillsBoundsOpaquely(false);\n'
      '    SetBackground(\n'
      '        views::CreateSolidBackground(kColorTabBackgroundActiveFrameActive));\n'),
-    ('views::CreateRoundedRectBackground(ui::kColorSysBase, 8)',
-     'views::CreateRoundedRectBackground(\n'
-     '                 kColorTabBackgroundActiveFrameActive, 8)'),
     ('#include "chrome/common/pref_names.h"\n',
      '#include "chrome/browser/ui/color/chrome_color_id.h"\n'
      '#include "chrome/common/pref_names.h"\n'),
