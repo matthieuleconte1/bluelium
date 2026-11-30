@@ -40,7 +40,6 @@ page, animations.
 - **Largely written with AI agents.** I direct, review and test in daily use.
 - **Unsigned by Apple.** The macOS app uses a self-signed certificate, without
   notarization.
-- **No Windows build.**
 
 For a stable browser maintained by a team, use
 [Helium](https://github.com/imputnet/helium).
