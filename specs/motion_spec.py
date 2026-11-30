@@ -389,6 +389,7 @@ EDITS = [('chrome/browser/ui/cocoa/history_overlay_controller_unittest.mm',
   '// Bluelium : disponibilité, accent du thème et distance réelle en DIP.\n'
   '@property(nonatomic) BOOL navigationAvailable;\n'
   '@property(nonatomic, strong) NSColor* accentColor;\n'
+  '@property(nonatomic, strong) NSColor* onAccentColor;\n'
   '- (void)setGestureDistance:(CGFloat)distance;\n'
   '- (void)completeWithNavigation:(void (^)(void))navigation;'),
  ('chrome/browser/ui/cocoa/history_overlay_controller.mm',
@@ -603,12 +604,14 @@ EDITS = [('chrome/browser/ui/cocoa/history_overlay_controller_unittest.mm',
   '\n'
   '@synthesize navigationAvailable = _navigationAvailable;\n'
   '@synthesize accentColor = _accentColor;\n'
+  '@synthesize onAccentColor = _onAccentColor;\n'
   '\n'
   '- (instancetype)initForMode:(HistoryOverlayMode)mode {\n'
   '  if ((self = [super init])) {\n'
   '    _mode = mode;\n'
   '    _navigationAvailable = YES;\n'
   '    _accentColor = NSColor.controlAccentColor;\n'
+  '    _onAccentColor = NSColor.whiteColor;\n'
   '  }\n'
   '  return self;\n'
   '}\n'
@@ -683,6 +686,10 @@ EDITS = [('chrome/browser/ui/cocoa/history_overlay_controller_unittest.mm',
   '  _pill.position = CGPointMake(x, NSHeight(bounds) / 2);\n'
   '  _pill.transform = CATransform3DMakeScale(scale, scale, 1);\n'
   '  _pill.opacity = _navigationAvailable ? 1 : 0.5;\n'
+  '  // Bluelium : chevron contrasté sur la pastille armée (kColorSysOnPrimary).\n'
+  '  _arrow.strokeColor = (finished && _navigationAvailable && _onAccentColor)\n'
+  '      ? _onAccentColor.CGColor\n'
+  '      : NSColor.whiteColor.CGColor;\n'
   '  _pill.fillColor = finished && _navigationAvailable\n'
   '      ? _accentColor.CGColor\n'
   '      : [NSColor colorWithSRGBRed:40.0/255 green:43.0/255\n'
@@ -806,7 +813,8 @@ EDITS = [('chrome/browser/ui/cocoa/history_overlay_controller_unittest.mm',
   '- (void)backwardsSwipeNavigationLikely;\n'
   '@optional\n'
   "// Bluelium : les faux délégués des tests peuvent garder l'accent système.\n"
-  '- (NSColor*)historySwipeAccentColor;'),
+  '- (NSColor*)historySwipeAccentColor;\n'
+  '- (NSColor*)historySwipeOnAccentColor;'),
  ('chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm',
   '- (NSView*)viewThatWantsHistoryOverlay {',
   '// Bluelium : employer le même accent que les contrôles du navigateur.\n'
@@ -816,6 +824,18 @@ EDITS = [('chrome/browser/ui/cocoa/history_overlay_controller_unittest.mm',
   '    return NSColor.controlAccentColor;\n'
   '  }\n'
   '  SkColor color = contents->GetColorProvider().GetColor(ui::kColorSysPrimary);\n'
+  '  return [NSColor colorWithSRGBRed:SkColorGetR(color)/255.0\n'
+  '                            green:SkColorGetG(color)/255.0\n'
+  '                             blue:SkColorGetB(color)/255.0 alpha:1];\n'
+  '}\n'
+  '\n'
+  '// Bluelium : couleur du chevron sur la pastille armée (kColorSysOnPrimary).\n'
+  '- (NSColor*)historySwipeOnAccentColor {\n'
+  '  content::WebContents* contents = self.webContents;\n'
+  '  if (!contents) {\n'
+  '    return NSColor.whiteColor;\n'
+  '  }\n'
+  '  SkColor color = contents->GetColorProvider().GetColor(ui::kColorSysOnPrimary);\n'
   '  return [NSColor colorWithSRGBRed:SkColorGetR(color)/255.0\n'
   '                            green:SkColorGetG(color)/255.0\n'
   '                             blue:SkColorGetB(color)/255.0 alpha:1];\n'
@@ -869,6 +889,9 @@ EDITS = [('chrome/browser/ui/cocoa/history_overlay_controller_unittest.mm',
   '  historyOverlay.navigationAvailable = _blueliumCanNavigate;\n'
   '  if ([_delegate respondsToSelector:@selector(historySwipeAccentColor)]) {\n'
   '    historyOverlay.accentColor = [_delegate historySwipeAccentColor];\n'
+  '  }\n'
+  '  if ([_delegate respondsToSelector:@selector(historySwipeOnAccentColor)]) {\n'
+  '    historyOverlay.onAccentColor = [_delegate historySwipeOnAccentColor];\n'
   '  }\n'
   '  [historyOverlay showPanelForView:[_delegate viewThatWantsHistoryOverlay]];'),
  ('chrome/browser/renderer_host/chrome_render_widget_host_view_mac_history_swiper.mm',
@@ -988,13 +1011,14 @@ EDITS = [('chrome/browser/ui/cocoa/history_overlay_controller_unittest.mm',
  ('content/browser/web_contents/aura/gesture_nav_simple.cc',
   '             float max_drag_progress);',
   '             float completion_threshold, bool available, SkColor accent,\n'
-  '             ui::Layer* content_layer);'),
+  '             SkColor on_accent, ui::Layer* content_layer);'),
  ('content/browser/web_contents/aura/gesture_nav_simple.cc',
   '  const float max_drag_progress_;',
   '  // Bluelium : restaurer le calque même si le geste est interrompu.\n'
   '  const float completion_threshold_;\n'
   '  const bool available_;\n'
   '  const SkColor accent_;\n'
+  '  const SkColor on_accent_;\n'
   '  raw_ptr<ui::Layer> content_layer_ = nullptr;\n'
   '  gfx::Transform original_transform_;\n'
   '  void LayerDestroyed(ui::Layer* layer) override {\n'
@@ -1009,10 +1033,12 @@ EDITS = [('chrome/browser/ui/cocoa/history_overlay_controller_unittest.mm',
   '                       float max_drag_progress)\n'
   '    : owner_(owner), mode_(mode), max_drag_progress_(max_drag_progress) {',
   '                       float completion_threshold, bool available,\n'
-  '                       SkColor accent, ui::Layer* content_layer)\n'
+  '                       SkColor accent, SkColor on_accent,\n'
+  '                       ui::Layer* content_layer)\n'
   '    : owner_(owner), mode_(mode),\n'
   '      completion_threshold_(completion_threshold), available_(available),\n'
-  '      accent_(accent), content_layer_(content_layer) {\n'
+  '      accent_(accent), on_accent_(on_accent),\n'
+  '      content_layer_(content_layer) {\n'
   '  if (content_layer_) {\n'
   '    original_transform_ = content_layer_->transform();\n'
   '    content_layer_->AddObserver(this);\n'
@@ -1225,10 +1251,10 @@ EDITS = [('chrome/browser/ui/cocoa/history_overlay_controller_unittest.mm',
   '  bg_flags.setLooper(gfx::CreateShadowDrawLooper(shadow));\n'
   '  canvas->DrawCircle(center_point, kBackgroundRadius, bg_flags);\n'
   '\n'
-  '  // Bluelium : chevron blanc, sans flèche grise ni changement de couleur.\n'
+  '  // Bluelium : chevron contrasté sur la pastille armée (kColorSysOnPrimary).\n'
   '  cc::PaintFlags arrow_flags;\n'
   '  arrow_flags.setAntiAlias(true);\n'
-  '  arrow_flags.setColor(SK_ColorWHITE);\n'
+  '  arrow_flags.setColor(armed ? on_accent_ : SK_ColorWHITE);\n'
   '  arrow_flags.setStyle(cc::PaintFlags::kStroke_Style);\n'
   '  arrow_flags.setStrokeWidth(2.5f);\n'
   '  const float sign = mode_ == OVERSCROLL_WEST ? 1.f : -1.f;\n'
@@ -1284,11 +1310,13 @@ EDITS = [('chrome/browser/ui/cocoa/history_overlay_controller_unittest.mm',
   '  const bool available = ShouldNavigateBack(&controller, mode_) ||\n'
   '      ShouldNavigateForward(&controller, mode_);\n'
   '  // Bluelium : la couleur provient du thème du WebContents, sans dépendre de Chrome.\n'
-  '  const SkColor accent = static_cast<WebContents*>(web_contents_.get())\n'
-  '      ->GetColorProvider().GetColor(ui::kColorSysPrimary);\n'
+  '  const auto& color_provider =\n'
+  '      static_cast<WebContents*>(web_contents_.get())->GetColorProvider();\n'
+  '  const SkColor accent = color_provider.GetColor(ui::kColorSysPrimary);\n'
+  '  const SkColor on_accent = color_provider.GetColor(ui::kColorSysOnPrimary);\n'
   '  affordance_ = std::make_unique<Affordance>(\n'
   '      this, mode_, window->bounds(), completion_threshold_, available, accent,\n'
-  '      window->layer());'),
+  '      on_accent, window->layer());'),
  ('content/browser/web_contents/aura/gesture_nav_simple.cc',
   '  mode_ = new_mode;\n\n  NavigationControllerImpl& controller =',
   '  mode_ = new_mode;\n'
