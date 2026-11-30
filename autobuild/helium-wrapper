@@ -21,6 +21,18 @@ UPDATER="$HOME/.local/bin/glyphe-update"
 if [ -f "$HERE/glyphe-update" ] && [ -f "$UPDATER" ] && ! cmp -s "$HERE/glyphe-update" "$UPDATER"; then
   install -m 755 "$HERE/glyphe-update" "$UPDATER.new" && mv -f "$UPDATER.new" "$UPDATER" || true
 fi
+# Bluelium : icône du menu. L'entrée copiée de Helium (switch-to-bluelium.sh)
+# pointait vers l'icône du paquet Helium.
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+DESKTOP="$DATA/applications/helium.desktop"
+ICON="$DATA/icons/hicolor/256x256/apps/bluelium.png"
+if [ -f "$HERE/product_logo_256.png" ] && [ -f "$DESKTOP" ] &&
+   grep -q '^Exec=.*/bluelium' "$DESKTOP"; then
+  cmp -s "$HERE/product_logo_256.png" "$ICON" ||
+    install -Dm644 "$HERE/product_logo_256.png" "$ICON" || true
+  grep -q '^Icon=bluelium$' "$DESKTOP" ||
+    sed -i 's/^Icon=.*/Icon=bluelium/' "$DESKTOP" || true
+fi
 
 export CHROME_WRAPPER
 export LD_LIBRARY_PATH="$HERE:$HERE/lib:$HERE/lib.target${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"

@@ -61,9 +61,12 @@ chmod +x "$LAUNCHER"
 mkdir -p "$(dirname "$DESKTOP")"
 sed -e "s#^Exec=helium-browser#Exec=$LAUNCHER#" \
     -e 's#^Name=Helium Browser$#Name=Bluelium#' \
+    -e 's#^Icon=.*#Icon=bluelium#' \
     -e '/^StartupWMClass=/d' \
     -e '/^\[Desktop Entry\]$/a StartupWMClass=bluelium' "$SYSTEM_DESKTOP" > "$DESKTOP"
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
+install -Dm644 "$APP/product_logo_256.png" \
+  "$HOME/.local/share/icons/hicolor/256x256/apps/bluelium.png"
 
 # 4. Mise à jour automatique depuis les releases GitHub.
 "$(dirname "$0")/install-updater.sh"
