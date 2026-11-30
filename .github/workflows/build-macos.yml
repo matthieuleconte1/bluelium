@@ -422,6 +422,7 @@ jobs:
           TAG: ${{ needs.choix.outputs.tag }}
           RUNNER: ${{ inputs.runner }}
           TENTATIVE: ${{ inputs.tentative || '0' }}
+          BRANCHE: ${{ github.ref_name }}
           RESULTATS: ${{ join(needs.*.result, ' ') }}
           STATUTS: ${{ join(needs.*.outputs.status, ' ') }}
           CHOIX: ${{ needs.choix.result }}
@@ -455,10 +456,13 @@ jobs:
           esac
 
           # Échec avec un état gardé (préparation réussie, ou reprise) :
-          # une reprise automatique, une seule, avant d'ouvrir l'issue.
+          # une reprise automatique, une seule, avant d'ouvrir l'issue, sur la
+          # branche du run. Pas après une erreur de compilation : les sources
+          # reprises sont les mêmes, l'erreur aussi.
           if { [ "$PREPARATION" = success ] || [ "$MODE" = reprendre ]; } \
-             && [ "$PUBLICATION" != failure ] && [ "$TENTATIVE" -lt 1 ]; then
-            if gh workflow run build-macos.yml --repo "$REPO" --ref main \
+             && [ "$PUBLICATION" != failure ] && [ "$TENTATIVE" -lt 1 ] \
+             && [[ " $STATUTS " != *" erreur "* ]]; then
+            if gh workflow run build-macos.yml --repo "$REPO" --ref "$BRANCHE" \
                  -f reprendre="$RUN_ID" -f tag="$TAG" -f tentative=$((TENTATIVE + 1)) \
                  ${RUNNER:+-f runner="$RUNNER"}; then
               echo "Reprise automatique lancée depuis l'état de ce run." | tee -a "$GITHUB_STEP_SUMMARY"

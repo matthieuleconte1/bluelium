@@ -59,5 +59,7 @@ fi
 case $code in
   0)   echo "status=finished" >> "$OUT"; echo "=== compilation terminée" ;;
   124) echo "=== temps écoulé : la suite au job suivant" ;;
-  *)   echo "ÉCHEC : la compilation a échoué (code $code)" >&2; exit "$code" ;;
+  # status=erreur : le bilan ne relance pas (une reprise referait la même erreur).
+  *)   echo "status=erreur" >> "$OUT"
+       echo "ÉCHEC : la compilation a échoué (code $code)" >&2; exit "$code" ;;
 esac
