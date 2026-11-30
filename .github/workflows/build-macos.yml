@@ -63,6 +63,7 @@ permissions:
   contents: write
   issues: write
   actions: write
+  checks: read
 
 concurrency:
   group: build-macos
@@ -423,6 +424,8 @@ jobs:
           RUNNER: ${{ inputs.runner }}
           TENTATIVE: ${{ inputs.tentative || '0' }}
           BRANCHE: ${{ github.ref_name }}
+          FORCE: ${{ inputs.force || false }}
+          COMPLET: ${{ inputs.complet || false }}
           RESULTATS: ${{ join(needs.*.result, ' ') }}
           STATUTS: ${{ join(needs.*.outputs.status, ' ') }}
           CHOIX: ${{ needs.choix.result }}
@@ -445,6 +448,23 @@ jobs:
             done
             exit 0
           fi
+          # Aucun Mac libre chez GitHub (« not acquired… capacity ») : la
+          # préparation n'a même pas démarré (l'API la dit annulée). Relancer
+          # le même build, jusqu'à 3 fois.
+          PREP_ID=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+                      -q '.jobs[] | select(.name == "preparation" and ((.steps // []) | length) == 0) | .id' | head -1)
+          if [ -n "$PREP_ID" ] && [ "$TENTATIVE" -lt 3 ] &&
+             gh api "repos/$REPO/check-runs/$PREP_ID/annotations" -q '.[].message' \
+               | grep -q 'not acquired'; then
+            if gh workflow run build-macos.yml --repo "$REPO" --ref "$BRANCHE" \
+                 -f tag="$TAG" -f tentative=$((TENTATIVE + 1)) \
+                 -f force="$FORCE" -f complet="$COMPLET" \
+                 ${RUNNER:+-f runner="$RUNNER"}; then
+              echo "Aucun Mac disponible : build relancé." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+
           case " $RESULTATS " in
             *" failure "*) ;;
             # Annulé à la main : ni reprise automatique ni issue.
