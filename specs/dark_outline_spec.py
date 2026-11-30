@@ -172,6 +172,12 @@ EDITS = [
   '    // Bluelium : texte lisible dans la pastille vide et séparateurs solides.\n'
   '    outline[kColorTabForegroundActiveFrameActive] = {ui::BlueliumDarkOutlineAccent()};\n'
   '    outline[kColorTabForegroundActiveFrameInactive] = {ui::BlueliumDarkOutlineAccent()};\n'
+  '    if (ui::IsGlypheRedNight()) {\n'
+  "      // Bluelium : le trait fin remplace l'onglet rempli ; fond noir en Nuit\n"
+  '      // (évite le panneau IA peint en rouge plein, sans toucher OLED).\n'
+  '      outline[kColorTabBackgroundActiveFrameActive] = {SK_ColorBLACK};\n'
+  '      outline[kColorTabBackgroundActiveFrameInactive] = {SK_ColorBLACK};\n'
+  '    }\n'
   '    outline[kColorToolbarSeparatorDefault] = {ui::BlueliumDarkOutlineDivider()};\n'
   '    outline[kColorToolbarExtensionSeparatorEnabled] = {ui::BlueliumDarkOutlineDivider()};\n'
   '  }\n\n'

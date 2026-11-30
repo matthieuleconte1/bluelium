@@ -227,13 +227,17 @@ ExtensionFunction::ResponseAction PdfViewerPrivateGetBlueliumThemeFunction::Run(
     return RespondNow(Error("Aucun document PDF."));
   }
   const auto& colors = content::WebContents::FromRenderFrameHost(rfh)->GetColorProvider();
+  // Bluelium : composer les jetons translucides (mode Nuit) sur la surface
+  // pour ne pas perdre l'alpha lors de la conversion en #rrggbb.
+  const SkColor surface = colors.GetColor(ui::kColorSysSurface);
   const auto css = [&](ui::ColorId id) {
-    SkColor color = colors.GetColor(id);
+    SkColor color =
+        color_utils::GetResultingPaintColor(colors.GetColor(id), surface);
     return base::StringPrintf("#%02x%02x%02x", SkColorGetR(color),
                               SkColorGetG(color), SkColorGetB(color));
   };
   base::DictValue theme;
-  theme.Set("dark", color_utils::IsDark(colors.GetColor(ui::kColorSysSurface)));
+  theme.Set("dark", color_utils::IsDark(surface));
   theme.Set("surface", css(ui::kColorSysSurface));
   theme.Set("background", css(ui::kColorSysSurfaceContainer));
   theme.Set("field", css(ui::kColorSysSurfaceVariant));

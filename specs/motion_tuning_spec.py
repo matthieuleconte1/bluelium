@@ -124,6 +124,7 @@ EDITS = [('chrome/browser/renderer_host/BUILD.gn',
   '@optional\n'
   "// Bluelium : les faux délégués des tests peuvent garder l'accent système.\n"
   '- (NSColor*)historySwipeAccentColor;\n'
+  '- (NSColor*)historySwipeOnAccentColor;\n'
   '\n'
   '@end\n'
   '\n'
@@ -132,6 +133,7 @@ EDITS = [('chrome/browser/renderer_host/BUILD.gn',
   '@optional\n'
   "// Bluelium : les faux délégués des tests peuvent garder l'accent système.\n"
   '- (NSColor*)historySwipeAccentColor;\n'
+  '- (NSColor*)historySwipeOnAccentColor;\n'
   '// Bluelium : relier la présentation au WebContents sans posséder le délégué.\n'
   '- (void)configureHistoryOverlay:(HistoryOverlayController*)overlay;\n'
   '\n'
@@ -238,6 +240,9 @@ EDITS = [('chrome/browser/renderer_host/BUILD.gn',
   '  if ([_delegate respondsToSelector:@selector(historySwipeAccentColor)]) {\n'
   '    historyOverlay.accentColor = [_delegate historySwipeAccentColor];\n'
   '  }\n'
+  '  if ([_delegate respondsToSelector:@selector(historySwipeOnAccentColor)]) {\n'
+  '    historyOverlay.onAccentColor = [_delegate historySwipeOnAccentColor];\n'
+  '  }\n'
   '  [historyOverlay showPanelForView:[_delegate viewThatWantsHistoryOverlay]];\n'
   '  _historyOverlay = historyOverlay;\n'
   '}\n',
@@ -245,6 +250,9 @@ EDITS = [('chrome/browser/renderer_host/BUILD.gn',
   '  historyOverlay.navigationAvailable = _blueliumCanNavigate;\n'
   '  if ([_delegate respondsToSelector:@selector(historySwipeAccentColor)]) {\n'
   '    historyOverlay.accentColor = [_delegate historySwipeAccentColor];\n'
+  '  }\n'
+  '  if ([_delegate respondsToSelector:@selector(historySwipeOnAccentColor)]) {\n'
+  '    historyOverlay.onAccentColor = [_delegate historySwipeOnAccentColor];\n'
   '  }\n'
   '  if ([_delegate respondsToSelector:@selector(configureHistoryOverlay:)]) {\n'
   '    [_delegate configureHistoryOverlay:historyOverlay];\n'
@@ -372,6 +380,7 @@ EDITS = [('chrome/browser/renderer_host/BUILD.gn',
   '// Bluelium : disponibilité, accent du thème et distance réelle en DIP.\n'
   '@property(nonatomic) BOOL navigationAvailable;\n'
   '@property(nonatomic, strong) NSColor* accentColor;\n'
+  '@property(nonatomic, strong) NSColor* onAccentColor;\n'
   '- (void)setGestureDistance:(CGFloat)distance;\n'
   '- (void)completeWithNavigation:(void (^)(void))navigation;\n'
   '\n'
@@ -380,6 +389,7 @@ EDITS = [('chrome/browser/renderer_host/BUILD.gn',
   '// Bluelium : disponibilité, accent du thème et distance réelle en DIP.\n'
   '@property(nonatomic) BOOL navigationAvailable;\n'
   '@property(nonatomic, strong) NSColor* accentColor;\n'
+  '@property(nonatomic, strong) NSColor* onAccentColor;\n'
   '- (void)setGestureDistance:(CGFloat)distance;\n'
   '// Bluelium : vitesse en DIP/s, et observation de la navigation du geste.\n'
   '- (void)setGestureVelocity:(CGFloat)velocity;\n'
@@ -436,7 +446,8 @@ EDITS = [('chrome/browser/renderer_host/BUILD.gn',
   '}\n'
   '\n'
   '@synthesize navigationAvailable = _navigationAvailable;\n'
-  '@synthesize accentColor = _accentColor;\n',
+  '@synthesize accentColor = _accentColor;\n'
+  '@synthesize onAccentColor = _onAccentColor;\n',
   '@implementation HistoryOverlayView\n'
   '- (NSView*)hitTest:(NSPoint)point { return nil; }\n'
   '@end\n'
@@ -546,7 +557,8 @@ EDITS = [('chrome/browser/renderer_host/BUILD.gn',
   '}\n'
   '\n'
   '@synthesize navigationAvailable = _navigationAvailable;\n'
-  '@synthesize accentColor = _accentColor;\n'),
+  '@synthesize accentColor = _accentColor;\n'
+  '@synthesize onAccentColor = _onAccentColor;\n'),
  ('chrome/browser/ui/cocoa/history_overlay_controller.mm',
   '  _veil = [CALayer layer];\n'
   '  _veil.backgroundColor = NSColor.blackColor.CGColor;\n'
