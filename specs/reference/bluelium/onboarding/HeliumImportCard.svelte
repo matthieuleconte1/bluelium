@@ -170,6 +170,7 @@
 
 <style>
     .helium-import {
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
         display: flex;
         align-items: flex-start;
         gap: var(--gap-3);
@@ -180,7 +181,7 @@
         background-color: var(--helium-elevated-7);
         box-shadow: 0 0 0 1px var(--primary) inset;
         text-align: left;
-        animation: page-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) 50ms backwards;
+        animation: page-in 240ms var(--ease-out) 40ms backwards;
     }
 
     .logo {
@@ -221,6 +222,7 @@
 
     .hint {
         color: var(--primary);
+        animation: hint-in 180ms var(--ease-out) both;
     }
 
     .profiles {
@@ -240,11 +242,17 @@
             background-color: var(--helium-elevated-5);
             font-size: 14px;
             cursor: pointer;
-            transition: background-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
-                box-shadow 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+            transition:
+                transform 160ms var(--ease-out),
+                box-shadow 180ms ease,
+                background-color 180ms ease;
 
             &:hover {
                 background-color: var(--helium-elevated-7);
+            }
+
+            &:active {
+                transform: scale(0.97);
             }
 
             &:focus-within {
@@ -280,6 +288,27 @@
         gap: 8px;
         font-size: 15px;
         color: var(--primary);
+        animation: done-in 220ms var(--ease-out) both;
+    }
+
+    @keyframes hint-in {
+        from {
+            opacity: 0;
+            transform: translateY(4px);
+        }
+    }
+
+    @keyframes done-in {
+        from {
+            opacity: 0;
+            transform: scale(0.94);
+        }
+    }
+
+    @keyframes fade-only {
+        from {
+            opacity: 0;
+        }
     }
 
     @media (min-resolution: 2dppx) {
@@ -307,12 +336,14 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .helium-import {
-            animation: none;
+        .helium-import,
+        .hint,
+        .done {
+            animation: fade-only 180ms ease both;
         }
 
-        .profiles label {
-            transition: none;
+        .profiles label:active {
+            transform: none;
         }
     }
 </style>
