@@ -22,6 +22,8 @@
 # (sinon attend, sans rien publier).
 # FORCE=1 reconstruit même si rien n'a changé. PGO=false pour aller plus vite.
 # PATCH_ONLY=1 s'arrête après la série Bluelium (vérifie qu'elle s'applique).
+# Build incrémental par défaut (seuls les fichiers changés sont recompilés) ;
+# COMPLET=1 repart de zéro.
 # Build de test d'une branche, sans rien publier :
 #   BLUELIUM_BRANCH=<branche> PUBLISH=0 HELIUM_TAG=<tag> FORCE=1 PGO=false \
 #   BLUELIUM_WORK=/root/helium-test BLUELIUM_CLONE=/root/bluelium-test
@@ -182,6 +184,21 @@ PY
 # 4. Sources neuves (le cache de téléchargement est gardé), étapes de Helium,
 #    puis la série Bluelium sur l'arbre final, comme dans l'arbre de dev.
 export CCACHE_DIR=/root/.ccache CCACHE_MAXSIZE=60G CCACHE_BASEDIR=$W/build/src
+# Build incrémental : l'arbre compilé du build précédent (sources et out/)
+# est mis de côté, les sources neuves sont préparées comme d'habitude, puis
+# recopiées dessus en ne réécrivant que les fichiers dont le contenu a changé
+# (étape 4 bis) : seuls ceux-là sont recompilés. Build complet si la version
+# de Helium ou le PGO changent, ou avec COMPLET=1.
+INC=$W/build/inc
+CLE_ARBRE="$TAG pgo=${PGO:-true}"
+if [ ! -d build/src/out/Default ] && [ -d "$INC/out/Default" ]; then
+  rm -rf build/src; mv "$INC" build/src   # préparation précédente interrompue
+fi
+rm -rf "$INC"
+if [ "${COMPLET:-0}" != 1 ] && [ -d build/src/out/Default ] &&
+   [ "$(cat build/src/.bluelium-arbre 2>/dev/null)" = "$CLE_ARBRE" ]; then
+  mv build/src "$INC"
+fi
 # Caches de substitution de Helium : leur présence fait échouer la relance.
 rm -rf build/src build/namesubs.tar build/subs.tar.gz
 . "$W/scripts/shared.sh"
@@ -207,6 +224,18 @@ if [ "${PATCH_ONLY:-0}" = 1 ]; then
   echo "=== $(date -Is) série appliquée, arrêt (PATCH_ONLY)"
   exit 0
 fi
+# 4 bis. Build incrémental : sources neuves recopiées sur l'arbre précédent.
+#    Sans -t : un fichier identique garde sa date (pas recompilé), un fichier
+#    changé prend la date du jour. out/ est exclu, donc gardé.
+if [ -d "$INC" ]; then
+  echo "Build incrémental : sources comparées à l'arbre du build précédent."
+  rsync -rlpgoD --checksum --delete --exclude=/out/ --stats build/src/ "$INC/" \
+    | grep -E '^Number of (regular files transferred|deleted files)' || true
+  rm -rf build/src && mv "$INC" build/src
+else
+  echo "Build complet."
+fi
+echo "$CLE_ARBRE" > build/src/.bluelium-arbre
 write_gn_args
 gn_gen
 build -j "${JOBS:-32}" || fail "la compilation a échoué pour $VERSION"
