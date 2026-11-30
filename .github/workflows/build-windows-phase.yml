@@ -1,0 +1,199 @@
+# Bluelium : une étape du build Windows (appelée par build-windows.yml).
+#
+# Première étape : clone helium-windows, prépare les sources avec la série
+# Bluelium (scripts/build-windows.py prepare). Étapes suivantes : reprennent
+# l'arbre de build de l'étape précédente (artefact windows-etat). Toutes
+# compilent tant que le job a du temps, puis renvoient l'état
+# (status=running) ou, si la compilation est finie, font l'installateur
+# (artefact windows-paquet, status=finished).
+name: Étape de build Windows
+
+on:
+  workflow_call:
+    inputs:
+      helium_tag:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+      premiere:
+        description: Préparer les sources (sinon reprendre l'état)
+        type: boolean
+        default: false
+      source_run:
+        description: Run d'où vient l'état (vide = ce run)
+        type: string
+        default: ''
+    outputs:
+      status:
+        value: ${{ jobs.etape.outputs.status }}
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  HW: C:/helium-windows
+  PYTHONUTF8: '1'
+  # Un job GitHub dure au plus 6 h ; RESERVE_MIN pour emballer et envoyer.
+  MINUTES: '360'
+  RESERVE_MIN: '50'
+
+jobs:
+  etape:
+    runs-on: windows-2025
+    timeout-minutes: 360
+    outputs:
+      status: ${{ steps.build.outputs.status }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - id: debut
+        run: echo "epoch=$(date +%s)" >> "$GITHUB_OUTPUT"
+      # Runner gratuit : on libère C: (logiciels préinstallés inutiles ici) et
+      # l'état part sur le disque qui a le plus de place.
+      - name: Place disque
+        run: |
+          set -uo pipefail
+          df -h /c /d 2>/dev/null || true
+          for d in C:/Android 'C:/Program Files (x86)/Android' C:/hostedtoolcache/windows/go \
+                   C:/hostedtoolcache/windows/Ruby C:/hostedtoolcache/windows/PyPy \
+                   C:/hostedtoolcache/windows/CodeQL C:/hostedtoolcache/windows/Java_Temurin-Hotspot_jdk \
+                   C:/selenium C:/tools/php C:/Strawberry C:/msys64 C:/rtools45 C:/ghcup C:/mingw64; do
+            [ -e "$d" ] && cmd //c rmdir //s //q "$(cygpath -w "$d")" 2>/dev/null
+          done
+          docker system prune -a -f >/dev/null 2>&1 || true
+          ETAT=C:/etat
+          if [ -d /d ] && [ "$(df --output=avail /d | tail -1)" -gt "$(df --output=avail /c | tail -1)" ]; then ETAT=D:/etat; fi
+          echo "ETAT=$ETAT" >> "$GITHUB_ENV"
+          echo "État dans $ETAT"
+          df -h /c /d 2>/dev/null || true
+      - uses: actions/checkout@v4
+        with:
+          path: bluelium
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: helium-windows ${{ inputs.helium_tag }}
+        run: |
+          set -euxo pipefail
+          git config --global core.autocrlf false
+          git config --global core.symlinks true
+          git clone --quiet --depth 1 --branch '${{ inputs.helium_tag }}' \
+            --recurse-submodules https://github.com/imputnet/helium-windows "$HW"
+          python -m pip install --quiet requests Pillow pyyaml
+      # Le SDK Windows que Helium installe pour cette version (lu dans son
+      # action prepare-environment, pour suivre ses changements).
+      - name: SDK Windows
+        run: |
+          set -euo pipefail
+          python - "$HW/.github/actions/prepare-environment/action.yml" > "$RUNNER_TEMP/sdk.ps1" <<'PY'
+          import sys, yaml
+          steps = yaml.safe_load(open(sys.argv[1], encoding='utf-8'))['runs']['steps']
+          print(next(s['run'] for s in steps if 'SDK' in s.get('name', '')))
+          PY
+          cat "$RUNNER_TEMP/sdk.ps1"
+          pwsh -NoProfile -File "$RUNNER_TEMP/sdk.ps1"
+
+      - if: inputs.premiere
+        name: Sources Helium + série Bluelium, configuration
+        run: |
+          set -euo pipefail
+          python bluelium/scripts/build-windows.py prepare "$HW" bluelium '${{ inputs.version }}'
+      - if: always() && inputs.premiere
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-serie
+          path: |
+            C:\helium-windows\build\series.log
+            C:\helium-windows\build\patches-*\
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - if: ${{ !inputs.premiere }}
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-etat
+          path: C:\etat-recu
+          run-id: ${{ inputs.source_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - if: ${{ !inputs.premiere }}
+        name: Déballe l'état
+        run: |
+          set -euxo pipefail
+          mkdir -p "$HW/build"
+          code=0
+          7z x -y -o"$HW/build" C:/etat-recu/etat.zip >/dev/null || code=$?
+          [ "$code" -le 1 ] || { echo "::error::7z x a échoué (code $code)"; exit "$code"; }
+          rm -rf C:/etat-recu
+          cat "$HW/build/meta.env"
+      # Reprise sur un état d'avant un correctif : les fichiers neufs de la
+      # série qui ont changé sont réécrits (siso ne recompile que ce qui en
+      # dépend), et la version suit celle du run.
+      - if: ${{ !inputs.premiere }}
+        name: Série à jour dans l'état
+        run: python bluelium/scripts/build-windows.py refresh "$HW" bluelium '${{ inputs.version }}'
+
+      - id: build
+        name: Compilation
+        env:
+          JOBS: ${{ vars.WINDOWS_JOBS || '4' }}
+        run: |
+          set -uo pipefail
+          echo "status=running" >> "$GITHUB_OUTPUT"
+          # Le shell des steps tourne en bash -e : sans « || », le code 42
+          # (temps écoulé) arrêterait le step en échec avant le case.
+          code=0
+          python bluelium/scripts/build-windows.py compile "$HW" '${{ steps.debut.outputs.epoch }}' "$MINUTES" || code=$?
+          df -h /c /d 2>/dev/null || true
+          case $code in
+            0)  echo "status=finished" >> "$GITHUB_OUTPUT" ;;
+            42) echo "Temps écoulé : la suite au job suivant." ;;
+            *)  echo "::error::la compilation a échoué (code $code)"; exit "$code" ;;
+          esac
+
+      - id: paquet
+        if: steps.build.outputs.status == 'finished'
+        name: Installateur
+        run: python bluelium/scripts/build-windows.py package "$HW" C:/paquet
+      - if: steps.paquet.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-paquet
+          path: C:\paquet\
+          retention-days: 14
+          overwrite: true
+
+      # Pas fini (ou paquet raté) : l'état pour l'étape suivante ou une reprise.
+      - id: emballe
+        if: >-
+          !cancelled() && steps.build.outcome != 'skipped' &&
+          (steps.build.outputs.status != 'finished' || steps.paquet.outcome != 'success')
+        name: Emballe l'état
+        run: |
+          set -euxo pipefail
+          mkdir -p "$ETAT"
+          cd "$HW/build"
+          # 7z rend 1 pour de simples avertissements : liens symboliques des
+          # sources (données de test, liens cassés) qu'il ne peut pas lire.
+          # Rien qui serve à la compilation ; seul un code >= 2 est une erreur.
+          code=0
+          7z a -tzip "$ETAT/etat.zip" src meta.env series.log -mx=3 -mtc=on >/dev/null || code=$?
+          [ "$code" -le 1 ] || { echo "::error::7z a échoué (code $code)"; exit "$code"; }
+          [ "$code" -eq 0 ] || echo "::warning::7z : fichiers ignorés (liens symboliques), voir le log"
+          7z t "$ETAT/etat.zip" >/dev/null
+          ls -la "$ETAT"
+      # !cancelled() : sinon, après un échec de compilation, l'état n'était
+      # pas envoyé et la reprise repartait de la tranche d'avant.
+      - if: ${{ !cancelled() && steps.emballe.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-etat
+          path: ${{ env.ETAT }}/etat.zip
+          retention-days: 5
+          compression-level: 0
+          overwrite: true

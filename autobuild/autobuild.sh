@@ -18,6 +18,8 @@
 #   /root/glyphe/releases/latest.json   (dernière version réussie)
 #   /root/glyphe/releases/status.json   (idle | building | failed, détail)
 #
+# Ne construit que si docs/patch-notes/<version>.html est dans la branche
+# (sinon attend, sans rien publier).
 # FORCE=1 reconstruit même si rien n'a changé. PGO=false pour aller plus vite.
 # PATCH_ONLY=1 s'arrête après la série Bluelium (vérifie qu'elle s'applique).
 # Build de test d'une branche, sans rien publier :
@@ -149,6 +151,14 @@ VERSION="$TAG-$COULEUR"
 KEY="$TAG-g$PATCH_ID"
 if [ "${FORCE:-0}" != 1 ] && [ "$(cat "$STATE" 2>/dev/null)" = "$KEY" ]; then
   echo "À jour : $VERSION ($KEY)"; exit 0
+fi
+# Règle d'AGENTS.md : pas de release sans sa page de patch note validée.
+# Tant qu'elle n'est pas dans la branche, rien n'est construit ni publié ;
+# le passage suivant construit dès qu'elle y est.
+if [ "${PUBLISH:-1}" = 1 ] && [ ! -f "$B/docs/patch-notes/$VERSION.html" ]; then
+  echo "En attente : docs/patch-notes/$VERSION.html absente de $BRANCH ($VERSION ni construit ni publié)."
+  status idle "$VERSION en attente de sa page de patch note"
+  exit 0
 fi
 status building "$VERSION"
 echo "Build de $VERSION"
