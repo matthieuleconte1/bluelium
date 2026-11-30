@@ -441,13 +441,13 @@ class AssistantView : public views::View {
     auto* header_layout =
         header->SetLayoutManager(std::make_unique<views::BoxLayout>(
             views::BoxLayout::Orientation::kHorizontal,
-            gfx::Insets::TLBR(7, 10, 7, 9), 4));
+            gfx::Insets::TLBR(8, 12, 8, 8), 4));
     header_layout->set_cross_axis_alignment(
         views::BoxLayout::CrossAxisAlignment::kCenter);
 
     auto* group = header->AddChildView(std::make_unique<views::View>());
     group->SetLayoutManager(std::make_unique<views::BoxLayout>(
-        views::BoxLayout::Orientation::kHorizontal, gfx::Insets(3), 2));
+        views::BoxLayout::Orientation::kHorizontal, gfx::Insets(2), 2));
     group->SetBackground(
         views::CreateRoundedRectBackground(ui::kColorSysNeutralContainer, 10));
     group->GetViewAccessibility().SetRole(ax::mojom::Role::kGroup);
