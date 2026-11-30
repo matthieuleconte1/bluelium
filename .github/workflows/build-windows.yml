@@ -178,9 +178,10 @@ jobs:
     if: needs.choix.outputs.mode == 'publier'
     runs-on: ubuntu-latest
     steps:
+      # Le code de cette branche (scripts/publish-windows.sh) ; la page de
+      # patch note, elle, est lue dans main.
       - uses: actions/checkout@v4
         with:
-          ref: main
           fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
@@ -202,8 +203,10 @@ jobs:
           python3 -m pip install --quiet cryptography
           . paquet/meta.env
           PAGE="docs/patch-notes/$VERSION.html"
-          [ -f "$PAGE" ] || { echo "::error::$PAGE absente de main (règle d'AGENTS.md)"; exit 1; }
-          grep -qi windows "$PAGE" \
+          git fetch --quiet origin main
+          git show "origin/main:$PAGE" > "$RUNNER_TEMP/page.html" 2>/dev/null \
+            || { echo "::error::$PAGE absente de main (règle d'AGENTS.md)"; exit 1; }
+          grep -qi windows "$RUNNER_TEMP/page.html" \
             || { echo "::error::$PAGE ne parle pas de Windows : la compléter avant de publier"; exit 1; }
           BLUELIUM_VERSION=$VERSION BLUELIUM_SERIE=$SERIE BLUELIUM_NOM="$NOM" \
             scripts/publish-windows.sh paquet
