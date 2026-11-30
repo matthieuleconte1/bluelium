@@ -206,6 +206,18 @@ def refresh(root, repo, version):
     target.write_text(content, encoding='utf-8', newline='\n')
     changed += 1
     print(f'réécrit : {path}')
+  # Fichiers binaires (icônes) : la dernière spec qui les donne l'emporte.
+  binaries = {}
+  for s in specs:
+    binaries.update(s.get('BINARY_FILES', {}))
+  for path, data in binaries.items():
+    target = SOURCE_TREE / path
+    if target.is_file() and target.read_bytes() == data:
+      continue
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+    changed += 1
+    print(f'réécrit : {path}')
   # Version WinSparkle de la série actuelle (GN régénère build.ninja seul).
   from scripts import OUT_DIR
   args_gn = OUT_DIR / 'args.gn'

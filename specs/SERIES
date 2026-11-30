@@ -75,3 +75,4 @@ app-menu-dots.patch           app_menu_dots_spec.py
 assistant-extensions.patch    assistant_extensions_spec.py
 branding.patch                branding_spec.py
 macos-branding.patch          macos_branding_spec.py         mac
+windows-branding.patch        windows_branding_spec.py       win
