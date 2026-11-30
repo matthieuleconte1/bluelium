@@ -24,6 +24,9 @@
 #   BLUELIUM_BRANCH=<branche> PUBLISH=0 HELIUM_TAG=<tag> FORCE=1 PGO=false \
 #   BLUELIUM_WORK=/root/helium-test BLUELIUM_CLONE=/root/bluelium-test
 # PUBLISH=0 : pas de release GitHub, état (autobuild.state, latest.json) intact.
+# PUBLISH=0 PRERELEASE=1 : build de test publié en pré-version GitHub, jamais
+#   « latest » (ni glyphe-update ni l'AppImage ne la prennent). Avec ARM64=0
+#   pour ne pas attendre l'arm64.
 set -Eeuo pipefail  # -E : le piège ERR vaut aussi dans les fonctions de Helium
 
 # Lancé par systemd, le service n'a pas de HOME : les outils Go de Chromium
@@ -243,7 +246,20 @@ else
   echo "AppImage non produite (le paquet tar.zst reste publié)."
 fi
 # 6. Release GitHub (le PC se met à jour depuis là).
-if [ "${PUBLISH:-1}" != 1 ]; then
+if [ "${PUBLISH:-1}" != 1 ] && [ "${PRERELEASE:-0}" = 1 ] && [ -n "${GH_TOKEN:-}" ]; then
+  if gh release view "v$VERSION" --repo "$REPO" >/dev/null 2>&1; then
+    gh release upload "v$VERSION" "${ASSETS[@]}" --repo "$REPO" --clobber \
+      || fail "mise à jour de la pré-version $VERSION échouée"
+  else
+    gh release create "v$VERSION" "${ASSETS[@]}" --repo "$REPO" \
+       --prerelease --latest=false --title "Bluelium $VERSION (pré-version de test)" \
+       --notes "Pré-version de test, branche $BRANCH, sur Helium $TAG, série $SERIE ($(python3 "$B/tools/couleur.py" "$B" --nom)). Linux x86_64, sans PGO. Pas de mise à jour automatique : installer à la main.
+
+Installation : voir le README." \
+      || fail "publication de la pré-version $VERSION échouée"
+  fi
+  echo "Pré-version publiée : v$VERSION (branche $BRANCH)."
+elif [ "${PUBLISH:-1}" != 1 ]; then
   echo "PUBLISH=0 : build de test, rien n'est publié ($VERSION, branche $BRANCH)."
 elif [ -n "${GH_TOKEN:-}" ]; then
   if NOTES=$(gh release view "v$VERSION" --repo "$REPO" --json body -q .body 2>/dev/null); then
@@ -256,6 +272,9 @@ elif [ -n "${GH_TOKEN:-}" ]; then
     esac
     gh release upload "v$VERSION" "${ASSETS[@]}" --repo "$REPO" --clobber \
       || fail "mise à jour de la release GitHub échouée pour $VERSION"
+    # Une pré-version de test de la même série devient la release normale.
+    gh release edit "v$VERSION" --repo "$REPO" --prerelease=false --latest >/dev/null \
+      || echo "release v$VERSION : statut pré-version non retiré"
   else
     gh release create "v$VERSION" "${ASSETS[@]}" \
        --repo "$REPO" \
