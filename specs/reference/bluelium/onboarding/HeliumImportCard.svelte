@@ -185,13 +185,13 @@
 
     .logo {
         flex: none;
-        width: 28px;
-        height: 28px;
+        width: 24px;
+        height: 24px;
         color: var(--primary);
 
         & :global(svg) {
-            width: 28px;
-            height: 28px;
+            width: 24px;
+            height: 24px;
         }
     }
 
@@ -204,6 +204,7 @@
 
         & h4 {
             font-size: 17px;
+            line-height: 24px;
         }
 
         & p {
@@ -231,8 +232,10 @@
         & label {
             display: inline-flex;
             align-items: center;
+            box-sizing: border-box;
+            min-height: 28px;
             gap: 8px;
-            padding: 6px 12px;
+            padding: 4px 12px;
             border-radius: 999px;
             background-color: var(--helium-elevated-5);
             font-size: 14px;
@@ -274,9 +277,22 @@
     .done {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
         font-size: 15px;
         color: var(--primary);
+    }
+
+    @media (min-resolution: 2dppx) {
+        .helium-import,
+        .profiles label.on {
+            box-shadow: 0 0 0 0.5px var(--primary) inset;
+        }
+    }
+
+    @supports (corner-shape: superellipse(1.6)) {
+        .helium-import {
+            corner-shape: superellipse(1.6);
+        }
     }
 
     @media (max-width: 480px) {
