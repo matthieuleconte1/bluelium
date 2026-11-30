@@ -782,9 +782,9 @@ EDITS = [
    '    case IDC_GLYPHE_ASSISTANT:\n'
    '      return Label(IDS_WILDCARD, u"Ouvrir l’onglet IA");\n'
    '    case IDC_GLYPHE_ASSISTANT_CLAUDE:\n'
-   '      return Label(IDS_WILDCARD, u"Onglet IA : Claude");\n'
+   '      return Label(IDS_WILDCARD, u"Onglet IA\\u00a0: Claude");\n'
    '    case IDC_GLYPHE_ASSISTANT_CHATGPT:\n'
-   '      return Label(IDS_WILDCARD, u"Onglet IA : ChatGPT");\n'),
+   '      return Label(IDS_WILDCARD, u"Onglet IA\\u00a0: ChatGPT");\n'),
 
   ('chrome/browser/ui/browser_actions.cc', OLD_ACTIONS, NEW_ACTIONS),
   ('chrome/browser/ui/toolbar/toolbar_pref_names.cc',

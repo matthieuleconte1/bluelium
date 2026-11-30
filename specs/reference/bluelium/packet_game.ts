@@ -67,7 +67,7 @@ function getStrings(): Strings {
         retryTouch: 'Touchez pour renvoyer',
         label: 'Jeu Paquet perdu. Espace pour sauter.',
         best: 'MAX',
-        announce: 'Paquet perdu. Score : ',
+        announce: 'Paquet perdu. Score\u00a0: ',
       } :
       {
         lost: 'Packet lost',
@@ -187,6 +187,15 @@ export class PacketGame {
     scheme.addEventListener('change', () => {
       this.readColors_();
       this.draw_();
+    });
+    // Suivre la couleur de fond injectée dynamiquement par Bluelium.
+    const themeObserver = new MutationObserver(() => {
+      this.readColors_();
+      this.draw_();
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['style'],
     });
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.reducedMotion_ = motion.matches;
@@ -569,10 +578,10 @@ export class PacketGame {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.fillStyle = this.ink_;
-    ctx.font = '600 15px system-ui, sans-serif';
+    ctx.font = '600 15px "Instrument Sans", system-ui, sans-serif';
     ctx.fillText(this.strings_.lost, this.width_ / 2, 58);
-    ctx.globalAlpha = 0.6;
-    ctx.font = '13px system-ui, sans-serif';
+    ctx.globalAlpha = 0.78;
+    ctx.font = '13px "Instrument Sans", system-ui, sans-serif';
     ctx.fillText(
         touch ? this.strings_.retryTouch : this.strings_.retryKeyboard,
         this.width_ / 2, 80);
@@ -590,7 +599,7 @@ export class PacketGame {
     ctx.fillStyle = this.ink_;
     ctx.fillText(score, this.width_ - 4, 16);
     if (this.best_ > 0) {
-      ctx.globalAlpha = 0.5;
+      ctx.globalAlpha = 0.72;
       const width = ctx.measureText(score).width;
       ctx.fillText(`${this.strings_.best} ${pad(this.best_)}`,
                    this.width_ - 16 - width, 16);

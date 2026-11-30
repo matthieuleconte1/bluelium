@@ -53,7 +53,7 @@ EDITS = [
    '}\n'
    '\n'
    '.offline .bluelium-packet:focus-visible {\n'
-   '  outline: 2px solid var(--google-blue-300);\n'
+   '  outline: 2px solid currentColor;\n'
    '  outline-offset: 4px;\n'
    '}\n'
    '\n'

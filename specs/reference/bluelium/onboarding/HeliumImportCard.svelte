@@ -70,9 +70,9 @@
         source_busy: "Helium est ouvert. Fermez-le, puis réessayez.",
         busy: "Un import est déjà en cours.",
         unavailable: "Le profil Helium a déjà été importé.",
-        invalid_profile: "Ce profil Helium n'est plus disponible.",
+        invalid_profile: "Ce profil Helium n’est plus disponible.",
         not_found: "Aucun profil Helium trouvé.",
-        failed: "L'import n'a pas abouti. Vous pourrez réessayer plus tard.",
+        failed: "L’import n’a pas abouti. Vous pourrez réessayer plus tard.",
     };
 
     const start = async () => {
@@ -91,8 +91,8 @@
             phase = "partial";
             const missing = (result.requestedItems ?? 0) & ~(result.finishedItems ?? 0);
             message = missing
-                ? `Non repris : ${describe(missing)}.`
-                : "Une partie des données n'a pas pu être reprise.";
+                ? `Non repris\u00a0: ${describe(missing)}.`
+                : "Une partie des données n’a pas pu être reprise.";
         } else if (result.status === "unavailable") {
             phase = "done";
         } else {
@@ -106,6 +106,7 @@
         !!info && info.status === "available" && info.profiles.length > 0
     );
     const current = $derived(info?.profiles.find((p: HeliumProfile) => p.id === selected));
+    const currentItems = $derived(current ? describe(current.items) : "");
 </script>
 
 {#if visible && info}
@@ -117,10 +118,10 @@
             </h4>
 
             {#if phase === "done"}
-                <p>Vos données Helium sont maintenant dans Bluelium.</p>
+                <p role="status">Vos données Helium sont maintenant dans Bluelium.</p>
             {:else}
                 <p>
-                    Bluelium a trouvé Helium sur cet ordinateur. Vos données y restent :
+                    Bluelium a trouvé Helium sur cet ordinateur. Vos données y restent&nbsp;:
                     elles sont copiées, pas déplacées.
                 </p>
                 {#if info.profiles.length > 1}
@@ -139,11 +140,11 @@
                         {/each}
                     </div>
                 {/if}
-                {#if current}
-                    <p class="items">{describe(current.items)}</p>
+                {#if currentItems}
+                    <p class="items">{currentItems}</p>
                 {/if}
-                {#if info.sourceBusy && phase !== "importing"}
-                    <p class="hint" role="status">Fermez Helium avant d'importer.</p>
+                {#if info.sourceBusy && phase !== "importing" && !message}
+                    <p class="hint" role="status">Fermez Helium avant d’importer.</p>
                 {/if}
                 {#if message}
                     <p class="hint" role={phase === "error" ? "alert" : "status"}>{message}</p>
@@ -153,7 +154,7 @@
 
         <div class="action">
             {#if phase === "done"}
-                <span class="done"><IconCheck /> Importé</span>
+                <span class="done" aria-hidden="true"><IconCheck /> Importé</span>
             {:else}
                 <Button primary disabled={phase === "importing" || !selected} onclick={start}>
                     {#if phase === "importing"}
@@ -174,12 +175,12 @@
         gap: var(--gap-3);
         width: 100%;
         box-sizing: border-box;
-        padding: 18px 21px;
-        border-radius: 14px;
+        padding: 16px 20px;
+        border-radius: 12px;
         background-color: var(--helium-elevated-7);
         box-shadow: 0 0 0 1px var(--primary) inset;
         text-align: left;
-        animation: page-in 0.3s 0.05s backwards;
+        animation: page-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) 50ms backwards;
     }
 
     .logo {
@@ -199,7 +200,7 @@
         flex: 1;
         min-width: 0;
         flex-direction: column;
-        gap: 6px;
+        gap: 8px;
 
         & h4 {
             font-size: 17px;
@@ -224,18 +225,34 @@
     .profiles {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 8px;
         margin-top: 4px;
 
         & label {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
             padding: 6px 12px;
             border-radius: 999px;
             background-color: var(--helium-elevated-5);
             font-size: 14px;
             cursor: pointer;
+            transition: background-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+                box-shadow 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+            &:hover {
+                background-color: var(--helium-elevated-7);
+            }
+
+            &:focus-within {
+                outline: 2px solid var(--primary);
+                outline-offset: 2px;
+            }
+
+            &:has(input:disabled) {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
 
             &.on {
                 box-shadow: 0 0 0 1px var(--primary) inset;
@@ -276,6 +293,10 @@
     @media (prefers-reduced-motion: reduce) {
         .helium-import {
             animation: none;
+        }
+
+        .profiles label {
+            transition: none;
         }
     }
 </style>
