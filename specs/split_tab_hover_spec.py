@@ -1067,7 +1067,12 @@ EDITS = [
    '#include "chrome/browser/ui/views/tabs/dragging/tab_drag_controller.h"\n'
    '#include "chrome/browser/ui/views/tabs/dragging/tab_drag_target.h"\n'
    '#include "chrome/common/pref_names.h"\n'
-   '#include "components/prefs/pref_service.h"\n'),
+   '#include "components/prefs/pref_service.h"\n'
+   '#include "ui/compositor/layer.h"\n'
+   '#include "ui/compositor/layer_animator.h"\n'
+   '#include "ui/compositor/scoped_layer_animation_settings.h"\n'
+   '#include "ui/gfx/animation/animation.h"\n'
+   '#include "ui/gfx/animation/tween.h"\n'),
 
   (COMMON + 'dragged_tabs_container.cc',
    'namespace {\n',
@@ -1076,7 +1081,27 @@ EDITS = [
    '// Bluelium : délai, marge des bords et opacité en vue divisée par survol.\n'
    'constexpr base::TimeDelta kBlueliumSplitHoverDelay = base::Milliseconds(400);\n'
    'constexpr float kBlueliumSplitHoverEdgeMarginRatio = 0.25f;\n'
-   'constexpr float kBlueliumSplitHoverDraggedOpacity = 0.55f;\n'),
+   'constexpr float kBlueliumSplitHoverDraggedOpacity = 0.55f;\n'
+   'constexpr base::TimeDelta kBlueliumSplitHoverFadeIn = base::Milliseconds(150);\n'
+   'constexpr base::TimeDelta kBlueliumSplitHoverFadeOut = base::Milliseconds(120);\n'
+   '\n'
+   'void SetDraggedTabOpacity(ui::Layer* layer,\n'
+   '                          float target_opacity,\n'
+   '                          base::TimeDelta duration) {\n'
+   '  if (!layer) {\n'
+   '    return;\n'
+   '  }\n'
+   '  if (!gfx::Animation::ShouldRenderRichAnimation() || duration.is_zero()) {\n'
+   '    layer->SetOpacity(target_opacity);\n'
+   '    return;\n'
+   '  }\n'
+   '  ui::ScopedLayerAnimationSettings settings(layer->GetAnimator());\n'
+   '  settings.SetTransitionDuration(duration);\n'
+   '  settings.SetTweenType(gfx::Tween::FAST_OUT_SLOW_IN);\n'
+   '  settings.SetPreemptionStrategy(\n'
+   '      ui::LayerAnimator::IMMEDIATELY_ANIMATE_TO_NEW_TARGET);\n'
+   '  layer->SetOpacity(target_opacity);\n'
+   '}\n'),
 
   (COMMON + 'dragged_tabs_container.cc',
    'DraggedTabsContainer::\n'
@@ -1378,7 +1403,9 @@ EDITS = [
    '  if (dragging_views_.size() == 1) {\n'
    '    views::View* dragged_view = dragging_views_.begin()->first.get();\n'
    '    if (dragged_view && dragged_view->layer()) {\n'
-   '      dragged_view->layer()->SetOpacity(kBlueliumSplitHoverDraggedOpacity);\n'
+   '      SetDraggedTabOpacity(dragged_view->layer(),\n'
+   '                           kBlueliumSplitHoverDraggedOpacity,\n'
+   '                           kBlueliumSplitHoverFadeIn);\n'
    '      split_hover_faded_dragged_view_.SetView(dragged_view);\n'
    '    } else if (TabView* dragged_tab =\n'
    '                   views::AsViewClass<TabView>(dragged_view)) {\n'
@@ -1401,7 +1428,7 @@ EDITS = [
    '  split_hover_highlighted_dragged_view_.SetView(nullptr);\n'
    '  if (views::View* faded = split_hover_faded_dragged_view_.view()) {\n'
    '    if (faded->layer()) {\n'
-   '      faded->layer()->SetOpacity(1.0f);\n'
+   '      SetDraggedTabOpacity(faded->layer(), 1.0f, kBlueliumSplitHoverFadeOut);\n'
    '    }\n'
    '  }\n'
    '  split_hover_faded_dragged_view_.SetView(nullptr);\n'
