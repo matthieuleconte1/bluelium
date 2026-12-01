@@ -320,6 +320,7 @@ EDITS = [
         '#include <string_view>\n\n'
         '#include "cc/paint/paint_flags.h"\n'
         '#include "chrome/browser/ui/views/frame/top_container_view.h"\n'
+        '#include "ui/color/glyphe_prism.h"\n'
         '#include "ui/color/glyphe_red_night.h"\n'
         '#include "ui/gfx/canvas.h"\n',
     ),
@@ -329,9 +330,9 @@ EDITS = [
         '}  // namespace\n',
         'constexpr int kResizeTopBorderThickness = 4;\n\n'
         '// Bluelium : cadre en verre flouté uniquement sous KDE Wayland,\n'
-        '// hors mode Nuit (qui reste noir et rouge opaque).\n'
+        '// si l\'interrupteur « Cadre en verre » est actif et hors mode Nuit.\n'
         'bool IsBlueliumKdeWaylandGlassActive() {\n'
-        '  if (ui::IsGlypheRedNight()) {\n'
+        '  if (!ui::IsGlypheGlassFrame() || ui::IsGlypheRedNight()) {\n'
         '    return false;\n'
         '  }\n'
         '  const char* wayland_display = std::getenv("WAYLAND_DISPLAY");\n'
@@ -401,7 +402,7 @@ EDITS = [
         '    key.app_controller->AddColorMixers(provider, key);\n',
         '  // Bluelium : cadre et barre d\'outils translucides sous KDE Wayland\n'
         '  // pour laisser apparaître le flou KWin (hors mode Nuit).\n'
-        '  if (!ui::IsGlypheRedNight()) {\n'
+        '  if (ui::IsGlypheGlassFrame() && !ui::IsGlypheRedNight()) {\n'
         '    const char* wayland_display = std::getenv("WAYLAND_DISPLAY");\n'
         '    const char* desktop = std::getenv("XDG_CURRENT_DESKTOP");\n'
         '    if (wayland_display && wayland_display[0] && desktop &&\n'

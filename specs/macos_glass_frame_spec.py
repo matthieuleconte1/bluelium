@@ -1,36 +1,96 @@
-"""Bluelium : cadre en verre natif sur macOS 26+ (Liquid Glass).
+"""Bluelium : cadre en verre Liquid Glass sur macOS 26+ (NSGlassEffectView).
 
-Active la fonctionnalité Chromium `kGlassFrame` par défaut (NSGlassEffectView
-géré par GlassFrameService et BrowserNativeWidgetMac sur macOS 26+), tout en
-désactivant le cadre en verre lorsque le mode Nuit (palette noir et rouge
-opaque) est actif.
+Helium macOS remplace GlassFrameService par son propre système de matériaux de
+cadre natifs (`native_frame_materials_mac.mm`, qui utilise `NSVisualEffectView`).
+Cette spec utilise `NSGlassEffectView` (Liquid Glass) dès macOS 26, avec repli
+sur `NSVisualEffectView` pour macOS < 26, et supprime la dépendance `//ui/color`
+devenue en double dans `BUILD.gn` après `glass_frame_toggle_spec.py`.
 """
+
+BUILD_GN = 'chrome/browser/ui/views/helium/BUILD.gn'
+MAC_MM = 'chrome/browser/ui/views/helium/native_frame_materials_mac.mm'
 
 NEW_FILES = {}
 
 EDITS = [
     (
-        'ui/base/ui_base_features.cc',
-        'BASE_FEATURE(kGlassFrame, base::FEATURE_DISABLED_BY_DEFAULT);\n',
-        'BASE_FEATURE(kGlassFrame, base::FEATURE_ENABLED_BY_DEFAULT);\n',
+        BUILD_GN,
+        '    deps += [\n'
+        '      "//skia",\n'
+        '      "//ui/color",\n'
+        '    ]\n',
+        '    deps += [\n'
+        '      "//skia",\n'
+        '    ]\n',
     ),
     (
-        'chrome/browser/ui/views/frame/glass_frame_service.cc',
-        '#include "ui/base/ui_base_features.h"\n',
-        '#include "ui/base/ui_base_features.h"\n'
-        '#include "ui/color/glyphe_red_night.h"\n',
+        MAC_MM,
+        '// NSVisualEffectView intercepts hit testing even when added below the\n',
+        '// Bluelium : Liquid Glass natif sur macOS 26+ (NSGlassEffectView).\n'
+        'API_AVAILABLE(macos(26.0))\n'
+        '@interface BlueliumLiquidGlassBackgroundView : NSGlassEffectView\n'
+        '@property(nonatomic, strong) NSView* themeTintOverlay;\n'
+        '@end\n\n'
+        '@implementation BlueliumLiquidGlassBackgroundView\n\n'
+        '@synthesize themeTintOverlay = _themeTintOverlay;\n\n'
+        '- (NSView*)hitTest:(NSPoint)point {\n'
+        '  return nil;\n'
+        '}\n'
+        '@end\n\n'
+        '// NSVisualEffectView intercepts hit testing even when added below the\n',
     ),
     (
-        'chrome/browser/ui/views/frame/glass_frame_service.cc',
-        'bool GlassFrameService::IsBrowserEligibleForGlass(\n'
-        '    BrowserWindowInterface* browser) {\n'
-        '  // Skip untracked windows (e.g. non-normal windows or background windows\n',
-        'bool GlassFrameService::IsBrowserEligibleForGlass(\n'
-        '    BrowserWindowInterface* browser) {\n'
-        '  // Bluelium : le mode Nuit garde son cadre noir et rouge opaque.\n'
-        '  if (ui::IsGlypheRedNight()) {\n'
-        '    return false;\n'
-        '  }\n'
-        '  // Skip untracked windows (e.g. non-normal windows or background windows\n',
+        MAC_MM,
+        'NSView* CreateNativeFrameMaterialBackgroundView(NSRect frame) {\n'
+        '  HeliumFrameMaterialBackgroundView* material_view =\n',
+        'NSView* CreateNativeFrameMaterialBackgroundView(NSRect frame) {\n'
+        '  if (@available(macOS 26.0, *)) {\n'
+        '    BlueliumLiquidGlassBackgroundView* glass_view =\n'
+        '        [[BlueliumLiquidGlassBackgroundView alloc] initWithFrame:frame];\n'
+        '    glass_view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;\n'
+        '    glass_view.wantsLayer = YES;\n'
+        '    glass_view.style = NSGlassEffectViewStyleRegular;\n'
+        '    glass_view.tintColor = [NSColor clearColor];\n'
+        '    glass_view.themeTintOverlay =\n'
+        '        CreateFrameMaterialTintView(glass_view.bounds, [NSColor clearColor]);\n'
+        '    [glass_view addSubview:glass_view.themeTintOverlay];\n'
+        '    return glass_view;\n'
+        '  }\n\n'
+        '  HeliumFrameMaterialBackgroundView* material_view =\n',
+    ),
+    (
+        MAC_MM,
+        'void UpdateNativeFrameMaterialBackgroundView(\n'
+        '    NSView* background_view,\n'
+        '    ui::ColorProviderKey::ColorMode color_mode,\n'
+        '    SkColor theme_color) {\n'
+        '  auto* material_view =\n',
+        'void UpdateNativeFrameMaterialBackgroundView(\n'
+        '    NSView* background_view,\n'
+        '    ui::ColorProviderKey::ColorMode color_mode,\n'
+        '    SkColor theme_color) {\n'
+        '  if (@available(macOS 26.0, *)) {\n'
+        '    if ([background_view\n'
+        '            isKindOfClass:[BlueliumLiquidGlassBackgroundView class]]) {\n'
+        '      auto* glass_view =\n'
+        '          base::apple::ObjCCastStrict<BlueliumLiquidGlassBackgroundView>(\n'
+        '              background_view);\n'
+        '      const bool is_dark = color_mode == ui::ColorProviderKey::ColorMode::kDark;\n'
+        '      const CGFloat red = SkColorGetR(theme_color) / 255.0;\n'
+        '      const CGFloat green = SkColorGetG(theme_color) / 255.0;\n'
+        '      const CGFloat blue = SkColorGetB(theme_color) / 255.0;\n'
+        '      const bool is_dark_tint =\n'
+        '          (0.299 * red + 0.587 * green + 0.114 * blue) < 0.5;\n'
+        '      const CGFloat alpha = is_dark_tint ? 0.52 : 0.42;\n'
+        '      glass_view.appearance =\n'
+        '          [NSAppearance appearanceNamed:is_dark ? NSAppearanceNameVibrantDark\n'
+        '                                                : NSAppearanceNameVibrantLight];\n'
+        '      glass_view.themeTintOverlay.layer.backgroundColor =\n'
+        '          [NSColor colorWithSRGBRed:red green:green blue:blue alpha:alpha]\n'
+        '              .CGColor;\n'
+        '      return;\n'
+        '    }\n'
+        '  }\n\n'
+        '  auto* material_view =\n',
     ),
 ]
