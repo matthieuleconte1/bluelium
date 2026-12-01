@@ -294,15 +294,11 @@ BROWSER_WIDGET_CC = 'chrome/browser/ui/views/frame/browser_widget.cc'
 NFM_CC = 'chrome/browser/ui/views/helium/native_frame_materials.cc'
 
 EDITS = [
-    # --- Protocoles Wayland : ext_background_effect_v1 + org_kde_kwin_blur ---
+    # --- Protocoles Wayland : ext_background_effect_v1 (déjà dans BUILD.gn)
+    #     + org_kde_kwin_blur (repli Plasma < 6.6) ----------------------------
     (
         'third_party/wayland-protocols/BUILD.gn',
         'wayland_protocol("org_kde_kwin_appmenu") {\n',
-        'wayland_protocol("ext_background_effect_protocol") {\n'
-        '  sources = [\n'
-        '    "src/staging/ext-background-effect/ext-background-effect-v1.xml",\n'
-        '  ]\n'
-        '}\n\n'
         'wayland_protocol("org_kde_kwin_blur") {\n'
         '  sources = [ "kde/src/protocols/blur.xml" ]\n'
         '}\n\n'
