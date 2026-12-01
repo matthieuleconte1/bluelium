@@ -327,4 +327,32 @@ EDITS = [
         '  display: none;\n'
         '}\n',
     ),
+    # --- Lisibilité sur le verre : texte des onglets inactifs plein ----------
+    # Les onglets inactifs n'ont pas de fond : leur texte se pose sur le verre,
+    # dont la clarté dépend de ce qui passe derrière la fenêtre. La couleur
+    # atténuée (prism->muted) y devenait illisible.
+    (
+        'chrome/browser/ui/color/chrome_color_mixers.cc',
+        '  if (key.app_controller) {\n'
+        '    key.app_controller->AddColorMixers(provider, key);\n',
+        '  // Bluelium : sur le cadre en verre, onglets inactifs et bouton « + »\n'
+        '  // reprennent la couleur pleine du texte de l’onglet actif.\n'
+        '  if (ui::IsGlypheGlassFrame() && !ui::IsGlypheRedNight()) {\n'
+        '    ui::ColorMixer& glass = provider->AddMixer();\n'
+        '    for (ui::ColorId id : std::initializer_list<ui::ColorId>{\n'
+        '             kColorTabForegroundInactiveFrameActive,\n'
+        '             kColorNewTabButtonForegroundFrameActive,\n'
+        '             kColorNewTabButtonCRForegroundFrameActive}) {\n'
+        '      glass[id] = {kColorTabForegroundActiveFrameActive};\n'
+        '    }\n'
+        '    for (ui::ColorId id : std::initializer_list<ui::ColorId>{\n'
+        '             kColorTabForegroundInactiveFrameInactive,\n'
+        '             kColorNewTabButtonForegroundFrameInactive,\n'
+        '             kColorNewTabButtonCRForegroundFrameInactive}) {\n'
+        '      glass[id] = {kColorTabForegroundActiveFrameInactive};\n'
+        '    }\n'
+        '  }\n\n'
+        '  if (key.app_controller) {\n'
+        '    key.app_controller->AddColorMixers(provider, key);\n',
+    ),
 ]
