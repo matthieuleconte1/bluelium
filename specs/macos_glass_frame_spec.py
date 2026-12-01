@@ -21,7 +21,14 @@ EDITS = [
         '    ]\n',
         '    deps += [\n'
         '      "//skia",\n'
-        '    ]\n',
+        '    ]\n\n'
+        '    frameworks = [ "QuartzCore.framework" ]\n',
+    ),
+    (
+        MAC_MM,
+        '#import "chrome/browser/ui/views/helium/native_frame_materials_mac.h"\n',
+        '#import "chrome/browser/ui/views/helium/native_frame_materials_mac.h"\n\n'
+        '#import <QuartzCore/QuartzCore.h>\n',
     ),
     (
         MAC_MM,
@@ -85,9 +92,23 @@ EDITS = [
         '      glass_view.appearance =\n'
         '          [NSAppearance appearanceNamed:is_dark ? NSAppearanceNameVibrantDark\n'
         '                                                : NSAppearanceNameVibrantLight];\n'
-        '      glass_view.themeTintOverlay.layer.backgroundColor =\n'
+        '      CGColorRef new_color =\n'
         '          [NSColor colorWithSRGBRed:red green:green blue:blue alpha:alpha]\n'
         '              .CGColor;\n'
+        '      CALayer* tint_layer = glass_view.themeTintOverlay.layer;\n'
+        '      CGColorRef old_color = tint_layer.backgroundColor;\n'
+        '      if (old_color && CGColorGetAlpha(old_color) > 0.0 &&\n'
+        '          !CGColorEqualToColor(old_color, new_color)) {\n'
+        '        CABasicAnimation* anim =\n'
+        '            [CABasicAnimation animationWithKeyPath:@"backgroundColor"];\n'
+        '        anim.fromValue = (__bridge id)old_color;\n'
+        '        anim.toValue = (__bridge id)new_color;\n'
+        '        anim.duration = 0.20;\n'
+        '        anim.timingFunction = [CAMediaTimingFunction\n'
+        '            functionWithName:kCAMediaTimingFunctionEaseInEaseOut];\n'
+        '        [tint_layer addAnimation:anim forKey:@"blueliumTintFade"];\n'
+        '      }\n'
+        '      tint_layer.backgroundColor = new_color;\n'
         '      return;\n'
         '    }\n'
         '  }\n\n'

@@ -22,37 +22,29 @@ CWV = 'chrome/browser/ui/views/frame/contents_web_view'
 NEW_FILES = {}
 
 EDITS = [
-  # --- BrowserWidget : couleur affichée stable + fondu GPU. ---
+  # --- BrowserWidget : couleur affichée stable + adoucissement. ---
   (BW + '.h',
    '#include "base/memory/raw_ptr.h"\n',
    '#include "base/memory/raw_ptr.h"\n'
    '#include "base/timer/timer.h"\n'
-   '#include "third_party/skia/include/core/SkColor.h"\n'
-   '#include "ui/compositor/layer.h"\n'),
+   '#include "third_party/skia/include/core/SkColor.h"\n'),
   (BW + '.h',
    '  TabDragKind tab_drag_kind() const { return tab_drag_kind_; }\n',
    '  TabDragKind tab_drag_kind() const { return tab_drag_kind_; }\n\n'
-   '  // Helium Glyphe : relit la couleur de la page active et passe en fondu\n'
-   '  // à la nouvelle couleur de la barre. `immediate` saute l’attente de\n'
+   '  // Helium Glyphe : relit la couleur de la page active et met à jour\n'
+   '  // la couleur de la barre. `immediate` saute l’attente de\n'
    '  // stabilisation (changement d’onglet, option basculée).\n'
    '  void UpdateGlyphePageColor(bool immediate);\n'),
   (BW + '.h',
    '  raw_ptr<BrowserView> browser_view_;\n',
    '  raw_ptr<BrowserView> browser_view_;\n\n'
-   '  // Helium Glyphe : fondu GPU de la couleur de page.\n'
+   '  // Helium Glyphe : mise à jour stabilisée de la couleur de page.\n'
    '  void StartGlyphePageColorFade();\n'
-   '  void HideGlyphePageColorWash();\n'
    '  // Couleur lue par GetColorProviderKey. Ne change qu’avec ThemeChanged(),\n'
    '  // jamais entre deux dessins partiels.\n'
    '  std::optional<SkColor> glyphe_shown_page_color_;\n'
    '  std::optional<SkColor> glyphe_target_page_color_;\n'
-   '  std::unique_ptr<ui::Layer> glyphe_color_wash_layer_;\n'
-   '  SkColor glyphe_color_wash_color_ = SK_ColorTRANSPARENT;\n'
-   '  base::OneShotTimer glyphe_settle_timer_;\n'
-   '  base::OneShotTimer glyphe_wash_hide_timer_;\n'),
-  (BW + '.h',
-   '#include <optional>\n',
-   '#include <memory>\n#include <optional>\n'),
+   '  base::OneShotTimer glyphe_settle_timer_;\n'),
 
   (BW + '.cc',
    '  // Helium Glyphe : couleur de la page active dans la barre du haut\n'
@@ -82,17 +74,9 @@ EDITS = [
   (BW + '.cc',
    '#include "ui/color/glyphe_red_night.h"\n',
    '#include "ui/color/glyphe_red_night.h"\n'
-   '#include "chrome/browser/ui/views/frame/top_container_view.h"\n'
    '#include "ui/color/color_id.h"\n'
    '#include "ui/color/color_provider.h"\n'
-   '#include "ui/compositor/layer.h"\n'
-   '#include "ui/compositor/layer_animator.h"\n'
-   '#include "ui/compositor/layer_solid_color.h"\n'
-   '#include "ui/compositor/scoped_layer_animation_settings.h"\n'
-   '#include "ui/gfx/animation/animation.h"\n'
-   '#include "ui/gfx/animation/tween.h"\n'
-   '#include "ui/gfx/color_utils.h"\n'
-   '#include "ui/gfx/geometry/rect.h"\n'),
+   '#include "ui/gfx/color_utils.h"\n'),
   (BW + '.cc',
    'void BrowserWidget::OnMenuClosed() {\n',
    'namespace {\n\n'
@@ -176,78 +160,12 @@ EDITS = [
    '  if (glyphe_shown_page_color_ == glyphe_target_page_color_) {\n'
    '    return;\n'
    '  }\n'
-   '  const ui::ColorProvider* old_colors = GetColorProvider();\n'
-   '  std::optional<SkColor> old_bg;\n'
-   '  if (old_colors) {\n'
-   '    old_bg = old_colors->GetColor(ui::kColorFrameActive);\n'
-   '    if (glyphe_color_wash_layer_ && glyphe_color_wash_layer_->visible() &&\n'
-   '        glyphe_color_wash_layer_->opacity() > 0.f) {\n'
-   '      old_bg = color_utils::AlphaBlend(\n'
-   '          glyphe_color_wash_color_, *old_bg,\n'
-   '          glyphe_color_wash_layer_->opacity());\n'
-   '    }\n'
-   '  }\n'
+   '  // Bluelium : pas de calque solide sur top_container (il flashait un\n'
+   '  // rectangle opaque sur la barre d’adresse et son padding, surtout avec\n'
+   '  // le cadre en verre). Sur macOS Liquid Glass, le fondu est assuré\n'
+   '  // nativement par CoreAnimation sur la teinte du verre.\n'
    '  glyphe_shown_page_color_ = glyphe_target_page_color_;\n'
    '  ThemeChanged();\n'
-   '  if (!old_bg || !browser_view_ ||\n'
-   '      !gfx::Animation::ShouldRenderRichAnimation()) {\n'
-   '    if (glyphe_color_wash_layer_) {\n'
-   '      glyphe_wash_hide_timer_.Stop();\n'
-   '      glyphe_color_wash_layer_->GetAnimator()->StopAnimating();\n'
-   '      glyphe_color_wash_layer_->SetOpacity(0.0f);\n'
-   '      glyphe_color_wash_layer_->SetVisible(false);\n'
-   '    }\n'
-   '    return;\n'
-   '  }\n'
-   '  const ui::ColorProvider* new_colors = GetColorProvider();\n'
-   '  if (!new_colors ||\n'
-   '      new_colors->GetColor(ui::kColorFrameActive) == *old_bg) {\n'
-   '    return;\n'
-   '  }\n'
-   '  views::View* top_container = browser_view_->top_container();\n'
-   '  if (!top_container || top_container->size().IsEmpty()) {\n'
-   '    return;\n'
-   '  }\n'
-   '  if (!top_container->layer()) {\n'
-   '    top_container->SetPaintToLayer();\n'
-   '    top_container->layer()->SetFillsBoundsOpaquely(false);\n'
-   '  }\n'
-   '  if (!glyphe_color_wash_layer_) {\n'
-   '    glyphe_color_wash_layer_ =\n'
-   '        ui::Layer::Create(ui::LAYER_SOLID_COLOR);\n'
-   '    glyphe_color_wash_layer_->SetName("GlyphePageColorWash");\n'
-   '    top_container->layer()->Add(glyphe_color_wash_layer_.get());\n'
-   '    top_container->layer()->StackAtBottom(glyphe_color_wash_layer_.get());\n'
-   '  } else if (glyphe_color_wash_layer_->parent() != top_container->layer()) {\n'
-   '    top_container->layer()->Add(glyphe_color_wash_layer_.get());\n'
-   '    top_container->layer()->StackAtBottom(glyphe_color_wash_layer_.get());\n'
-   '  }\n'
-   '  glyphe_color_wash_color_ = *old_bg;\n'
-   '  glyphe_color_wash_layer_->GetAnimator()->StopAnimating();\n'
-   '  glyphe_color_wash_layer_->SetBounds(gfx::Rect(top_container->size()));\n'
-   '  glyphe_color_wash_layer_->AsSolidColor()->SetColor(\n'
-   '      SkColor4f::FromColor(*old_bg));\n'
-   '  glyphe_color_wash_layer_->SetOpacity(1.0f);\n'
-   '  glyphe_color_wash_layer_->SetVisible(true);\n'
-   '  {\n'
-   '    ui::ScopedLayerAnimationSettings settings(\n'
-   '        glyphe_color_wash_layer_->GetAnimator());\n'
-   '    settings.SetTransitionDuration(base::Milliseconds(200));\n'
-   '    settings.SetTweenType(gfx::Tween::EASE_IN_OUT);\n'
-   '    settings.SetPreemptionStrategy(\n'
-   '        ui::LayerAnimator::IMMEDIATELY_ANIMATE_TO_NEW_TARGET);\n'
-   '    glyphe_color_wash_layer_->SetOpacity(0.0f);\n'
-   '  }\n'
-   '  glyphe_wash_hide_timer_.Start(\n'
-   '      FROM_HERE, base::Milliseconds(210),\n'
-   '      base::BindOnce(&BrowserWidget::HideGlyphePageColorWash,\n'
-   '                     base::Unretained(this)));\n'
-   '}\n\n'
-   'void BrowserWidget::HideGlyphePageColorWash() {\n'
-   '  if (glyphe_color_wash_layer_ &&\n'
-   '      glyphe_color_wash_layer_->opacity() == 0.0f) {\n'
-   '    glyphe_color_wash_layer_->SetVisible(false);\n'
-   '  }\n'
    '}\n\n'
    'void BrowserWidget::OnMenuClosed() {\n'),
 
