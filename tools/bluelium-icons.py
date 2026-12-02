@@ -11,8 +11,9 @@ l'arbre après les ressources de Helium. À relancer seulement si le dessin chan
 Sorties :
 - product_logo_<n>.png : onglets, Linux, Windows (mêmes tailles que
   helium/resources/generate_resources.txt). Comme l'icône Linux et Windows de
-  Helium (app_icon/raw.png) : squircle plein cadre, astérisque plein, sans
-  relief ; le dégradé Électrique remplace son bleu uni ;
+  Helium (app_icon/raw.png) : plat et d'une seule couleur, comme le veulent
+  ces systèmes ; squircle plein cadre, astérisque plein. Seul le bleu change
+  (FLAT). Le dégradé et le Liquid Glass restent pour macOS ;
 - file.png : icône de document (Windows), comme app_icon/file.png ;
 - product_logo.svg : logo vectoriel des pages internes ;
 - mac/ : Assets.car (icône Liquid Glass de macOS 26 + images pour les macOS
@@ -36,6 +37,8 @@ GLYPH = ('M305.24 475.7L256 512L206.76 475.7L229.136 302.496L90.1 408.44L34 384'
          'L471.15 188.73L309.744 256L471.15 323.27L478 384L421.9 408.44'
          'L282.864 302.496L305.24 475.7Z')
 TOP, MID, BOTTOM = '#0b1fa0', '#3450d1', '#5a86ff'
+# Linux et Windows : bleu uni, plus vif que celui de Helium (#3450d1).
+FLAT = '#2a5cff'
 GLYPH_RATIO = 0.72  # hauteur de l'astérisque / côté du carré, comme Helium
 
 
@@ -62,15 +65,13 @@ def squircle_path(x0, side):
   return 'M' + 'L'.join(points) + 'Z'
 
 
-def flat_icon_layers(x0, side, ids=''):
-  """Icône Linux et Windows : squircle en dégradé Électrique, astérisque plein."""
+def flat_icon_layers(x0, side):
+  """Icône Linux et Windows : squircle d'un bleu uni, astérisque plein, sans
+  dégradé ni relief (le dégradé et le verre sont pour macOS)."""
   scale = GLYPH_RATIO * side / 512
   offset = x0 + side / 2 - 256 * scale
-  defs = (f'<linearGradient id="bg{ids}" x1="0" y1="{x0}" x2="0" y2="{x0 + side}" '
-          'gradientUnits="userSpaceOnUse">'
-          f'<stop offset="0" stop-color="{TOP}"/><stop offset=".5" stop-color="{MID}"/>'
-          f'<stop offset="1" stop-color="{BOTTOM}"/></linearGradient>')
-  layers = (f'<path d="{squircle_path(x0, side)}" fill="url(#bg{ids})"/>'
+  defs = ''
+  layers = (f'<path d="{squircle_path(x0, side)}" fill="{FLAT}"/>'
             f'<path d="{GLYPH}" transform="translate({offset:.2f} {offset:.2f}) '
             f'scale({scale:.4f})" fill="#fbfcff"/>')
   return defs, layers
@@ -86,7 +87,7 @@ def file_icon_svg():
   """Icône de document (Windows : fichiers HTML et PDF ouverts par Bluelium),
   comme helium/resources/branding/app_icon/file.png : page au coin plié,
   l'icône de l'app au centre bas."""
-  defs, layers = flat_icon_layers(141, 229, ids='f')
+  defs, layers = flat_icon_layers(141, 229)
   # Même place que dans le file.png de Helium : 141 à 370 en x, 199 à 428 en y.
   layers = f'<g transform="translate(0 58)">{layers}</g>'
   page = 'M96 28H300L428 156V476Q428 488 416 488H96Q84 488 84 476V40Q84 28 96 28Z'
