@@ -5,7 +5,7 @@
  "add": "Ajouter",
  "add_shortcut": "Ajouter un raccourci",
  "add_shortcuts": "Ajouter des raccourcis",
- "allow_access_to_file": "Activez « Autoriser l'accès aux URL de fichier » pour cette extension, ou choisissez une couleur ci-dessous",
+ "allow_access_to_file": "Activez « Autoriser l’accès aux URL de fichier » pour cette extension, ou choisissez une couleur ci-dessous",
  "amber": "Ambre",
  "answers": "Réponses rapides",
  "appearance": "Apparence",
@@ -22,9 +22,9 @@
  "cancel": "Annuler",
  "center": "Centre",
  "city": "Ville",
- "clear_skies_until_you": "Affiche un ciel dégagé tant que vous n'avez pas ajouté votre ville dans Widgets → Météo.",
+ "clear_skies_until_you": "Affiche un ciel dégagé tant que vous n’avez pas ajouté votre ville dans Widgets → Météo.",
  "clock": "Horloge",
- "clock_format": "Format de l'heure",
+ "clock_format": "Format de l’heure",
  "color": "Couleur",
  "custom": "Personnalisé",
  "custom_color": "Couleur personnalisée",
@@ -39,13 +39,13 @@
  "focus_mode": "Mode concentration",
  "focus_mode_just_the": "Mode concentration : la recherche seule",
  "fade_when_idle": "Masquer au repos",
- "shortcuts_and_the_top_bar": "Les raccourcis et l'horloge s'effacent jusqu'à ce que vous bougiez la souris",
+ "shortcuts_and_the_top_bar": "Les raccourcis et l’horloge s’effacent jusqu’à ce que vous bougiez la souris",
  "follow_the_browser_theme": "Même couleur que le navigateur",
  "format": "Format",
  "gif_too_big": "Ce GIF dépasse 25 Mo. Choisissez-en un plus léger.",
  "green": "Vert",
- "greeting": "Message d'accueil",
- "hide_add_and_edit": "Masque l'ajout et la modification, pour ne rien changer par erreur",
+ "greeting": "Message d’accueil",
+ "hide_add_and_edit": "Masque l’ajout et la modification, pour ne rien changer par erreur",
  "high_low": "Max / min",
  "history": "Historique",
  "hover_to_edit_drag": "Survolez un raccourci et cliquez sur ⋯ pour le modifier, faites-le glisser pour le déplacer",
@@ -55,7 +55,7 @@
  "icons_for_every_site": "Une icône pour chaque site",
  "image": "Image",
  "import": "Charger une copie",
- "intro_animation": "Animation d'ouverture",
+ "intro_animation": "Animation d’ouverture",
  "left": "Gauche",
  "lock": "Verrouiller les raccourcis",
  "logo_text": "Texte du logo",
@@ -64,19 +64,19 @@
  "most_visited": "Les plus visités",
  "name": "Nom",
  "names": "Noms sous les icônes",
- "next_to_the_clock": "À côté de l'horloge, par Open-Meteo",
+ "next_to_the_clock": "À côté de l’horloge, par Open-Meteo",
  "next_to_the_mark": "À côté du logo",
- "no_theme_policy_found": "Aucune couleur n'est définie dans le navigateur. Choisissez-en une ci-dessous",
+ "no_theme_policy_found": "Aucune couleur n’est définie dans le navigateur. Choisissez-en une ci-dessous",
  "none": "Aucun",
  "number_keys": "Touches numériques",
  "number_keys_desc": "1 à 9 ouvrent un raccourci. Maintenez Alt pour voir les numéros",
- "not_an_image": "Ce fichier n'est pas une image lisible par le navigateur.",
+ "not_an_image": "Ce fichier n’est pas une image lisible par le navigateur.",
  "off": "Désactivé",
- "only_the_logo_and": "Seulement le logo et la recherche, comme le bouton en forme d'œil",
+ "only_the_logo_and": "Seulement le logo et la recherche, comme le bouton en forme d’œil",
  "open": "Ouvrir",
  "open_file": "Ouvrir un fichier",
  "paint_all_icons_in": "Toutes les icônes de la même couleur",
- "paste_or_open_a": "Coller plusieurs liens d'un coup",
+ "paste_or_open_a": "Coller plusieurs liens d’un coup",
  "photo_or_gif_stays": "Vos photos, gardées sur cet ordinateur uniquement",
  "picture": "Image",
  "updated_to": "Mis à jour en version {version}",
@@ -87,7 +87,7 @@
  "speed_auto": "Les effets ralentissaient cet ordinateur, ils sont désactivés",
  "undo": "Annuler",
  "check_for_updates": "Rechercher les mises à jour",
- "check_for_updates_desc": "Vérifie une fois par jour s'il existe une version plus récente",
+ "check_for_updates_desc": "Vérifie une fois par jour s’il existe une version plus récente",
  "search_engine": "Moteur de recherche",
  "browser_default": "Celui du navigateur",
  "custom_engine_url": "%s indique où vont vos mots",
@@ -99,7 +99,7 @@
  "edit_folder": "Modifier le dossier",
  "move_out": "Sortir du dossier",
  "pictures": "Images",
- "change_picture": "Changer d'image",
+ "change_picture": "Changer d’image",
  "every_tab": "À chaque onglet",
  "never": "Jamais",
  "simple": "Simple",
@@ -112,19 +112,19 @@
  "fx_performance_desc": "Ni verre translucide ni animations. Idéal pour les ordinateurs anciens",
  "fx_balanced_desc": "Verre translucide et animations fluides",
  "fx_beauty_desc": "Verre plus riche et images plus lumineuses",
- "dim_picture": "Assombrir l'image",
- "dim_picture_desc": "Atténue l'image pour que le texte reste lisible",
- "picture_colors": "Couleurs de l'image",
- "picture_colors_desc": "Les boutons et le texte prennent les couleurs de l'image",
+ "dim_picture": "Assombrir l’image",
+ "dim_picture_desc": "Atténue l’image pour que le texte reste lisible",
+ "picture_colors": "Couleurs de l’image",
+ "picture_colors_desc": "Les boutons et le texte prennent les couleurs de l’image",
  "every_hour": "Toutes les heures",
  "every_day": "Tous les jours",
  "order": "Ordre",
- "in_order": "Dans l'ordre",
+ "in_order": "Dans l’ordre",
  "position": "Position",
  "precipitation": "Précipitations",
  "purple": "Violet",
  "random": "Aléatoire",
- "read_sites_own_hq": "Demande l'accès aux sites pour lire leurs icônes. Sans cela, certains affichent une lettre",
+ "read_sites_own_hq": "Utilise les icônes enregistrées par le navigateur. Sans icône enregistrée, un site affiche une lettre",
  "recently_closed": "Fermés récemment",
  "red": "Rouge",
  "remove": "Supprimer",
@@ -143,18 +143,18 @@
  "shortcuts": "Raccourcis",
  "show_everything": "Tout afficher",
  "show_shortcuts": "Afficher les raccourcis",
- "single_color": "Une seule couleur d'icônes",
+ "single_color": "Une seule couleur d’icônes",
  "soft": "Léger",
  "stars": "Étoiles",
  "strong": "Fort",
  "sure": "Oui, réinitialiser",
  "temperature_unit": "Unité de température",
  "text": "Texte",
- "that_file_isn_t": "Ce fichier n'est pas une sauvegarde de réglages.",
+ "that_file_isn_t": "Ce fichier n’est pas une sauvegarde de réglages.",
  "theme_color": "Couleur du thème",
  "top_sites_below_your": "Les sites que vous visitez le plus, sous vos raccourcis",
  "units": "Unités",
- "wallpaper_entrance_when_a": "L'arrière-plan s'anime à chaque nouvel onglet",
+ "wallpaper_entrance_when_a": "L’arrière-plan s’anime à chaque nouvel onglet",
  "weather": "Météo",
  "weather_clear": "Dégagé",
  "weather_drizzle": "Bruine",
@@ -169,11 +169,11 @@
  "where_the_search_and": "Emplacement de la recherche et des raccourcis",
  "widgets": "Widgets",
  "wind": "Vent",
- "your_shortcuts_are_reset": "Réglages et raccourcis comme à l'installation. Les images sont conservées",
+ "your_shortcuts_are_reset": "Réglages et raccourcis comme à l’installation. Les images sont conservées",
  "yt_cats_w_helium": "!yt chats cherche sur YouTube, !w sur Wikipédia",
  "greetings": {
   "generic": [
-   "Prêt quand vous l'êtes.",
+   "Prêt quand vous l’êtes.",
    "On va où ?",
    "Et maintenant ?",
    "La suite ?",
@@ -184,7 +184,7 @@
    "Rien à désactiver.",
    "Rapide, discret, à vous.",
    "Calme, par défaut.",
-   "Nouvel onglet, rien d'autre.",
+   "Nouvel onglet, rien d’autre.",
    "Cherchez donc.",
    "Une question ?",
    "Tapez.",
@@ -194,7 +194,7 @@
    "6 7.",
    "Aura farming.",
    "Focus.",
-   "Chat, c'est réel ?",
+   "Chat, c’est réel ?",
    "Delulu is the solulu.",
    "Sans mentir. Juste des onglets.",
    "Le retour.",
@@ -218,7 +218,7 @@
    "Debout de bonne heure.",
    "Levé avant le réveil ?",
    "Bonjour, lève-tôt.",
-   "Un café d'abord ?",
+   "Un café d’abord ?",
    "Matin tranquille."
   ],
   "morning": [
@@ -230,7 +230,7 @@
   "afternoon": [
    "Bon après-midi.",
    "Après-midi. Et ensuite ?",
-   "On s'y remet.",
+   "On s’y remet.",
    "Après-midi tranquille."
   ],
   "evening": [
@@ -246,7 +246,7 @@
    "Presque demain."
   ],
   "monday": [
-   "Lundi. C'est parti.",
+   "Lundi. C’est parti.",
    "Nouvelle semaine, page blanche.",
    "Lundi, mais calme.",
    "#lundi"
@@ -263,7 +263,7 @@
   ],
   "friday": [
    "Vendredi. Enfin.",
-   "C'est vendredi.",
+   "C’est vendredi.",
    "Vendredi. Presque."
   ],
   "weekend": [
@@ -310,24 +310,24 @@
   ],
   "newYearsEve": [
    "Bientôt {next}.",
-   "Derniers onglets de l'année.",
-   "À l'année prochaine."
+   "Derniers onglets de l’année.",
+   "À l’année prochaine."
   ],
   "winter": [
    "Joyeuses fêtes.",
    "Meilleurs vœux.",
-   "Bonnes fêtes de fin d'année.",
+   "Bonnes fêtes de fin d’année.",
    "Onglets douillets uniquement."
   ],
   "valentine": [
    "Joyeuse Saint-Valentin.",
-   "L'amour est dans la barre d'adresse.",
+   "L’amour est dans la barre d’adresse.",
    "Onglets tendres uniquement."
   ],
   "aprilFools": [
    "Onglet parfaitement normal.",
    "Pas de poisson ici. Sans doute.",
-   "Les pubs sont de retour. Poisson d'avril."
+   "Les pubs sont de retour. Poisson d’avril."
   ],
   "piDay": [
    "Joyeux jour de Pi.",
@@ -343,12 +343,12 @@
    "Chercher, tu dois."
   ],
   "towelDay": [
-   "N'oubliez pas votre serviette.",
+   "N’oubliez pas votre serviette.",
    "Joyeux Towel Day.",
    "Pas de panique."
   ],
   "sysadminDay": [
-   "Remerciez un admin système aujourd'hui.",
+   "Remerciez un admin système aujourd’hui.",
    "Joyeuse journée des admins système."
   ],
   "programmersDay": [
@@ -371,7 +371,7 @@
   "friday13": [
    "Vendredi 13. Détendez-vous.",
    "Jour de malchance, onglet de chance.",
-   "Rien d'effrayant ici."
+   "Rien d’effrayant ici."
   ],
   "leapDay": [
    "Joyeux 29 février.",
@@ -403,15 +403,17 @@
  "shortcut_removed": "{name} supprimé",
  "folder_removed": "Dossier {name} supprimé",
  "picture_removed": "Image supprimée",
- "blur_off_desc": "L'image reste nette",
+ "blur_off_desc": "L’image reste nette",
  "blur_soft_desc": "Un peu adoucie",
  "blur_medium_desc": "Adoucie, pour faire ressortir le texte",
- "blur_strong_desc": "Seulement les couleurs de l'image",
+ "blur_strong_desc": "Seulement les couleurs de l’image",
  "recently_closed_desc": "Les onglets fermés, pour les rouvrir",
  "address": "Adresse",
  "custom_engine": "Adresse de recherche",
  "found_shortcuts": "{count} trouvés",
- "add_shortcuts_hint": "Un lien par ligne, précédé d'un nom si vous voulez",
+ "add_shortcuts_hint": "Un lien par ligne, précédé d’un nom si vous voulez",
  "weather_city_not_found": "Ville introuvable. Essayez son nom en anglais",
- "weather_offline": "Pas de connexion au service météo pour le moment"
+ "weather_offline": "Pas de connexion au service météo pour le moment",
+ "animation_speed": "Vitesse d’animation",
+ "play_intro": "Revoir l’introduction"
 }

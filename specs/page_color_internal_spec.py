@@ -76,8 +76,7 @@ bool IsUsingLinuxSystemTheme(Profile* profile) {
      '''  if (!follow || !active) {
     glyphe_target_page_color_.reset();
     glyphe_settle_timer_.Stop();
-    glyphe_fade_timer_.Stop();
-    FinishGlyphePageColorFade();
+    StartGlyphePageColorFade();
     return;
   }
   if (target == glyphe_target_page_color_) {
@@ -88,72 +87,7 @@ bool IsUsingLinuxSystemTheme(Profile* profile) {
 ''',
      '''  const bool theme_transition = !target || !glyphe_target_page_color_;
   glyphe_target_page_color_ = target;
-  if (immediate || theme_transition || !glyphe_shown_page_color_ ||
-      SkColorGetA(*glyphe_shown_page_color_) != SK_AlphaOPAQUE) {
-'''),
-    (WIDGET,
-     '''  // Pendant un chargement la couleur change plusieurs fois de suite (fond
-  // blanc, puis celui du site) : on attend qu’elle se stabilise.
-  glyphe_settle_timer_.Start(
-''',
-     '''  // Pendant un chargement la couleur change plusieurs fois de suite (fond
-  // blanc, puis celui du site) : on attend qu’elle se stabilise.
-  glyphe_fade_timer_.Stop();
-  glyphe_settle_timer_.Start(
-'''),
-    (WIDGET,
-     '''  if (!glyphe_target_page_color_ || !glyphe_shown_page_color_ ||
-      *glyphe_target_page_color_ == *glyphe_shown_page_color_) {
-    // Activation, désactivation ou rien à animer : passage direct.
-    glyphe_fade_timer_.Stop();
-    FinishGlyphePageColorFade();
-    return;
-  }
-  glyphe_fade_from_ = *glyphe_shown_page_color_;
-''',
-     '''  if (glyphe_target_page_color_ == glyphe_shown_page_color_) {
-    glyphe_fade_timer_.Stop();
-    FinishGlyphePageColorFade();
-    return;
-  }
-  // Bluelium : une teinte transparente laisse apparaître le thème.
-  glyphe_fade_from_ = glyphe_shown_page_color_.value_or(SK_ColorTRANSPARENT);
-'''),
-    (WIDGET,
-     '''  if (t >= 1.0 || !glyphe_target_page_color_) {
-    glyphe_fade_timer_.Stop();
-    FinishGlyphePageColorFade();
-    return;
-  }
-  const float eased = static_cast<float>(
-      gfx::Tween::CalculateValue(gfx::Tween::EASE_OUT, t));
-  const SkColor color = color_utils::AlphaBlend(
-      *glyphe_target_page_color_, glyphe_fade_from_, eased);
-  if (glyphe_shown_page_color_ == color) {
-    return;
-  }
-  glyphe_shown_page_color_ = color;
-  glyphe_fade_steps_.push_back(color);
-''',
-     '''  if (t >= 1.0) {
-    glyphe_fade_timer_.Stop();
-    FinishGlyphePageColorFade();
-    return;
-  }
-  const double eased = gfx::Tween::CalculateValue(gfx::Tween::EASE_OUT, t);
-  const SkColor color = gfx::Tween::ColorValueBetween(
-      eased, glyphe_fade_from_,
-      glyphe_target_page_color_.value_or(SK_ColorTRANSPARENT));
-  const std::optional<SkColor> shown = SkColorGetA(color) == SK_AlphaTRANSPARENT
-                                          ? std::nullopt
-                                          : std::optional<SkColor>(color);
-  if (glyphe_shown_page_color_ == shown) {
-    return;
-  }
-  glyphe_shown_page_color_ = shown;
-  if (shown) {
-    glyphe_fade_steps_.push_back(*shown);
-  }
+  if (immediate || theme_transition || !glyphe_shown_page_color_) {
 '''),
     (VIEW,
      '''    SetWindowManagementPermissionSubscriptionForUnframedMode(

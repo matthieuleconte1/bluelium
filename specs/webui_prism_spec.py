@@ -60,8 +60,30 @@ EDITS = [
    '  --color-settings-webui-page-background:\n'
    '      var(--bluelium-page-background) !important;\n'
    '  --cr-card-background-color: var(--color-sys-surface, Canvas) !important;\n'
-   '  --cr-card-border-radius: 12px !important;\n'
+   '  --bluelium-radius-xs: 4px;\n'
+   '  --bluelium-radius-sm: 6px;\n'
+   '  --bluelium-radius-md: 8px;\n'
+   '  --bluelium-radius-lg: 12px;\n'
+   '  --bluelium-radius-xl: 16px;\n'
+   '  --cr-card-border-radius: var(--bluelium-radius-lg) !important;\n'
+   '  --cr-card-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0 / 5%), rgb(255 255 255 / 7%)),\n'
+   '      0 1px 2px light-dark(rgb(0 0 0 / 5%), rgb(0 0 0 / 28%)),\n'
+   '      0 6px 16px -4px light-dark(rgb(0 0 0 / 8%), rgb(0 0 0 / 40%)) !important;\n'
    '  background: var(--bluelium-page-background) !important;\n'
+   '}\n'
+   '\n'
+   '@media (min-resolution: 2dppx) {\n'
+   '  html:root {\n'
+   '    --cr-card-shadow: inset 0 0 0 0.5px light-dark(rgb(0 0 0 / 6%), rgb(255 255 255 / 8%)),\n'
+   '        0 1px 2px light-dark(rgb(0 0 0 / 5%), rgb(0 0 0 / 28%)),\n'
+   '        0 6px 16px -4px light-dark(rgb(0 0 0 / 8%), rgb(0 0 0 / 40%)) !important;\n'
+   '  }\n'
+   '}\n'
+   '\n'
+   '@supports (corner-shape: superellipse(1.6)) {\n'
+   '  dialog, .card, cr-card {\n'
+   '    corner-shape: superellipse(1.6);\n'
+   '  }\n'
    '}\n'
    '\n'
    '/* Bluelium : entrée de la page en fondu, avec un léger glissement. */\n'
@@ -96,9 +118,14 @@ EDITS = [
    + host_animation('les favoris arrivent l\'un après l\'autre.') +
    ':host {\n'),
   ('chrome/browser/resources/extensions/item.css',
-   '#card {\n'
-   '  background-color: var(--cr-card-background-color);\n',
+   ('#card {\n'
+    '  background-color: var(--cr-card-background-color);\n'),
    host_animation('les cartes arrivent l\'une après l\'autre.') +
+   '@supports (corner-shape: superellipse(1.6)) {\n'
+   '  #card {\n'
+   '    corner-shape: superellipse(1.6);\n'
+   '  }\n'
+   '}\n\n'
    '#card {\n'
    '  background-color: var(--cr-card-background-color);\n'),
 ]

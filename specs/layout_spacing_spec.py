@@ -67,40 +67,41 @@ EDITS += [
    '    canvas->Translate(gfx::Vector2d(-bounds.x(), -bounds.y()));\n  }\n\n  canvas->DrawImageInt(icon, 0, 0, icon.width(), icon.height(), bounds.x(),\n                       bounds.y(), bounds.width(), bounds.height(),\n                       /*filter=*/true);\n}\n'),
 ]
 
-# Tab children are centered in the painted 30px region starting at y=3,
-# rather than the full 33px hit target (which includes the top padding).
+# Tab children are centered in the painted 32px region starting at y=4,
+# rather than the full hit target (which includes the top padding).
 EDITS += [
   (HS, '          0, 0, GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap), 0) +',
-       '          3, 0, GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap), 0) +'),
+       '          4, 0, GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap), 0) +'),
   ('chrome/browser/ui/views/tabs/tab.cc',
        '    const gfx::Rect title_bounds(title_left, GetLocalBounds().y(), title_width,\n'
        '                                 GetLocalBounds().height());',
-       '    const gfx::Rect title_bounds(title_left, GetLocalBounds().y() + 3, title_width,\n'
-       '                                 GetLocalBounds().height() - 3);'),
+       '    const gfx::Rect title_bounds(title_left, GetLocalBounds().y() + 4, title_width,\n'
+       '                                 GetLocalBounds().height() - 4);'),
 ]
 
-# Linux window controls share the HTML's 30px buttons, 2px gaps and 8px inset.
+# Linux window controls share the 32px painted tab height (y=4..36, center y=20),
+# with 4px gaps and 8px trailing inset on the 4px grid.
 # Preserve native window/app dialogs and the platform shadow/resize borders.
 FL = 'chrome/browser/ui/views/frame/opaque_browser_frame_view_layout.cc'
 EDITS += [
   (FL, '  const int button_width = views::GetCaptionButtonWidth();',
        '  const int button_width = delegate_->IsTabStripVisible()\n'
-       '                               ? 30 : views::GetCaptionButtonWidth();'),
+       '                               ? 32 : views::GetCaptionButtonWidth();'),
   (FL, '    const int height =\n'
        '        delegate_->GetTopAreaHeight() - FrameEdgeInsets(false).top();',
        '    const int height = delegate_->IsTabStripVisible()\n'
-       '                           ? 30\n'
+       '                           ? 32\n'
        '                           : delegate_->GetTopAreaHeight() - FrameEdgeInsets(false).top();'),
   (FL, '  available_space_trailing_x_ = host->width() - top_area_padding.trailing;\n',
        '  available_space_trailing_x_ = host->width() - top_area_padding.trailing -\n'
        '                                (delegate_->IsTabStripVisible() ? 8 : 0);\n'),
   (FL, '          GetWindowCaptionSpacing(button_id, true, !placed_trailing_button_);',
        '          GetWindowCaptionSpacing(button_id, true, !placed_trailing_button_) +\n'
-       '          (delegate_->IsTabStripVisible() && placed_trailing_button_ ? 2 : 0);'),
+       '          (delegate_->IsTabStripVisible() && placed_trailing_button_ ? 4 : 0);'),
   ('chrome/browser/ui/views/frame/browser_frame_view_layout_linux.cc',
        '  return FrameEdgeInsets(restored).top();',
        '  return FrameEdgeInsets(restored).top() +\n'
-       '         (delegate_->IsTabStripVisible() ? 3 : 0);'),
+       '         (delegate_->IsTabStripVisible() ? 4 : 0);'),
 ]
 
 # The native client already has a 1px frame border. Five additional pixels

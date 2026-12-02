@@ -99,7 +99,7 @@ EDITS = [
      '    // Bluelium : LabelButton::SetText écrase le nom accessible ; le restaurer.\n'
      '    GetViewAccessibility().SetName(\n'
      '        view_model_->GetAccessibleName(web_contents));\n'
-     '    label()->SetFontList(gfx::FontList("Instrument Sans, 12px"));\n'
+     '    label()->SetFontList(gfx::FontList("Instrument Sans, Medium 12px"));\n'
      '    SetEnabledTextColors(kColorToolbarButtonIcon);\n'
      '    SetImageLabelSpacing(has_badge ? 4 : 0);\n'
      '    SetMinSize(gfx::Size(30, 30));\n'

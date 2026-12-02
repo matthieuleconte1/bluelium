@@ -31,7 +31,7 @@ EDITS = [
    '      <rect id="base" x="14" y="6" width="21" height="9" rx="3"></rect>\n'
    '      <rect class="field" x="5" y="19" width="40" height="6" rx="3"></rect>\n'
    '      <rect class="page" x="3" y="29" width="44" height="18" rx="4"></rect>\n'
-   '      <circle class="accent" cx="8.5" cy="10.5" r="3"></circle>\n'
+   '      <circle class="accent" cx="8" cy="10.5" r="3"></circle>\n'
    '    </g>\n'
    '  </svg>\n'),
   (D + 'theme_color.css',

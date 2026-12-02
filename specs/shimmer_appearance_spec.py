@@ -7,7 +7,7 @@ contrairement aux images chrome://favicon2 d'une autre origine.
 """
 
 UI = 'chrome/browser/ui/webui/new_tab_page/glyphe_shimmer_ui.cc'
-JS = 'third_party/shimmer/assets/index-kwRkEiyG.js'
+JS = 'third_party/shimmer/assets/index-DwBHeBUD.js'
 NEW_FILES = {}
 
 PERMISSIONS = r'''  // Bluelium : le réglage contrôle les icônes locales, sans accès aux sites.
@@ -232,33 +232,47 @@ EDITS = [
      '    "//chrome/browser/contextual_tasks",\n'
      '    "//chrome/browser/favicon",  # Bluelium : favicons locaux de Shimmer.\n'),
     # Bluelium : remplacer la demande d'accès réseau par le réglage local.
-    (JS, 'Wo={origins:[`https://*/*`,`http://*/*`]}', 'Wo={permissions:[`favicon`]}/* Bluelium : icônes locales. */'),
-    (JS, 'read_sites_own_hq:`Asks to read sites for their icons. Without it, some show a letter`',
-     'read_sites_own_hq:`Uses icons saved by the browser. Sites without a saved icon show a letter`'),
+    (JS,
+   'ts={origins:[`https://*/*`,`http://*/*`]}',
+   'ts={permissions:[`favicon`]}/* Bluelium : icônes locales. */'),
+    (JS,
+   '"./locales/en.json":uo,',
+   '"./locales/en.json":{...uo,read_sites_own_hq:`Uses icons saved by the browser. Sites without a saved icon show a letter`},'),
     # Bluelium : contourner le cache vide des anciennes tentatives et les fetchs
     # réservés aux extensions ; les data: fonctionnent aussi dans les canvas.
-    (JS, 'function Vp(e){let t=xp(e),n=e,r=bp.get(n);return r||(r=(async()=>{let n=zp()?null:await Fp(e);if(n){let e=pp+(n.s??n.l),t=await Sp(e);if(t?.src)return t;let r=await Lp(n);if(r)return await Cp(e,r),r;Bp()}let r=fp+t,i=await Sp(r);if(i&&Date.now()-i.at<up)return i;if(!await Zo())return i?.src?i:Gp(t);let a=await jp(t);return!a.src&&i?.src?i:(await Cp(r,a),a)})(),bp.set(n,r),r)}',
-     'function Vp(e){return Zo().then(t=>t?Gp(e):{src:``,fullBleed:!1})}/* Bluelium : base locale. */'),
-    (JS, 'async function Gp(e){let t={src:``,fullBleed:!1};if(typeof chrome>`u`||!chrome.runtime?.id)return t;let n=Hp(e);Wp??=Up(Hp(`https://unknown.invalid/`));let[r,i]=await Promise.all([Up(n),Wp]);return!r||r===i?t:{src:n,fullBleed:!1,...await vp(n)??{}}}',
-     'async function Gp(e){let n=await window.glypheBrowser.getFavicon(e);return{src:n,fullBleed:!1,...(n?await vp(n)??{}:{})}}/* Bluelium : PNG natif. */'),
+    (JS,
+   'function $p(e){let t=Np(e),n=e,r=Mp.get(n);return r||(r=(async()=>{let n=Zp()?null:await qp(e);if(n){let e=Tp+(n.s??n.l),t=await Pp(e);if(t?.src)return t;let r=await Yp(n);if(r)return await Fp(e,r),r;Qp()}let r=wp+t,i=await Pp(r),a=e=>e.src?e:rm(t);if(i&&Date.now()-i.at<Sp)return a(i);if(!await cs())return i?.src?i:rm(t);let o=await Up(t);return!o.src&&i?.src?i:(await Fp(r,o),a(o))})(),Mp.set(n,r),r)}',
+   'function $p(e){return cs().then(t=>t?rm(e):{src:``,fullBleed:!1})}/* Bluelium : base locale. */'),
+    (JS,
+   'async function rm(e){let t={src:``,fullBleed:!1};if(typeof chrome>`u`||!chrome.runtime?.id)return t;let n=em(e);nm??=tm(em(`https://unknown.invalid/`));let[r,i]=await Promise.all([tm(n),nm]);return!r||r===i?t:{src:n,fullBleed:!1,...await Ap(n)??{}}}',
+   'async function rm(e){let n=await window.glypheBrowser.getFavicon(e);return{src:n,fullBleed:!1,...(n?await Ap(n)??{}:{})}}/* Bluelium : PNG natif. */'),
     # Bluelium : garder le choix de suivi de Shimmer, mais employer les jetons
     # natifs et leur mode plutôt que la couleur du système ou du fond animé.
-    (JS, 'function Uo(e,t=0){let n=document.documentElement,',
-     'var glypheBrowserTheme=null,glypheFollowBrowser=!1;function Uo(e,t=0){glypheFollowBrowser&&glypheBrowserTheme&&(e=glypheBrowserTheme.dark?`dark`:`light`);let n=document.documentElement,'),
-    (JS, 'async function jh(){try{let e=await fetch(`glyphe-theme.json`,{cache:`no-store`});if(e.ok){let t=(await e.json()).seed;if(typeof t==`string`&&/^#[0-9a-f]{6}$/i.test(t))return t}}catch{}return null}/*Glyphe*/',
-     'async function jh(){try{let e=await window.glypheBrowser.getTheme();if(e&&/^#[0-9a-f]{6}$/i.test(e.seed)&&e.colors){glypheBrowserTheme=e;return e.seed}}catch{}return null}/* Bluelium : thème natif. */'),
-    (JS, 'function Mh(e){if(xh?.seed!==e)return!1;',
-     'function Mh(e){if(glypheFollowBrowser&&glypheBrowserTheme?.seed===e){let t=JSON.stringify(glypheBrowserTheme),n=Ch!==t,s=document.documentElement.style;Uo(glypheBrowserTheme.dark?`dark`:`light`);if(glypheBrowserTheme.shimmerDefault)for(let e of [...Object.keys(bh),`--intro-gradient-start`,`--intro-gradient-end`])s.removeProperty(e);else for(let[e,t]of Object.entries(glypheBrowserTheme.colors))s.setProperty(e,t);return yh=e,Ch=t,n}if(xh?.seed!==e)return!1;'),
-    (JS, 'async function Fh(e=``){let t=await jh(),',
-     'async function Fh(e=``){glypheFollowBrowser=!0;let t=await jh(),'),
-    (JS, 'return xh?.seed!==n&&await Sh(n),{changed:Mh(n),fromPolicy:!!t}',
-     'return !glypheBrowserTheme&&xh?.seed!==n&&await Sh(n),{changed:Mh(n),fromPolicy:!!t}/* Bluelium : palette native prioritaire. */'),
-    (JS, 'function Bh(e){return vh.addEventListener(`change`,e),()=>vh.removeEventListener(`change`,e)}',
-     'function Bh(e){const t=()=>e();window.addEventListener(`glyphe-theme-changed`,t);vh.addEventListener(`change`,t);return()=>{window.removeEventListener(`glyphe-theme-changed`,t);vh.removeEventListener(`change`,t)}}/* Bluelium : suivi en direct. */'),
-    (JS, 'if(!U(i).browserTheme){P(me,null),',
-     'if(!U(i).browserTheme){glypheFollowBrowser=!1;glypheBrowserTheme=null;for(let e of [`--intro-gradient-start`,`--intro-gradient-end`])document.documentElement.style.removeProperty(e);Uo(U(S));P(me,null),'),
-    (JS, ':(P(me,null),Vh()&&rn(pe))',
-     ':(P(me,null),Vh(),Uo(U(S)),rn(pe))/* Bluelium : restaurer le mode du fond. */'),
-    (JS, 'function Vh(){let e=Ch!==``,t=document.documentElement.style;for(let e of Object.keys(bh))t.removeProperty(e);',
-     'function Vh(){glypheFollowBrowser=!1;glypheBrowserTheme=null;let e=Ch!==``,t=document.documentElement.style;for(let e of [...Object.keys(bh),`--intro-gradient-start`,`--intro-gradient-end`])t.removeProperty(e);'),
+    (JS,
+   'function es(e,t=0){let n=document.documentElement,',
+   'var glypheBrowserTheme=null,glypheFollowBrowser=!1;function es(e,t=0){glypheFollowBrowser&&glypheBrowserTheme&&(e=glypheBrowserTheme.dark?`dark`:`light`);let n=document.documentElement,'),
+    (JS,
+   'async function Uh(){try{let e=await fetch(`glyphe-theme.json`,{cache:`no-store`});if(e.ok){let t=(await e.json()).seed;if(typeof t==`string`&&/^#[0-9a-f]{6}$/i.test(t))return t}}catch{}return null}/*Glyphe*/',
+   'async function Uh(){try{let e=await window.glypheBrowser.getTheme();if(e&&/^#[0-9a-f]{6}$/i.test(e.seed)&&e.colors){glypheBrowserTheme=e;return e.seed}}catch{}return null}/* Bluelium : thème natif. */'),
+    (JS,
+   'function Wh(e){if(Nh?.seed!==e)return!1;',
+   'function Wh(e){if(glypheFollowBrowser&&glypheBrowserTheme?.seed===e){let t=JSON.stringify(glypheBrowserTheme),n=Fh!==t,s=document.documentElement.style;es(glypheBrowserTheme.dark?`dark`:`light`);if(glypheBrowserTheme.shimmerDefault)for(let e of [...Object.keys(Mh),`--intro-gradient-start`,`--intro-gradient-end`])s.removeProperty(e);else for(let[e,t]of Object.entries(glypheBrowserTheme.colors))s.setProperty(e,t);return jh=e,Fh=t,n}if(Nh?.seed!==e)return!1;'),
+    (JS,
+   'async function qh(e=``){let t=await Uh(),',
+   'async function qh(e=``){glypheFollowBrowser=!0;let t=await Uh(),'),
+    (JS,
+   'return Nh?.seed!==n&&await Ph(n),{changed:Wh(n),fromPolicy:!!t}',
+   'return !glypheBrowserTheme&&Nh?.seed!==n&&await Ph(n),{changed:Wh(n),fromPolicy:!!t}/* Bluelium : palette native prioritaire. */'),
+    (JS,
+   'function Qh(e){return Ah.addEventListener(`change`,e),()=>Ah.removeEventListener(`change`,e)}',
+   'function Qh(e){const t=()=>e();window.addEventListener(`glyphe-theme-changed`,t);Ah.addEventListener(`change`,t);return()=>{window.removeEventListener(`glyphe-theme-changed`,t);Ah.removeEventListener(`change`,t)}}/* Bluelium : suivi en direct. */'),
+    (JS,
+   'if(!W(i).browserTheme){F(k,null),',
+   'if(!W(i).browserTheme){glypheFollowBrowser=!1;glypheBrowserTheme=null;for(let e of [`--intro-gradient-start`,`--intro-gradient-end`])document.documentElement.style.removeProperty(e);es(W(S));F(k,null),'),
+    (JS,
+   ':(F(k,null),$h()&&nn(Se))',
+   ':(F(k,null),$h(),es(W(S)),nn(Se))/* Bluelium : restaurer le mode du fond. */'),
+    (JS,
+   'function $h(){let e=Fh!==``,t=document.documentElement.style;for(let e of Object.keys(Mh))t.removeProperty(e);',
+   'function $h(){glypheFollowBrowser=!1;glypheBrowserTheme=null;let e=Fh!==``,t=document.documentElement.style;for(let e of [...Object.keys(Mh),`--intro-gradient-start`,`--intro-gradient-end`])t.removeProperty(e);'),
 ]

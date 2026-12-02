@@ -43,7 +43,6 @@ bluelium-scheme.patch         bluelium_scheme_spec.py
 customize-panel.patch         customize_panel_spec.py
 quit-hud.patch                 quit_hud_spec.py               mac
 motion.patch                  motion_spec.py
-page-color-blend.patch        page_color_blend_spec.py
 page-color-internal.patch     page_color_internal_spec.py
 motion-tuning.patch           motion_tuning_spec.py          mac
 motion-pill.patch             motion_pill_spec.py            mac
@@ -77,3 +76,6 @@ assistant-extensions.patch    assistant_extensions_spec.py
 branding.patch                branding_spec.py
 macos-branding.patch          macos_branding_spec.py         mac
 windows-branding.patch        windows_branding_spec.py       win
+glass-frame-toggle.patch      glass_frame_toggle_spec.py
+macos-glass-frame.patch       macos_glass_frame_spec.py      mac
+kde-glass-frame.patch         kde_glass_frame_spec.py        linux
