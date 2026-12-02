@@ -9,13 +9,17 @@ logo.svg), même grille ; seul le bleu change : dégradé #0b1fa0 → #3450d1 �
 l'arbre après les ressources de Helium. À relancer seulement si le dessin change.
 
 Sorties :
-- raw.png (1024, plein cadre) puis product_logo_<n>.png : onglets, Linux, etc.
-  (mêmes tailles que helium/resources/generate_resources.txt) ;
+- product_logo_<n>.png : onglets, Linux, Windows (mêmes tailles que
+  helium/resources/generate_resources.txt). Comme l'icône Linux et Windows de
+  Helium (app_icon/raw.png) : squircle plein cadre, astérisque plein, sans
+  relief ; le dégradé Électrique remplace son bleu uni ;
+- file.png : icône de document (Windows), comme app_icon/file.png ;
 - product_logo.svg : logo vectoriel des pages internes ;
 - mac/ : Assets.car (icône Liquid Glass de macOS 26 + images pour les macOS
   plus anciens) et app.icns, comme helium-macos/resources/assets.
 """
 import json
+import math
 import plistlib
 import shutil
 import subprocess
@@ -33,6 +37,80 @@ GLYPH = ('M305.24 475.7L256 512L206.76 475.7L229.136 302.496L90.1 408.44L34 384'
          'L282.864 302.496L305.24 475.7Z')
 TOP, MID, BOTTOM = '#0b1fa0', '#3450d1', '#5a86ff'
 GLYPH_RATIO = 0.72  # hauteur de l'astérisque / côté du carré, comme Helium
+
+
+def squircle_path(x0, side):
+  """Carré aux coins continus, comme l'icône Linux et Windows de Helium
+  (app_icon/raw.png) : coins en superellipse d'exposant 2,4 sur 30 % du côté."""
+  radius, exponent, steps = 0.302 * side, 2.4, 24
+  corners = (  # centre du coin, sens x et y vers l'extérieur
+      (x0 + side - radius, x0 + radius, 1, -1),
+      (x0 + side - radius, x0 + side - radius, 1, 1),
+      (x0 + radius, x0 + side - radius, -1, 1),
+      (x0 + radius, x0 + radius, -1, -1),
+  )
+  points = []
+  for index, (cx, cy, sx, sy) in enumerate(corners):
+    for step in range(steps + 1):
+      t = step / steps * math.pi / 2
+      if index % 2 == 0:  # du haut vers la droite, puis du bas vers la gauche
+        t = math.pi / 2 - t
+      cos, sin = math.cos(t), math.sin(t)
+      dx = radius * cos ** (2 / exponent)
+      dy = radius * sin ** (2 / exponent)
+      points.append(f'{cx + sx * dx:.2f} {cy + sy * dy:.2f}')
+  return 'M' + 'L'.join(points) + 'Z'
+
+
+def flat_icon_layers(x0, side, ids=''):
+  """Icône Linux et Windows : squircle en dégradé Électrique, astérisque plein."""
+  scale = GLYPH_RATIO * side / 512
+  offset = x0 + side / 2 - 256 * scale
+  defs = (f'<linearGradient id="bg{ids}" x1="0" y1="{x0}" x2="0" y2="{x0 + side}" '
+          'gradientUnits="userSpaceOnUse">'
+          f'<stop offset="0" stop-color="{TOP}"/><stop offset=".5" stop-color="{MID}"/>'
+          f'<stop offset="1" stop-color="{BOTTOM}"/></linearGradient>')
+  layers = (f'<path d="{squircle_path(x0, side)}" fill="url(#bg{ids})"/>'
+            f'<path d="{GLYPH}" transform="translate({offset:.2f} {offset:.2f}) '
+            f'scale({scale:.4f})" fill="#fbfcff"/>')
+  return defs, layers
+
+
+def flat_icon_svg(canvas, x0, side):
+  defs, layers = flat_icon_layers(x0, side)
+  return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{canvas}" height="{canvas}" '
+          f'viewBox="0 0 {canvas} {canvas}"><defs>{defs}</defs>{layers}</svg>\n')
+
+
+def file_icon_svg():
+  """Icône de document (Windows : fichiers HTML et PDF ouverts par Bluelium),
+  comme helium/resources/branding/app_icon/file.png : page au coin plié,
+  l'icône de l'app au centre bas."""
+  defs, layers = flat_icon_layers(141, 229, ids='f')
+  # Même place que dans le file.png de Helium : 141 à 370 en x, 199 à 428 en y.
+  layers = f'<g transform="translate(0 58)">{layers}</g>'
+  page = 'M96 28H300L428 156V476Q428 488 416 488H96Q84 488 84 476V40Q84 28 96 28Z'
+  fold = 'M300 28L428 156H316Q300 156 300 140Z'
+  return f'''<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>{defs}
+    <linearGradient id="paper" x1="0" y1="28" x2="0" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f5f5f5"/><stop offset="1" stop-color="#fafafa"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="300" y1="156" x2="380" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e4e4e4"/>
+    </linearGradient>
+    <filter id="drop" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#000" flood-opacity=".22"/>
+    </filter>
+    <filter id="foldshadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="-6" dy="8" stdDeviation="8" flood-color="#000" flood-opacity=".18"/>
+    </filter>
+  </defs>
+  <path d="{page}" fill="url(#paper)" filter="url(#drop)"/>
+  <path d="{fold}" fill="url(#fold)" filter="url(#foldshadow)"/>
+  {layers}
+</svg>
+'''
 
 
 def icon_svg(canvas, x0, side, radius, *, shadow, relief):
@@ -86,12 +164,14 @@ def main():
   OUT.mkdir(parents=True)
 
   # Icône plein cadre (comme helium/resources/branding/app_icon/raw.png).
-  raw = icon_svg(1024, 22, 980, 256, shadow=False, relief=False)
+  raw = flat_icon_svg(1024, 22, 980)
   for size in (16, 24, 32, 48, 64, 128, 256):
     render(raw, size, OUT / f'product_logo_{size}.png')
+  # Icône de document, pour les .ico de fichiers sous Windows (bluelium-ico.py).
+  render(file_icon_svg(), 512, OUT / 'file.png')
 
   # Logo vectoriel des pages internes (chrome/app/theme/chromium/product_logo.svg).
-  (OUT / 'product_logo.svg').write_text(icon_svg(256, 0, 256, 67, shadow=False, relief=False))
+  (OUT / 'product_logo.svg').write_text(flat_icon_svg(256, 0, 256))
 
   # macOS avant 26 : grille Apple (carré de 824 sur 1024, ombre) ; 16 et 32 px
   # tirés d'une version recadrée, plus lisible (comme legacy_crop.png).
