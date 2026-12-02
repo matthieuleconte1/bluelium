@@ -1,0 +1,486 @@
+<title>Nouveautés Bluelium</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Mise en page : notes de version sobres. Une colonne ; chaque nouveauté
+   majeure a sa démo interactive à côté du texte, le reste tient en une ligne. */
+:root {
+  --bg: #f6f7fa;
+  --surface: #ffffff;
+  --ink: #171b2e;
+  --muted: #5f6579;
+  --line: #e3e6ee;
+  --accent: #4c5fe8;
+  --accent-soft: #eceeff;
+  --stage: #eef0f6;
+  --mini-ink: #d3d8e5;
+  --page-a: #fbf1e6;
+  --page-b: #eef1fb;
+  --on-accent: #ffffff;
+  --font-body: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --spring: cubic-bezier(.2, .8, .2, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f111a; --surface: #171a26; --ink: #e8eaf3; --muted: #9a9fb5; --line: #262a3a;
+    --accent: #8f9cff; --accent-soft: #1f2447; --stage: #12141f; --mini-ink: #343a52;
+    --page-a: #2a2430; --page-b: #1f2436; --on-accent: #0f111a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f111a; --surface: #171a26; --ink: #e8eaf3; --muted: #9a9fb5; --line: #262a3a;
+  --accent: #8f9cff; --accent-soft: #1f2447; --stage: #12141f; --mini-ink: #343a52;
+  --page-a: #2a2430; --page-b: #1f2436; --on-accent: #0f111a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--font-body); -webkit-font-smoothing: antialiased; }
+p { margin: 0; }
+a { color: var(--accent); }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+.wrap {
+  max-width: 920px; margin: 0 auto; display: grid; gap: 64px;
+  padding-block: 64px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* En-tête */
+header { display: grid; gap: 14px; max-width: 640px; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 15px; }
+.brand svg { width: 20px; height: 20px; color: var(--accent); }
+h1 { margin: 0; font: 600 clamp(34px, 6vw, 48px)/1.08 var(--font-body); letter-spacing: -0.025em; text-wrap: balance; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; color: var(--muted); font-size: 14px; }
+.ver { font: 500 12.5px/1 var(--font-mono); padding: 6px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.lede { font-size: 18px; color: var(--muted); }
+
+/* Nouveautés */
+.feature {
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: center;
+}
+.feature.flip .demo { order: 2; }
+.feature-text { display: grid; gap: 12px; align-content: center; min-width: 0; }
+.label { font: 500 12px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+h2 { margin: 0; font: 600 26px/1.2 var(--font-body); letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 0; font: 600 18px/1.3 var(--font-body); }
+.feature-text p { color: var(--muted); }
+.hint { font-size: 13.5px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.kbd { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+
+.demo {
+  background: var(--stage); border: 1px solid var(--line); border-radius: 22px;
+  padding: 28px; display: grid; gap: 18px; justify-items: center; min-width: 0;
+}
+.ver .sw { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--sw); margin-right: 7px; vertical-align: -1px; }
+
+/* Démo 1 : cadre en verre */
+.glass-stage {
+  width: 100%; max-width: 460px; aspect-ratio: 16 / 11; border-radius: 16px; overflow: hidden;
+  position: relative; display: grid; place-items: center; padding: 18px;
+  /* Fond d'écran fixe : de quoi voir le flou et la teinte. */
+  background:
+    radial-gradient(circle at 18% 22%, #ff9a62 0 22%, transparent 23%),
+    radial-gradient(circle at 78% 14%, #4fd1a5 0 18%, transparent 19%),
+    radial-gradient(circle at 60% 34%, #ffd84d 0 12%, transparent 13%),
+    radial-gradient(circle at 36% 8%, #7c6cff 0 15%, transparent 16%),
+    linear-gradient(135deg, #263159, #10142a);
+}
+.gwin {
+  width: 100%; height: 100%; border-radius: 12px; overflow: hidden; display: grid; grid-template-rows: auto 1fr;
+  box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .14);
+}
+.gframe {
+  position: relative; display: grid; gap: 7px; padding: 8px 10px 9px; color: var(--g-ink, #1f1f1f);
+  background: var(--g-solid, #dfe3ec);
+  transition: color .25s;
+}
+.gwin.on .gframe {
+  background: rgba(var(--g-rgb, 223, 227, 236), var(--g-alpha, .6));
+  -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+}
+.gtabs { display: flex; align-items: center; gap: 6px; }
+.gtabs .lights { display: flex; gap: 5px; margin-right: 6px; }
+.gtabs .lights i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .35; }
+.gtab { flex: 0 1 98px; min-width: 0; height: 22px; border-radius: 7px; display: flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 11px; font-weight: 500; white-space: nowrap; overflow: hidden; }
+.gtab b { width: 9px; height: 9px; border-radius: 3px; background: currentColor; opacity: .55; flex: none; }
+.gtab.act { background: rgba(255, 255, 255, .55); color: #1f1f1f; }
+.gtab span { overflow: hidden; text-overflow: ellipsis; }
+.gbar { display: flex; align-items: center; gap: 9px; }
+.gbar svg { width: 14px; height: 14px; flex: none; }
+.gomni { flex: 1; min-width: 0; height: 22px; border-radius: 11px; background: rgba(255, 255, 255, .55); color: #3a3f4f; font: 500 10.5px/22px var(--font-mono); padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gpage { background: #fbfbfd; padding: 16px 18px; display: grid; gap: 8px; align-content: start; }
+.gpage .l { height: 8px; border-radius: 4px; background: #e3e6ee; }
+.gpage .l.t { height: 13px; width: 46%; background: #d3d8e5; }
+.gctl { width: 100%; max-width: 460px; display: grid; gap: 12px; }
+.grow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.grow > span:first-child { width: 92px; flex: none; }
+.chip {
+  border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 500;
+  padding: 5px 12px; border-radius: 999px; cursor: pointer; transition: background-color 180ms ease, color 180ms ease;
+}
+.chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.tints { display: flex; gap: 8px; flex-wrap: wrap; }
+.tints button {
+  width: 24px; height: 24px; border-radius: 50%; border: 0; cursor: pointer; background: var(--c);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1); transition: transform .25s var(--spring);
+}
+.tints button:hover { transform: scale(1.12); }
+.tints button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--stage), 0 0 0 4px var(--accent); }
+.grow input[type="range"] { flex: 1; min-width: 140px; accent-color: var(--accent); }
+.gval { font: 500 12px/1 var(--font-mono); color: var(--ink); min-width: 38px; text-align: right; }
+.switch { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); cursor: pointer; }
+.switch input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+/* Démo 2 : une icône par système */
+.desk {
+  width: 100%; max-width: 460px; aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; position: relative;
+  background: linear-gradient(160deg, #a9c2ff, #6d7fe0 55%, #3b3f8f);
+  transition: background .4s var(--spring);
+}
+.desk.linux { background: linear-gradient(160deg, #1d2633, #2f4057 60%, #1a2230); }
+.desk.windows { background: linear-gradient(160deg, #0b2f6b, #1764c0 60%, #4aa3ff); }
+.dock {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+  display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 20px;
+  background: rgba(255, 255, 255, .28); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.desk.linux .dock { left: 0; right: 0; bottom: 0; transform: none; border-radius: 0; justify-content: flex-start; padding: 6px 10px; gap: 8px; background: rgba(20, 24, 32, .86); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
+.desk.windows .dock { left: 0; right: 0; bottom: 0; transform: none; border-radius: 0; justify-content: center; padding: 6px 10px; gap: 8px; background: rgba(236, 240, 248, .82); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
+.app { width: 44px; height: 44px; border-radius: 11px; background: rgba(255, 255, 255, .5); flex: none; }
+.app.me { background: none; position: relative; }
+.app.me svg { width: 100%; height: 100%; display: block; }
+.desk.linux .app, .desk.windows .app { width: 32px; height: 32px; border-radius: 8px; }
+.desk.linux .app:not(.me) { background: rgba(255, 255, 255, .14); }
+.desk.windows .app:not(.me) { background: rgba(20, 30, 60, .14); }
+.desk.windows .app.me::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 14px; height: 3px; margin-left: -7px; border-radius: 2px; background: #1764c0; }
+.desk.linux .app.me::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; background: #3daee9; }
+.dock .start { width: 32px; height: 32px; display: none; place-items: center; flex: none; }
+.desk.linux .dock .start, .desk.windows .dock .start { display: grid; }
+.dock .start i { width: 16px; height: 16px; display: block; }
+.desk.linux .dock .start i { border-radius: 50%; background: #3daee9; }
+.desk.windows .dock .start i { background:
+  linear-gradient(#0067c0, #0067c0) 0 0 / 7px 7px no-repeat, linear-gradient(#0067c0, #0067c0) 100% 0 / 7px 7px no-repeat,
+  linear-gradient(#0067c0, #0067c0) 0 100% / 7px 7px no-repeat, linear-gradient(#0067c0, #0067c0) 100% 100% / 7px 7px no-repeat; }
+.big {
+  position: absolute; top: 18%; left: 50%; transform: translateX(-50%); width: 34%; aspect-ratio: 1;
+  display: grid; place-items: center;
+}
+.big svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .25)); }
+.os-note { font-size: 13px; color: var(--muted); text-align: center; max-width: 380px; min-height: 2.6em; }
+
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; justify-self: center; background: var(--surface); }
+.seg button {
+  border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500;
+  padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 160ms var(--ease-out);
+}
+.seg button:active { transform: scale(0.97); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+
+/* Également */
+.also { display: grid; gap: 18px; }
+.also-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.also-list li { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 6px; align-content: start; }
+.also-list h3 { font-size: 16px; }
+.also-list p { color: var(--muted); font-size: 14.5px; }
+.plat { font: 500 11px/1 var(--font-mono); color: var(--muted); }
+
+/* Historique */
+.history { display: grid; gap: 14px; }
+details { border-top: 1px solid var(--line); }
+details:last-of-type { border-bottom: 1px solid var(--line); }
+summary { list-style: none; cursor: pointer; padding: 14px 2px; display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
+summary::-webkit-details-marker { display: none; }
+summary .v { font: 500 13px/1 var(--font-mono); }
+summary .d { color: var(--muted); font-size: 14px; }
+summary .w { flex: 1 1 200px; min-width: 0; }
+summary::after { content: "+"; color: var(--muted); margin-left: auto; font-size: 20px; line-height: 1; transition: transform .25s var(--spring); }
+details[open] summary::after { transform: rotate(45deg); }
+details ul { margin: 0 0 16px; padding-left: 20px; color: var(--muted); display: grid; gap: 4px; font-size: 15px; }
+@supports (interpolate-size: allow-keywords) {
+  details {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    transition:
+      block-size 220ms var(--ease-out),
+      opacity 180ms ease,
+      content-visibility 220ms allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
+
+footer { display: flex; flex-wrap: wrap; gap: 12px 20px; justify-content: space-between; align-items: center; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 22px; }
+.btn { font-weight: 600; font-size: 14.5px; color: var(--on-accent); background: var(--accent); border-radius: 999px; padding: 11px 18px; text-decoration: none; }
+
+@media (max-width: 760px) {
+  .feature { grid-template-columns: 1fr; gap: 22px; }
+  .feature.flip .demo { order: 0; }
+  .demo { padding: 18px; }
+  .wrap { gap: 52px; padding-block: 40px 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .seg button { transition: background-color 160ms ease, color 160ms ease !important; }
+  .seg button:active { transform: none !important; }
+  details::details-content { transition: opacity 160ms ease, content-visibility 160ms allow-discrete !important; }
+}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="ico-mac" viewBox="0 0 256 256"><defs>
+    <linearGradient id="mbg" x1="0" y1="20" x2="0" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0b1fa0"/><stop offset=".5" stop-color="#3450d1"/><stop offset="1" stop-color="#5a86ff"/>
+    </linearGradient>
+    <linearGradient id="mglyph" x1="0" y1="0" x2="0" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d6e0ff"/>
+    </linearGradient>
+    <linearGradient id="mshine" x1="0" y1="20" x2="0" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="mshadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2.6" stdDeviation="2.6" flood-color="#000" flood-opacity=".3"/>
+    </filter></defs><rect x="20" y="20" width="216" height="216" rx="48" fill="url(#mbg)" filter="url(#mshadow)"/><rect x="20" y="20" width="216" height="216" rx="48" fill="url(#mshine)"/><rect x="21.5" y="21.5" width="213" height="213" rx="46.5" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3"/><path d="M305.24 475.7L256 512L206.76 475.7L229.136 302.496L90.1 408.44L34 384L40.85 323.27L202.256 256L40.85 188.73L34 128L90.1 103.56L229.136 209.504L206.76 36.3L256 0L305.24 36.3L282.864 209.504L421.9 103.56L478 128L471.15 188.73L309.744 256L471.15 323.27L478 384L421.9 408.44L282.864 302.496L305.24 475.7Z" transform="translate(50.24 50.24) scale(0.3037)" fill="url(#mglyph)"/></symbol>
+<symbol id="ico-flat" viewBox="0 0 256 256"><defs></defs><path d="M178.69 0.00L186.65 0.14L192.86 0.55L198.49 1.24L203.75 2.20L208.71 3.43L213.41 4.94L217.86 6.70L222.08 8.73L226.06 11.02L229.81 13.56L233.33 16.36L236.61 19.39L239.64 22.67L242.44 26.19L244.98 29.94L247.27 33.92L249.30 38.14L251.06 42.59L252.57 47.29L253.80 52.25L254.76 57.51L255.45 63.14L255.86 69.35L256.00 77.31L256.00 178.69L255.86 186.65L255.45 192.86L254.76 198.49L253.80 203.75L252.57 208.71L251.06 213.41L249.30 217.86L247.27 222.08L244.98 226.06L242.44 229.81L239.64 233.33L236.61 236.61L233.33 239.64L229.81 242.44L226.06 244.98L222.08 247.27L217.86 249.30L213.41 251.06L208.71 252.57L203.75 253.80L198.49 254.76L192.86 255.45L186.65 255.86L178.69 256.00L77.31 256.00L69.35 255.86L63.14 255.45L57.51 254.76L52.25 253.80L47.29 252.57L42.59 251.06L38.14 249.30L33.92 247.27L29.94 244.98L26.19 242.44L22.67 239.64L19.39 236.61L16.36 233.33L13.56 229.81L11.02 226.06L8.73 222.08L6.70 217.86L4.94 213.41L3.43 208.71L2.20 203.75L1.24 198.49L0.55 192.86L0.14 186.65L0.00 178.69L0.00 77.31L0.14 69.35L0.55 63.14L1.24 57.51L2.20 52.25L3.43 47.29L4.94 42.59L6.70 38.14L8.73 33.92L11.02 29.94L13.56 26.19L16.36 22.67L19.39 19.39L22.67 16.36L26.19 13.56L29.94 11.02L33.92 8.73L38.14 6.70L42.59 4.94L47.29 3.43L52.25 2.20L57.51 1.24L63.14 0.55L69.35 0.14L77.31 0.00Z" fill="#2a5cff"/><path d="M305.24 475.7L256 512L206.76 475.7L229.136 302.496L90.1 408.44L34 384L40.85 323.27L202.256 256L40.85 188.73L34 128L90.1 103.56L229.136 209.504L206.76 36.3L256 0L305.24 36.3L282.864 209.504L421.9 103.56L478 128L471.15 188.73L309.744 256L471.15 323.27L478 384L421.9 408.44L282.864 302.496L305.24 475.7Z" transform="translate(35.84 35.84) scale(0.3600)" fill="#fbfcff"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M152.62 237.85L128 256L103.38 237.85L114.568 151.248L45.05 204.22L17 192L20.425 161.635L101.128 128L20.425 94.365L17 64L45.05 51.78L114.568 104.752L103.38 18.15L128 0L152.62 18.15L141.432 104.752L210.95 51.78L239 64L235.575 94.365L154.872 128L235.575 161.635L239 192L210.95 204.22L141.432 151.248L152.62 237.85Z"/></svg>
+      Bluelium
+    </div>
+    <h1>Quoi de neuf dans Bluelium</h1>
+    <div class="meta">
+      <span class="ver"><i class="sw" style="--sw:#9683EC"></i>0.22.5.1-violet-lavande</span>
+      <span>2 décembre 2026</span>
+      <span>Basé sur Helium 0.22.5.1 · Chromium 158</span>
+    </div>
+    <p class="lede">Un cadre en verre à votre teinte sur Mac et KDE, Bluelium sur Windows, et une icône dans le style de chaque système.</p>
+  </header>
+
+  <!-- Nouveauté 1 : cadre en verre -->
+  <section class="feature" aria-labelledby="f1">
+    <div class="demo">
+      <div class="glass-stage">
+        <div class="gwin on" id="gwin">
+          <div class="gframe" id="gframe">
+            <div class="gtabs">
+              <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="gtab act"><b></b><span>Bluelium</span></span>
+              <span class="gtab"><b></b><span>Journal</span></span>
+              <span class="gtab"><b></b><span>Musique</span></span>
+            </div>
+            <div class="gbar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+              <span class="gomni">bluelium.app</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.3 6.6 19.2l1.2-5.9L3.4 9.2l6-.7z"/></svg>
+            </div>
+          </div>
+          <div class="gpage" aria-hidden="true"><span class="l t"></span><span class="l" style="width:92%"></span><span class="l" style="width:78%"></span><span class="l" style="width:85%"></span></div>
+        </div>
+      </div>
+      <div class="gctl">
+        <label class="switch"><input type="checkbox" id="gon" checked> Cadre en verre</label>
+        <div class="grow" id="grow-tint">
+          <span>Teinte</span>
+          <button type="button" class="chip" id="gtheme" aria-pressed="true">Thème</button>
+          <div class="tints" id="tints" role="group" aria-label="Teinte du verre"></div>
+        </div>
+        <div class="grow" id="grow-tr">
+          <span id="trlabel">Transparence</span>
+          <input type="range" id="gtr" min="0" max="100" step="5" value="100" aria-labelledby="trlabel">
+          <span class="gval" id="gval">100 %</span>
+        </div>
+      </div>
+    </div>
+    <div class="feature-text">
+      <span class="label">macOS 26 · Linux KDE</span>
+      <h2 id="f1">Un cadre en verre, à votre teinte</h2>
+      <p>Activez « Cadre en verre » dans Personnaliser ou dans Apparence : les onglets et la barre d’outils laissent voir le bureau, en Liquid Glass sur macOS 26 et avec le flou de KDE Plasma sous Wayland.</p>
+      <p>Choisissez la teinte du thème ou une couleur libre, et réglez la transparence. Même au plus transparent, le texte et les icônes restent lisibles.</p>
+      <p class="hint">Essayez : changez de teinte, puis poussez la transparence.</p>
+    </div>
+  </section>
+
+  <!-- Nouveauté 2 : Windows et icônes -->
+  <section class="feature flip" aria-labelledby="f2">
+    <div class="demo">
+      <div class="desk" id="desk">
+        <div class="big" id="big"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#ico-mac"/></svg></div>
+        <div class="dock" aria-hidden="true">
+          <span class="start"><i></i></span>
+          <span class="app"></span>
+          <span class="app me"><svg viewBox="0 0 256 256"><use id="small" href="#ico-mac"/></svg></span>
+          <span class="app"></span>
+          <span class="app"></span>
+        </div>
+      </div>
+      <div class="seg" id="osseg" role="group" aria-label="Système">
+        <button type="button" aria-pressed="true" data-os="mac">macOS</button>
+        <button type="button" aria-pressed="false" data-os="linux">Linux</button>
+        <button type="button" aria-pressed="false" data-os="windows">Windows</button>
+      </div>
+      <p class="os-note" id="osnote" aria-live="polite"></p>
+    </div>
+    <div class="feature-text">
+      <span class="label">Windows · Linux · macOS</span>
+      <h2 id="f2">Bluelium sur Windows, et une icône pour chaque système</h2>
+      <p>Bluelium arrive sur Windows x64, avec son installateur et ses mises à jour automatiques, vérifiées par la signature de Bluelium.</p>
+      <p>L’icône suit le style de chaque système, comme celle de Helium : relief et dégradé en Liquid Glass sur macOS, plate et d’un bleu uni sur Linux et Windows. Les fichiers HTML et PDF ouverts par Bluelium ont aussi leur icône sous Windows.</p>
+      <p class="hint">Essayez : passez d’un système à l’autre.</p>
+    </div>
+  </section>
+
+  <section class="also" aria-labelledby="also">
+    <h2 id="also">Également</h2>
+    <ul class="also-list">
+      <li><span class="plat">Windows · Linux · macOS</span><h3>Shimmer Tab 1.4.1</h3><p>Le fond du nouvel onglet ne disparaît plus après une réinitialisation de la carte graphique.</p></li>
+      <li><span class="plat">Windows · Linux · macOS</span><h3>Animations plus douces</h3><p>Fondu en vue divisée, pastille qui glisse dans l’onglet IA, couleur de page qui change sans à-coup.</p></li>
+      <li><span class="plat">Linux · macOS</span><h3>Plus de flash sur la barre d’adresse</h3><p>Le rectangle qui clignotait quand la couleur de la page change a disparu.</p></li>
+      <li><span class="plat">Windows · Linux · macOS</span><h3>Interface peaufinée</h3><p>Onglets mieux alignés, coins concentriques, onglets IA lisibles en mode Nuit.</p></li>
+      <li><span class="plat">Windows · Linux · macOS</span><h3>Lecteur PDF</h3><p>Le lecteur PDF reprend exactement les couleurs du thème.</p></li>
+    </ul>
+  </section>
+
+  <section class="history" aria-labelledby="hist">
+    <h2 id="hist">Versions précédentes</h2>
+    <div>
+      <details>
+        <summary><span class="v">0.22.5.1-marron-acajou</span><span class="d">30 nov.</span><span class="w">Pré-version Windows</span></summary>
+        <ul><li>Première pré-version pour Windows x64, à tester.</li><li>Mise à jour automatique depuis GitHub.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.5.1-vert-avocat</span><span class="d">29 nov.</span><span class="w">Icône bleue, extension de l’assistant, bulle ⌘Q en verre</span></summary>
+        <ul><li>L’extension Claude ou ChatGPT depuis l’onglet IA.</li><li>Icône bleue « Électrique », bulle ⌘Q en verre sur Mac.</li><li>HDR de retour sous Wayland.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.5.1-vert-celadon</span><span class="d">26 nov.</span><span class="w">Vue divisée au glisser, barre épurée (Linux)</span></summary>
+        <ul><li>Diviser en superposant deux onglets.</li><li>Noirs fidèles sous Wayland, barre d’outils épurée.</li><li>Versions nommées d’après une couleur.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.1.1-g40cee60</span><span class="d">20 nov.</span><span class="w">Helium 22, Shimmer en français (Linux)</span></summary>
+        <ul><li>Nouvel onglet en français, jeu Paquet perdu, pages internes à vos couleurs.</li><li>Mise à jour annoncée dans le navigateur, identité propre à côté de Helium.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.1.1-gd0116bd</span><span class="d">20 nov.</span><span class="w">Helium 22, Shimmer en français (macOS)</span></summary>
+        <ul><li>Nouvel onglet en français, jeu Paquet perdu, pages internes à vos couleurs.</li><li>Barre d’adresse lisible, police Instrument Sans.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.2.1-gc03092a</span><span class="d">16 nov.</span><span class="w">Lecteur PDF, couleurs en dégradé</span></summary>
+        <ul><li>Nouveau lecteur PDF aux couleurs de Bluelium.</li><li>Changements de couleur de l’interface en dégradé fluide.</li><li>Mises à jour automatiques sur Mac.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.2.1-g655a096</span><span class="d">15 nov.</span><span class="w">Geste retour plus calme, nom Bluelium</span></summary>
+        <ul><li>Geste retour « pastille et fondu » sur Mac.</li><li>Icônes de la barre d’adresse lisibles sur toutes les couleurs.</li><li>Le nom Bluelium dans toute l’interface, nouveau .dmg.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.3.1-gc9c926d</span><span class="d">14 nov.</span><span class="w">Mise à jour automatique sous Linux</span></summary>
+        <ul><li>L’AppImage se met à jour d’elle-même depuis GitHub.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.2.1-g6fc51da</span><span class="d">13 nov.</span><span class="w">Première version macOS, mode Nuit rouge</span></summary>
+        <ul><li>Version macOS pour Apple Silicon.</li><li>Mode Nuit rouge et filtre chaud.</li></ul>
+      </details>
+    </div>
+  </section>
+
+  <footer>
+    <span>Bluelium est un projet personnel basé sur Helium.</span>
+    <a class="btn" href="https://github.com/matthieuleconte1/bluelium/releases" target="_blank" rel="noopener">Toutes les versions</a>
+  </footer>
+</div>
+
+<script>
+(function () {
+  /* ---------- Démo 1 : cadre en verre ---------- */
+  // Même règle que Bluelium : texte clair ou foncé selon la teinte, opacité
+  // minimale pour un contraste de 4,5:1 sur le pire fond, puis la
+  // transparence choisie va de ce seuil (100 %) à presque opaque (0 %).
+  var gwin = document.getElementById('gwin'), gframe = document.getElementById('gframe'),
+      gon = document.getElementById('gon'), gtheme = document.getElementById('gtheme'),
+      tints = document.getElementById('tints'), gtr = document.getElementById('gtr'),
+      gval = document.getElementById('gval');
+  var THEME = '#dfe3ec';
+  var TINTS = [['Lavande', '#9683ec'], ['Ardoise', '#3b4256'], ['Sauge', '#8fae95'],
+               ['Corail', '#f08a6c'], ['Nuit', '#16181f'], ['Crème', '#f3ead8']];
+  var tint = null;
+  function rgb(hex) { var n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function lumRGB(c) {
+    var l = c.map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+    return .2126 * l[0] + .7152 * l[1] + .0722 * l[2];
+  }
+  function ratio(a, b) { return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }
+  function paintGlass() {
+    var hex = tint || THEME, c = rgb(hex), light = lumRGB(c) < .18;
+    var ink = light ? .8 : .025, behind = light ? [255, 255, 255] : [0, 0, 0];
+    var floor = light ? .52 : .42;
+    for (; floor < .8; floor += .02) {
+      var mixed = c.map(function (v, i) { return v * floor + behind[i] * (1 - floor); });
+      if (ratio(lumRGB(mixed), ink) >= 4.5) break;
+    }
+    var t = +gtr.value, alpha = floor + (.95 - floor) * (1 - t / 100);
+    gframe.style.setProperty('--g-rgb', c.join(', '));
+    gframe.style.setProperty('--g-alpha', alpha.toFixed(3));
+    gframe.style.setProperty('--g-solid', hex);
+    gframe.style.setProperty('--g-ink', light ? '#f1f3f4' : '#1f1f1f');
+    gval.textContent = t + ' %';
+    gtheme.setAttribute('aria-pressed', String(!tint));
+    Array.prototype.forEach.call(tints.children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.c === tint)); });
+  }
+  TINTS.forEach(function (t) {
+    var b = document.createElement('button'); b.type = 'button'; b.dataset.c = t[1];
+    b.style.setProperty('--c', t[1]); b.title = t[0]; b.setAttribute('aria-label', t[0]);
+    b.addEventListener('click', function () { tint = t[1]; paintGlass(); });
+    tints.appendChild(b);
+  });
+  gtheme.addEventListener('click', function () { tint = null; paintGlass(); });
+  gtr.addEventListener('input', paintGlass);
+  gon.addEventListener('change', function () {
+    gwin.classList.toggle('on', gon.checked);
+    document.getElementById('grow-tint').style.opacity = gon.checked ? '' : '.4';
+    document.getElementById('grow-tr').style.opacity = gon.checked ? '' : '.4';
+    gtr.disabled = !gon.checked;
+  });
+  paintGlass();
+
+  /* ---------- Démo 2 : une icône par système ---------- */
+  var desk = document.getElementById('desk'), seg = document.getElementById('osseg'),
+      note = document.getElementById('osnote'), big = document.querySelector('#big use'),
+      small = document.getElementById('small');
+  var NOTES = {
+    mac: 'macOS : relief, dégradé et Liquid Glass sur macOS 26.',
+    linux: 'Linux : icône plate, bleu uni, dans le lanceur et le panneau.',
+    windows: 'Windows : icône plate, bleu uni, dans la barre des tâches et l’installateur.'
+  };
+  function setOS(os) {
+    desk.className = 'desk ' + os;
+    var id = os === 'mac' ? '#ico-mac' : '#ico-flat';
+    big.setAttribute('href', id); small.setAttribute('href', id);
+    note.textContent = NOTES[os];
+    Array.prototype.forEach.call(seg.children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.os === os)); });
+  }
+  Array.prototype.forEach.call(seg.children, function (b) {
+    b.addEventListener('click', function () { setOS(b.dataset.os); });
+  });
+  setOS('mac');
+})();
+</script>
