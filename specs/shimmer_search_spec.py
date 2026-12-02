@@ -15,7 +15,7 @@ S'applique après shimmer-sessions et shimmer-appearance (même fichier).
 """
 
 UI = 'chrome/browser/ui/webui/new_tab_page/glyphe_shimmer_ui.cc'
-JS = 'third_party/shimmer/assets/index-kwRkEiyG.js'
+JS = 'third_party/shimmer/assets/index-DwBHeBUD.js'
 
 NEW_FILES = {}
 EDITS = [

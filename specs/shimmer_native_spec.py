@@ -148,8 +148,8 @@ EDITS = [
 # cherchait dans /etc est remplacée par glyphe-theme.json (couleur du thème),
 # et l'option « Couleurs du navigateur » est activée par défaut.
 EDITS += [
-  ('third_party/shimmer/assets/index-kwRkEiyG.js',
-   'async function jh(){for(let e of hh){let t=await Ah(e);if(!t)continue;let n=[...t.matchAll(/addRow\\("([^"]+\\.json)"/g)].map(e=>e[1]);for(let t of n.sort())try{let n=JSON.parse(await Ah(e+t)??`{}`).BrowserThemeColor;if(typeof n==`string`&&/^#[0-9a-f]{6}$/i.test(n))return n}catch{}}return null}',
-   'async function jh(){try{let e=await fetch(`glyphe-theme.json`,{cache:`no-store`});if(e.ok){let t=(await e.json()).seed;if(typeof t==`string`&&/^#[0-9a-f]{6}$/i.test(t))return t}}catch{}return null}/*Glyphe*/'),
-  ('third_party/shimmer/assets/index-kwRkEiyG.js', 'browserTheme:!1,themeColor:``', 'browserTheme:!0/*Glyphe*/,themeColor:``'),
+  ('third_party/shimmer/assets/index-DwBHeBUD.js',
+   'async function Uh(){for(let e of Dh){let t=await Hh(e);if(!t)continue;let n=[...t.matchAll(/addRow\\("([^"]+\\.json)"/g)].map(e=>e[1]);for(let t of n.sort())try{let n=JSON.parse(await Hh(e+t)??`{}`).BrowserThemeColor;if(typeof n==`string`&&/^#[0-9a-f]{6}$/i.test(n))return n}catch{}}return null}',
+   'async function Uh(){try{let e=await fetch(`glyphe-theme.json`,{cache:`no-store`});if(e.ok){let t=(await e.json()).seed;if(typeof t==`string`&&/^#[0-9a-f]{6}$/i.test(t))return t}}catch{}return null}/*Glyphe*/'),
+  ('third_party/shimmer/assets/index-DwBHeBUD.js', 'browserTheme:!1,themeColor:``', 'browserTheme:!0/*Glyphe*/,themeColor:``'),
 ]

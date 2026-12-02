@@ -413,5 +413,7 @@
  "found_shortcuts": "{count} trouvés",
  "add_shortcuts_hint": "Un lien par ligne, précédé d’un nom si vous voulez",
  "weather_city_not_found": "Ville introuvable. Essayez son nom en anglais",
- "weather_offline": "Pas de connexion au service météo pour le moment"
+ "weather_offline": "Pas de connexion au service météo pour le moment",
+ "animation_speed": "Vitesse d’animation",
+ "play_intro": "Revoir l’introduction"
 }
