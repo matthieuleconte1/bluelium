@@ -682,7 +682,10 @@ EDITS = [
         '#include "chrome/browser/ui/views/frame/top_container_view.h"\n',
         '#include "chrome/browser/ui/views/frame/top_container_view.h"\n'
         '#include "chrome/browser/ui/views/helium/native_frame_materials.h"\n'
-        '#include "ui/gfx/color_utils.h"\n',
+        '#include "ui/color/glyphe_prism.h"\n'
+        '#include "ui/gfx/color_utils.h"\n\n'
+        '#include <algorithm>\n'
+        '#include <cmath>\n',
     ),
     (
         OPAQUE_FRAME_CC,
@@ -706,10 +709,14 @@ EDITS = [
         'void OpaqueBrowserFrameView::PaintMaximizedFrameBorder(\n'
         '    gfx::Canvas* canvas) const {\n'
         '  if (helium::ShouldUseNativeFrameMaterials(GetBrowserView())) {\n'
-        '    const SkColor base = GetColorProvider()->GetColor(kColorToolbar);\n'
+        '    // Bluelium : teinte et transparence du panneau Personnaliser (sinon\n'
+        '    // le thème), un peu plus couvrant quand la fenêtre est inactive.\n'
+        '    const SkColor base =\n'
+        '        ui::GlypheGlassTint(GetColorProvider()->GetColor(kColorToolbar));\n'
         '    const bool dark = color_utils::IsDark(base);\n'
-        '    const SkAlpha alpha =\n'
-        '        ShouldPaintAsActive() ? (dark ? 156 : 148) : (dark ? 178 : 170);\n'
+        '    const SkAlpha alpha = static_cast<SkAlpha>(std::lround(\n'
+        '        255.f * std::min(1.f, ui::GlypheGlassTintAlpha(base) +\n'
+        '                                  (ShouldPaintAsActive() ? 0.f : 0.08f))));\n'
         '    canvas->FillRect(GetLocalBounds(), SkColorSetA(base, alpha),\n'
         '                     SkBlendMode::kSrc);\n'
         '    return;\n'
@@ -745,10 +752,13 @@ EDITS = [
         FRAME_LINUX_CC,
         '#include "chrome/browser/ui/views/frame/browser_frame_view_linux.h"\n',
         '#include "chrome/browser/ui/views/frame/browser_frame_view_linux.h"\n\n'
+        '#include <algorithm>\n'
+        '#include <cmath>\n\n'
         '#include "cc/paint/paint_flags.h"\n'
         '#include "chrome/browser/ui/color/chrome_color_id.h"\n'
         '#include "chrome/browser/ui/views/helium/native_frame_materials.h"\n'
         '#include "ui/color/color_provider.h"\n'
+        '#include "ui/color/glyphe_prism.h"\n'
         '#include "ui/gfx/canvas.h"\n'
         '#include "ui/gfx/color_utils.h"\n',
     ),
@@ -764,10 +774,14 @@ EDITS = [
         '    // Bluelium : fond translucide unique sur tout le cadre (boutons,\n'
         '    // onglets, barre d\'outils et bordures), en kSrc pour éviter tout\n'
         '    // empilement d\'alpha ou glitch au changement de focus.\n'
-        '    const SkColor base = GetColorProvider()->GetColor(kColorToolbar);\n'
+        '    // Bluelium : teinte et transparence du panneau Personnaliser (sinon\n'
+        '    // le thème), un peu plus couvrant quand la fenêtre est inactive.\n'
+        '    const SkColor base =\n'
+        '        ui::GlypheGlassTint(GetColorProvider()->GetColor(kColorToolbar));\n'
         '    const bool dark = color_utils::IsDark(base);\n'
-        '    const SkAlpha alpha =\n'
-        '        ShouldPaintAsActive() ? (dark ? 156 : 148) : (dark ? 178 : 170);\n'
+        '    const SkAlpha alpha = static_cast<SkAlpha>(std::lround(\n'
+        '        255.f * std::min(1.f, ui::GlypheGlassTintAlpha(base) +\n'
+        '                                  (ShouldPaintAsActive() ? 0.f : 0.08f))));\n'
         '    canvas->Save();\n'
         '    canvas->sk_canvas()->clipRRect(clip_region, /*do_anti_alias=*/true);\n'
         '    cc::PaintFlags fill;\n'

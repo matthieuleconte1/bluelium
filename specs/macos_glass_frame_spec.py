@@ -5,10 +5,12 @@ cadre natifs (`native_frame_materials_mac.mm`, qui utilise `NSVisualEffectView`)
 Cette spec utilise `NSGlassEffectView` (Liquid Glass) dès macOS 26, avec repli
 sur `NSVisualEffectView` pour macOS < 26, et supprime la dépendance `//ui/color`
 devenue en double dans `BUILD.gn` après `glass_frame_toggle_spec.py`.
+La teinte et l'opacité viennent des réglages du verre (`ui/color/glyphe_prism`).
 """
 
 BUILD_GN = 'chrome/browser/ui/views/helium/BUILD.gn'
 MAC_MM = 'chrome/browser/ui/views/helium/native_frame_materials_mac.mm'
+WIDGET_MM = 'chrome/browser/ui/views/frame/browser_native_widget_mac.mm'
 
 NEW_FILES = {}
 
@@ -29,39 +31,7 @@ EDITS = [
         '#import "chrome/browser/ui/views/helium/native_frame_materials_mac.h"\n',
         '#import "chrome/browser/ui/views/helium/native_frame_materials_mac.h"\n\n'
         '#import <QuartzCore/QuartzCore.h>\n\n'
-        '#include <algorithm>\n'
-        '#include <cmath>\n\n'
-        'namespace {\n\n'
-        '// Bluelium : luminance relative WCAG d’une couleur sRGB (composantes 0 à 1).\n'
-        'CGFloat BlueliumLuminance(CGFloat r, CGFloat g, CGFloat b) {\n'
-        '  auto linear = [](CGFloat c) {\n'
-        '    return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);\n'
-        '  };\n'
-        '  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);\n'
-        '}\n\n'
-        '// Bluelium : opacité de la teinte du verre. Le texte des onglets est clair\n'
-        '// sur une teinte foncée et foncé sur une teinte claire. La teinte reste assez\n'
-        '// couvrante pour qu’il garde un contraste de 4,5:1 même quand un fond de sa\n'
-        '// propre clarté (blanc ou noir) passe derrière la fenêtre.\n'
-        'CGFloat BlueliumGlassTintAlpha(CGFloat r, CGFloat g, CGFloat b) {\n'
-        '  const bool light_text = BlueliumLuminance(r, g, b) < 0.18;\n'
-        '  const CGFloat behind = light_text ? 1.0 : 0.0;\n'
-        '  // Luminance prudente du texte Prism (pas tout à fait blanc ou noir).\n'
-        '  const CGFloat text = light_text ? 0.8 : 0.025;\n'
-        '  // Plafond 0,8 (valeur de Helium) : le verre reste visible sur les\n'
-        '  // teintes saturées, qui n’atteignent jamais 4,5:1.\n'
-        '  for (CGFloat alpha = light_text ? 0.52 : 0.42; alpha < 0.8;\n'
-        '       alpha += 0.02) {\n'
-        '    const CGFloat mix = BlueliumLuminance(alpha * r + (1 - alpha) * behind,\n'
-        '                                          alpha * g + (1 - alpha) * behind,\n'
-        '                                          alpha * b + (1 - alpha) * behind);\n'
-        '    if ((std::max(mix, text) + 0.05) / (std::min(mix, text) + 0.05) >= 4.5) {\n'
-        '      return alpha;\n'
-        '    }\n'
-        '  }\n'
-        '  return 0.8;\n'
-        '}\n\n'
-        '}  // namespace\n',
+        '#include "ui/color/glyphe_prism.h"\n',
     ),
     (
         MAC_MM,
@@ -115,11 +85,17 @@ EDITS = [
         '      auto* glass_view =\n'
         '          base::apple::ObjCCastStrict<BlueliumLiquidGlassBackgroundView>(\n'
         '              background_view);\n'
-        '      const bool is_dark = color_mode == ui::ColorProviderKey::ColorMode::kDark;\n'
-        '      const CGFloat red = SkColorGetR(theme_color) / 255.0;\n'
-        '      const CGFloat green = SkColorGetG(theme_color) / 255.0;\n'
-        '      const CGFloat blue = SkColorGetB(theme_color) / 255.0;\n'
-        '      const CGFloat alpha = BlueliumGlassTintAlpha(red, green, blue);\n'
+        '      // Teinte du panneau Personnaliser, sinon celle du thème ; opacité\n'
+        '      // selon la transparence choisie, jamais sous le seuil de lisibilité.\n'
+        '      const SkColor tint = ui::GlypheGlassTint(theme_color);\n'
+        '      const bool is_dark =\n'
+        '          ui::HasGlypheGlassTint()\n'
+        '              ? ui::GlypheGlassForeground(tint) != SkColorSetRGB(0x1f, 0x1f, 0x1f)\n'
+        '              : color_mode == ui::ColorProviderKey::ColorMode::kDark;\n'
+        '      const CGFloat red = SkColorGetR(tint) / 255.0;\n'
+        '      const CGFloat green = SkColorGetG(tint) / 255.0;\n'
+        '      const CGFloat blue = SkColorGetB(tint) / 255.0;\n'
+        '      const CGFloat alpha = ui::GlypheGlassTintAlpha(tint);\n'
         '      glass_view.appearance =\n'
         '          [NSAppearance appearanceNamed:is_dark ? NSAppearanceNameVibrantDark\n'
         '                                                : NSAppearanceNameVibrantLight];\n'
@@ -144,5 +120,15 @@ EDITS = [
         '    }\n'
         '  }\n\n'
         '  auto* material_view =\n',
+    ),
+    # Réglages du verre : la fenêtre se repeint même si le thème ne change pas.
+    (
+        WIDGET_MM,
+        '  if (last_color_mode_ == color_mode && last_theme_color_ == theme_color) {\n'
+        '    return;\n'
+        '  }\n',
+        '  // Bluelium : pas de cache ; la teinte et la transparence du verre\n'
+        '  // (panneau Personnaliser) changent sans que la couleur du thème change.\n'
+        '  // La mise à jour n’anime que si la couleur change vraiment.\n',
     ),
 ]
