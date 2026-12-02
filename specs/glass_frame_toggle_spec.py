@@ -327,6 +327,18 @@ EDITS = [
         '  display: none;\n'
         '}\n',
     ),
+    # --- Pas de trait pointillé OLED sous les onglets sur le verre -----------
+    # Le verre couvre onglets et barre d'outils d'une seule surface : le trait
+    # de séparation de dark_outline_spec.py n'y a pas de sens. Le mode Nuit
+    # garde un cadre opaque, donc son trait.
+    (
+        'chrome/browser/ui/views/toolbar/toolbar_view.cc',
+        '  if (ui::BlueliumDarkOutline() && browser_view_->ShouldDrawTabStrip()) {\n',
+        '  const bool glyphe_glass =\n'
+        '      ui::IsGlypheGlassFrame() && !ui::IsGlypheRedNight();\n'
+        '  if (ui::BlueliumDarkOutline() && !glyphe_glass &&\n'
+        '      browser_view_->ShouldDrawTabStrip()) {\n',
+    ),
     # --- Lisibilité sur le verre : texte des onglets inactifs plein ----------
     # Les onglets inactifs n'ont pas de fond : leur texte se pose sur le verre,
     # dont la clarté dépend de ce qui passe derrière la fenêtre. La couleur
