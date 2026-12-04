@@ -676,7 +676,8 @@ EDITS = [
         'chrome/browser/ui/views/tabs/tab/tab_icon.cc',
         '#include "ui/color/color_provider.h"\n',
         '#include "ui/color/color_provider.h"\n'
-        '#include "ui/color/glyphe_prism.h"\n',
+        '#include "ui/color/glyphe_prism.h"\n'
+        '#include "ui/color/glyphe_red_night.h"\n',
     ),
     (
         'chrome/browser/ui/views/tabs/tab/tab_icon.cc',
