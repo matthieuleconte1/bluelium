@@ -77,3 +77,5 @@ assistant-extensions.patch    assistant_extensions_spec.py
 branding.patch                branding_spec.py
 macos-branding.patch          macos_branding_spec.py         mac
 windows-branding.patch        windows_branding_spec.py       win
+translate-provider.patch      translate_provider_spec.py
+translate-animation.patch     translate_animation_spec.py
