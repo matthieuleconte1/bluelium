@@ -77,3 +77,5 @@ windows-branding.patch        windows_branding_spec.py       win
 glass-frame-toggle.patch      glass_frame_toggle_spec.py
 macos-glass-frame.patch       macos_glass_frame_spec.py      mac
 kde-glass-frame.patch         kde_glass_frame_spec.py        linux
+translate-provider.patch      translate_provider_spec.py
+translate-animation.patch     translate_animation_spec.py
