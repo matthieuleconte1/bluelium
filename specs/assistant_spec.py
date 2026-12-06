@@ -149,10 +149,10 @@ EDITS = [
    '  E(kActionSidePanelShowGlypheChatGPT, IDC_GLYPHE_ASSISTANT_CHATGPT) \\\n'),
 
   ('chrome/app/chrome_command_ids.h',
-   '#define IDC_GLYPHE_TOGGLE_RED_NIGHT     34092\n',
-   '#define IDC_GLYPHE_TOGGLE_RED_NIGHT     34092\n'
-   '#define IDC_GLYPHE_ASSISTANT_CLAUDE     34093\n'
-   '#define IDC_GLYPHE_ASSISTANT_CHATGPT    34094\n'),
+   '#define IDC_GLYPHE_TOGGLE_RED_NIGHT     34900\n',
+   '#define IDC_GLYPHE_TOGGLE_RED_NIGHT     34900\n'
+   '#define IDC_GLYPHE_ASSISTANT_CLAUDE     34901\n'
+   '#define IDC_GLYPHE_ASSISTANT_CHATGPT    34902\n'),
 
   ('chrome/browser/ui/accelerator_table.cc',
    '     IDC_GLYPHE_TOGGLE_RED_NIGHT},\n',
@@ -779,9 +779,9 @@ EDITS = [
    '  E(kActionSidePanelShowGlypheChatGPT, IDC_GLYPHE_ASSISTANT_CHATGPT) \\\n'
    '  E(kActionSidePanelShowGlypheAssistant, IDC_GLYPHE_ASSISTANT) \\\n'),
   ('chrome/app/chrome_command_ids.h',
-   '#define IDC_GLYPHE_ASSISTANT_CHATGPT    34094\n',
-   '#define IDC_GLYPHE_ASSISTANT_CHATGPT    34094\n'
-   '#define IDC_GLYPHE_ASSISTANT           34096\n'),
+   '#define IDC_GLYPHE_ASSISTANT_CHATGPT    34902\n',
+   '#define IDC_GLYPHE_ASSISTANT_CHATGPT    34902\n'
+   '#define IDC_GLYPHE_ASSISTANT           34903\n'),
 
   ('chrome/common/pref_names.h',
    'inline constexpr char kGlypheRedNightEnabled[] = "glyphe.red_night.enabled";\n',

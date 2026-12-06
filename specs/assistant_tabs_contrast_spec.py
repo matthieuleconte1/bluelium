@@ -32,6 +32,7 @@ EDITS = [
   '  }\n'),
 
  (_CC,
+  '      const bool on = i == current;\n'
   '      buttons_[i]->SetEnabledTextColors(\n'
   '          on ? ui::kColorSysOnSurface : ui::kColorSysOnSurfaceVariant);\n'
   '    }\n'

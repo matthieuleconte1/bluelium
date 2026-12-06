@@ -160,6 +160,7 @@ void AddGlyphePrismMixer(ColorProvider* provider, const ColorProviderKey& key);
 
 #include <atomic>
 
+#include "base/containers/span.h"
 #include "ui/color/color_id.h"
 #include "ui/color/color_mixer.h"
 #include "ui/color/color_provider.h"
@@ -189,7 +190,9 @@ SkColor Mix(SkColor fg, SkColor bg, int alpha) {
 }  // namespace
 
 const GlypheTheme& GetGlypheTheme(int index) {
-  return kThemes[index >= 0 && index < kGlypheThemeCount ? index : 0];
+  // Accès vérifié (-Wunsafe-buffer-usage, actif depuis Helium 0.22.7).
+  return base::span(kThemes)[static_cast<size_t>(
+      index >= 0 && index < kGlypheThemeCount ? index : 0)];
 }
 
 const GlypheTheme* FindGlypheTheme(SkColor seed) {

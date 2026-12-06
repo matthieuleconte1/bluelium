@@ -56,7 +56,7 @@ EDITS = [
   ('chrome/app/chrome_command_ids.h',
    '#define IDC_TOGGLE_ZEN_MODE_TOP_CHROME_PIN 34091\n',
    '#define IDC_TOGGLE_ZEN_MODE_TOP_CHROME_PIN 34091\n'
-   '#define IDC_GLYPHE_TOGGLE_RED_NIGHT     34092\n'),
+   '#define IDC_GLYPHE_TOGGLE_RED_NIGHT     34900\n'),
 
   ('chrome/browser/ui/accelerator_table.cc',
    '     IDC_TOGGLE_ZEN_MODE_TOP_CHROME_PIN},\n',
