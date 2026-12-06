@@ -544,13 +544,15 @@ EDITS = [
     # --- Native frame materials actifs sous Linux (KDE Wayland) --------------
     (
         NFM_CC,
-        'bool PlatformSupportsNativeFrameMaterials(const BrowserView& browser_view) {\n'
-        '  // Enabled by the platform patch that implements the material.\n'
+        '#else\n'
+        '  // Enabled by the platform that implements the material.\n'
         '  return false;\n'
+        '#endif\n'
         '}\n',
-        'bool PlatformSupportsNativeFrameMaterials(const BrowserView& browser_view) {\n'
+        '#else\n'
         '  // Bluelium : le fond translucide unique est peint par BrowserFrameViewLinux.\n'
         '  return true;\n'
+        '#endif\n'
         '}\n',
     ),
     # --- Dépendances GN frame Linux ------------------------------------------
