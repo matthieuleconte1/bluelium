@@ -233,7 +233,9 @@ def refresh(root, repo, version):
 def compile_(root, start=None, minutes=None):
   helium(root)
   from scripts import gn, remoteexec
-  remoteexec.set_environment()
+  # Retiré de helium-windows en 0.22.7 (nous ne compilons pas à distance).
+  if hasattr(remoteexec, 'set_environment'):
+    remoteexec.set_environment()
   timeout = None
   if start is not None:
     reserve = int(os.environ.get('RESERVE_MIN', '60'))

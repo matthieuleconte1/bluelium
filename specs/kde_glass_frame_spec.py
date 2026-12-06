@@ -779,6 +779,7 @@ EDITS = [
         '    // le thème), un peu plus couvrant quand la fenêtre est inactive.\n'
         '    const SkColor base =\n'
         '        ui::GlypheGlassTint(GetColorProvider()->GetColor(kColorToolbar));\n'
+        '    const bool dark = color_utils::IsDark(base);\n'
         '    const SkAlpha alpha = static_cast<SkAlpha>(std::lround(\n'
         '        255.f * std::min(1.f, ui::GlypheGlassTintAlpha(base) +\n'
         '                                  (ShouldPaintAsActive() ? 0.f : 0.08f))));\n'
