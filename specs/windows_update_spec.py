@@ -36,12 +36,13 @@ EDITS = [
    '      const std::wstring version =\n'
    '          base::UTF8ToWide(std::string(version_info::GetHeliumVersionNumber()));\n'
    '      win_sparkle_set_app_details(L"Helium", L"Helium", version.c_str());\n',
-   '      // Bluelium : version avec la date de la série, nom propre.\n'
-   '      const std::string_view bluelium_version = BUILDFLAG(BLUELIUM_UPDATE_VERSION);\n'
-   '      const std::wstring version = base::UTF8ToWide(\n'
-   '          bluelium_version.empty()\n'
-   '              ? std::string(version_info::GetHeliumVersionNumber())\n'
-   '              : std::string(bluelium_version));\n'
+   '      // Bluelium : version avec la date de la série, nom propre. Pas de\n'
+   '      // condition constante (-Wunreachable-code, actif depuis Helium 0.22.7).\n'
+   '      std::string version_utf8(BUILDFLAG(BLUELIUM_UPDATE_VERSION));\n'
+   '      if (version_utf8.empty()) {\n'
+   '        version_utf8 = std::string(version_info::GetHeliumVersionNumber());\n'
+   '      }\n'
+   '      const std::wstring version = base::UTF8ToWide(version_utf8);\n'
    '      win_sparkle_set_app_details(L"Bluelium", L"Bluelium", version.c_str());\n'),
   ('chrome/installer/helium_update_helper/payload_verifier.cc',
    '  auto [trusted, org_matches] = VerifyAuthenticode(file, path.value());\n'
