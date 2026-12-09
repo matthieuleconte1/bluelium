@@ -89,3 +89,4 @@ tab-hover.patch               tab_hover_spec.py
 omnibox-click.patch           omnibox_click_spec.py
 assistant-logos-bar.patch     assistant_logos_bar_spec.py
 page-color-tab-only.patch     page_color_tab_only_spec.py
+whats-new.patch               whats_new_spec.py
