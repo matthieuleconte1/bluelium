@@ -81,3 +81,4 @@ macos-glass-frame.patch       macos_glass_frame_spec.py      mac
 kde-glass-frame.patch         kde_glass_frame_spec.py        linux
 extensions-group-highlight.patch extensions_group_highlight_spec.py
 omnibox-engine-icon.patch     omnibox_engine_icon_spec.py
+tab-hover.patch               tab_hover_spec.py
