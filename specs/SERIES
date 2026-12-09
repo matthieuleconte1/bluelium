@@ -36,6 +36,7 @@ shimmer-appearance.patch      shimmer_appearance_spec.py
 shimmer-name.patch            shimmer_name_spec.py
 shimmer-fr.patch              shimmer_fr_spec.py
 shimmer-search.patch          shimmer_search_spec.py
+shimmer-perf.patch            shimmer_perf_spec.py
 offline-game.patch            offline_game_spec.py
 webui-prism.patch             webui_prism_spec.py
 error-page-theme.patch        error_page_theme_spec.py
