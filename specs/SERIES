@@ -36,6 +36,8 @@ shimmer-appearance.patch      shimmer_appearance_spec.py
 shimmer-name.patch            shimmer_name_spec.py
 shimmer-fr.patch              shimmer_fr_spec.py
 shimmer-search.patch          shimmer_search_spec.py
+shimmer-perf.patch            shimmer_perf_spec.py
+shimmer-favicons.patch        shimmer_favicons_spec.py
 offline-game.patch            offline_game_spec.py
 webui-prism.patch             webui_prism_spec.py
 error-page-theme.patch        error_page_theme_spec.py
@@ -73,12 +75,14 @@ newtab-tab.patch              newtab_tab_spec.py
 toolbar-declutter.patch       toolbar_declutter_spec.py
 app-menu-dots.patch           app_menu_dots_spec.py
 assistant-extensions.patch    assistant_extensions_spec.py
+assistant-popups.patch        assistant_popups_spec.py
 branding.patch                branding_spec.py
 macos-branding.patch          macos_branding_spec.py         mac
 windows-branding.patch        windows_branding_spec.py       win
 glass-frame-toggle.patch      glass_frame_toggle_spec.py
 macos-glass-frame.patch       macos_glass_frame_spec.py      mac
 kde-glass-frame.patch         kde_glass_frame_spec.py        linux
+inactive-toolbar-fade.patch   inactive_toolbar_fade_spec.py
 extensions-group-highlight.patch extensions_group_highlight_spec.py
 omnibox-engine-icon.patch     omnibox_engine_icon_spec.py
 tab-hover.patch               tab_hover_spec.py
