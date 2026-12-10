@@ -128,9 +128,23 @@ EDITS = [
    '#include "chrome/browser/ui/webui/new_tab_page/new_tab_page_ui.h"\n',
    '#include "chrome/browser/ui/webui/new_tab_page/new_tab_page_ui.h"\n\n'
    '#include "chrome/browser/ui/webui/new_tab_page/glyphe_shimmer_ui.h"\n'),
+  # Chromium 159 : new_tab_page_ui.cc seul dans la cible « impl », qui
+  # reçoit aussi Shimmer et ses dépendances.
   ('chrome/browser/ui/webui/new_tab_page/BUILD.gn',
-   '    "new_tab_page_ui.cc",\n',
-   '    "glyphe_shimmer_ui.cc",\n    "glyphe_shimmer_ui.h",\n    "new_tab_page_ui.cc",\n'),
+   '  sources = [ "new_tab_page_ui.cc" ]\n'
+   '  public_deps = [\n    ":core",\n    ":new_tab_page",\n  ]\n'
+   '  deps = [\n    ":mojo_bindings",\n',
+   '  sources = [\n'
+   '    "glyphe_shimmer_ui.cc",\n    "glyphe_shimmer_ui.h",\n'
+   '    "new_tab_page_ui.cc",\n  ]\n'
+   '  public_deps = [\n    ":core",\n    ":new_tab_page",\n  ]\n'
+   '  deps = [\n    ":mojo_bindings",\n'
+   '    # Bluelium : Shimmer (glyphe_shimmer_ui.cc).\n'
+   '    "//chrome/browser/themes",\n'
+   '    "//chrome/browser/ui/webui:favicon_source",\n'
+   '    "//components/favicon_base",\n'
+   '    "//third_party/shimmer",\n'
+   '    "//ui/color",\n'),
 
   # Plus d'extension qui remplace chrome://newtab.
   ('chrome/browser/extensions/component_loader.cc',

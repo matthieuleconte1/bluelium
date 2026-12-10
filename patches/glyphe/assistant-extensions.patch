@@ -1,6 +1,6 @@
 --- a/chrome/browser/ui/views/side_panel/glyphe_assistant.cc
 +++ b/chrome/browser/ui/views/side_panel/glyphe_assistant.cc
-@@ -24,6 +24,18 @@
+@@ -25,6 +25,18 @@
  #include "components/prefs/pref_change_registrar.h"
  #include "components/prefs/pref_service.h"
  #include "components/vector_icons/vector_icons.h"
@@ -19,7 +19,7 @@
  #include "ui/accessibility/ax_enums.mojom.h"
  #include "ui/actions/actions.h"
  #include "ui/base/metadata/metadata_header_macros.h"
-@@ -85,6 +97,36 @@
+@@ -92,6 +104,36 @@
    return index >= 0 && index < kAssistantCount ? index : 0;
  }
  
@@ -56,7 +56,7 @@
  gfx::ImageSkia LoadLogo(int index) {
    const AssistantInfo info = GetInfo(index);
    gfx::ImageSkia image =
-@@ -127,7 +169,8 @@
+@@ -134,7 +176,8 @@
  END_METADATA
  
  // Panneau : groupe segmenté + fermeture en haut, vues web dessous.
@@ -66,7 +66,7 @@
    METADATA_HEADER(AssistantView, views::View)
  
   public:
-@@ -174,6 +217,14 @@
+@@ -192,6 +235,14 @@
      auto* spacer = header->AddChildView(std::make_unique<views::View>());
      header_layout->SetFlexForView(spacer, 1);
  
@@ -81,7 +81,7 @@
      auto* close = header->AddChildView(
          views::CreateVectorImageButtonWithNativeTheme(
              base::BindRepeating(&AssistantView::OnClose,
-@@ -194,7 +245,20 @@
+@@ -212,7 +263,20 @@
      registrar_.Add(prefs::kGlypheAssistantCurrent,
                     base::BindRepeating(&AssistantView::Sync,
                                         base::Unretained(this)));
@@ -101,9 +101,9 @@
 +    UpdateExtensionButton();
    }
  
-   void OnThemeChanged() override {
-@@ -240,7 +304,47 @@
-              : nullptr);
+   void Layout(PassKey) override {
+@@ -263,7 +327,47 @@
+       }
      }
      UpdateButtonColors();
 +    UpdateExtensionButton();
@@ -150,9 +150,9 @@
    }
  
    void UpdateButtonColors() {
-@@ -274,6 +378,11 @@
-   SkColor text_off_ = SK_ColorBLACK;
-   bool has_text_colors_ = false;
+@@ -328,6 +432,11 @@
+   gfx::Rect pill_target_;
+   bool pill_positioned_ = false;
    raw_ptr<views::View> body_ = nullptr;
 +  // Bluelium : bouton de l’extension de l’assistant.
 +  raw_ptr<views::ImageButton> extension_ = nullptr;

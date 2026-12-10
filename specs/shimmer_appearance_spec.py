@@ -227,10 +227,12 @@ EDITS = [
     (UI, ' private:\n  void HandleTopSites(', ' private:\n' + METHODS + '  void HandleTopSites('),
     (UI, '  raw_ptr<Profile> profile_;\n',
      '  raw_ptr<Profile> profile_;\n  base::CancelableTaskTracker favicon_tasks_;\n'),
+    # Chromium 159 : dans la cible « impl » (voir shimmer_native_spec.py).
     ('chrome/browser/ui/webui/new_tab_page/BUILD.gn',
-     '    "//chrome/browser/contextual_tasks",\n',
-     '    "//chrome/browser/contextual_tasks",\n'
-     '    "//chrome/browser/favicon",  # Bluelium : favicons locaux de Shimmer.\n'),
+     '    # Bluelium : Shimmer (glyphe_shimmer_ui.cc).\n',
+     '    # Bluelium : Shimmer (glyphe_shimmer_ui.cc).\n'
+     '    "//chrome/browser/favicon",  # Bluelium : favicons locaux de Shimmer.\n'
+     '    "//components/favicon/core",\n'),
     # Bluelium : remplacer la demande d'accès réseau par le réglage local.
     (JS,
    'ts={origins:[`https://*/*`,`http://*/*`]}',

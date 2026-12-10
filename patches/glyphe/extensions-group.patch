@@ -1,6 +1,6 @@
 --- a/chrome/browser/ui/views/extensions/BUILD.gn
 +++ b/chrome/browser/ui/views/extensions/BUILD.gn
-@@ -939,7 +939,12 @@
+@@ -937,7 +937,12 @@
      "//chrome/browser/ui/views/frame:browser_view_header",
      "//chrome/browser/ui/views/frame:toolbar_button_provider",
      "//chrome/browser/ui/views/toolbar",
@@ -44,7 +44,7 @@
  
  #include <algorithm>
  #include <memory>
-@@ -75,6 +83,9 @@
+@@ -76,6 +84,9 @@
  
  // Bluelium : identifiant du composant uBlock fourni par Helium.
  constexpr char kBlueliumBlockerActionId[] = "blockjmkbacgjkknlgpkjjiijinjdanf";
@@ -54,7 +54,7 @@
  
  class IphWidgetActivationObserver : public views::WidgetObserver {
   public:
-@@ -257,8 +268,11 @@
+@@ -258,8 +269,11 @@
        break;
    }
  
@@ -68,7 +68,7 @@
  
    UpdateControlsVisibility();
  
-@@ -1056,7 +1070,9 @@
+@@ -1059,7 +1073,9 @@
    // This will convert the event coordinate into the index of the icon we want
    // to display the dragged extension before. We also mirror the event.x() so
    // that our calculations are consistent with left-to-right.
@@ -79,7 +79,7 @@
    const size_t before_icon_unclamped = WidthToIconCount(offset_into_icon_area);
  
    // Bluelium : les indices du modèle incluent encore le bouclier séparé.
-@@ -1354,6 +1370,62 @@
+@@ -1359,6 +1375,64 @@
  
  void ExtensionsToolbarDesktop::OnMouseExited(const ui::MouseEvent& event) {
    UpdateHoverCard(nullptr, ToolbarActionHoverCardUpdateType::kHover);
@@ -101,9 +101,11 @@
 +    return;
 +  }
 +  // Bluelium : pas de pastille autour du puzzle seul ; elle n'apparaît
-+  // qu'à partir d'une extension épinglée (visible dans la barre).
-+  if (std::ranges::none_of(icons_, [](const auto& icon) {
-+        return icon.second && icon.second->GetVisible();
++  // qu'à partir d'une extension épinglée visible dans ce conteneur
++  // (uBlock, déplacé dans bluelium_blocker_host_, reste hors de this).
++  if (std::ranges::none_of(icons_, [this](const auto& icon) {
++        return icon.second && icon.second->parent() == this &&
++               icon.second->GetVisible();
 +      })) {
 +    return;
 +  }
@@ -144,7 +146,7 @@
  void ExtensionsToolbarDesktop::OnMouseMoved(const ui::MouseEvent& event) {
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-@@ -679,6 +679,9 @@
+@@ -667,6 +667,9 @@
  
    if (extensions_container) {
      extensions_container_ = AddChildView(std::move(extensions_container));
@@ -154,7 +156,7 @@
      extensions_toolbar_coordinator_ =
          std::make_unique<ExtensionsToolbarCoordinator>(extensions_container_);
    }
-@@ -688,6 +691,7 @@
+@@ -676,6 +679,7 @@
    glyphe_separator->SetPreferredSize(gfx::Size(1, 18));
    glyphe_separator->SetProperty(views::kMarginsKey, gfx::Insets::VH(0, 4));
    glyphe_separator->SetColorId(kColorToolbarSeparatorDefault);

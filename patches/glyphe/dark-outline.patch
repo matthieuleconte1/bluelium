@@ -25,7 +25,7 @@
 +#endif  // UI_COLOR_BLUELIUM_DARK_OUTLINE_H_
 --- a/ui/color/BUILD.gn
 +++ b/ui/color/BUILD.gn
-@@ -177,6 +177,7 @@
+@@ -195,6 +195,7 @@
      "sys_color_mixer.cc",
      "glyphe_prism.cc",
      "glyphe_prism.h",
@@ -44,7 +44,7 @@
  
  #include "chrome/browser/ui/views/tabs/tab_strip.h"
  #include "ui/views/view_utils.h"
-@@ -776,6 +778,23 @@
+@@ -769,6 +771,23 @@
      gfx::Canvas* canvas,
      bool hovered,
      std::optional<int> fill_id) const {
@@ -68,7 +68,7 @@
    std::optional<SkColor> group_color = delegate_->GetGroupColor();
  
    PaintTabBackgroundFill(canvas, hovered, fill_id);
-@@ -854,6 +873,9 @@
+@@ -848,6 +867,9 @@
  
  void HorizontalTabStyleViews::PaintBackgroundHover(gfx::Canvas* canvas,
                                                     float scale) const {
@@ -78,7 +78,7 @@
    const SkPath fill_path =
        GetPath(TabStyle::PathType::kHighlight, canvas->image_scale(), {});
    canvas->ClipPath(fill_path, true);
-@@ -897,6 +919,26 @@
+@@ -891,6 +913,26 @@
  }
  
  void HorizontalTabStyleViews::PaintSeparators(gfx::Canvas* canvas) const {
@@ -115,7 +115,7 @@
  
  #include <algorithm>
  #include <array>
-@@ -1508,6 +1509,10 @@
+@@ -1623,6 +1624,10 @@
      border_color = color_provider->GetColor(kColorLocationBarBorderOnMismatch);
    }
  
@@ -138,7 +138,7 @@
    void ChildVisibilityChanged(View* child) override;
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-@@ -3,6 +3,11 @@
+@@ -3,6 +3,12 @@
  // found in the LICENSE file.
  
  #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
@@ -146,11 +146,12 @@
 +#include "cc/paint/paint_flags.h"
 +#include "cc/paint/path_effect.h"
 +#include "ui/gfx/canvas.h"
++#include "ui/gfx/geometry/rect_f.h"
 +#include <algorithm>
  #include "ui/views/controls/separator.h"
  
  #include <algorithm>
-@@ -1820,6 +1825,26 @@
+@@ -1825,6 +1831,29 @@
    LayoutSuperclass<AccessiblePaneView>(this);
  }
  
@@ -163,14 +164,17 @@
 +    flags.setStrokeWidth(1.f);
 +    const float intervals[] = {1.f, 1.f};
 +    flags.setPathEffect(cc::PathEffect::MakeDash(intervals, 2, 0));
-+    // Commence aux onglets : rien sous les feux macOS.
++    // Limité à la zone des onglets : rien sous les feux macOS ni sous les
++    // boutons de fenêtre Linux (réduire, agrandir, fermer).
 +    float start = 0;
++    float end = width();
 +    if (views::View* tabs = browser_view_->tab_strip_view()) {
-+      gfx::Point origin;
-+      views::View::ConvertPointToTarget(tabs, this, &origin);
-+      start = std::clamp<float>(origin.x(), 0, width());
++      gfx::RectF area(tabs->GetLocalBounds());
++      views::View::ConvertRectToTarget(tabs, this, &area);
++      start = std::clamp<float>(area.x(), 0, width());
++      end = std::clamp<float>(area.right(), start, width());
 +    }
-+    canvas->DrawLine(gfx::PointF(start, 0.5f), gfx::PointF(width(), 0.5f), flags);
++    canvas->DrawLine(gfx::PointF(start, 0.5f), gfx::PointF(end, 0.5f), flags);
 +  }
 +}
 +
@@ -200,7 +204,7 @@
  
  #include <string>
  #include <type_traits>
-@@ -307,9 +311,8 @@
+@@ -301,9 +305,8 @@
        color_utils::GetContrastRatio(SK_ColorWHITE, seed) >
                color_utils::GetContrastRatio(SK_ColorBLACK, seed)
            ? SK_ColorWHITE : SK_ColorBLACK;
@@ -212,7 +216,7 @@
    const SkColor page_background =
        colors->GetColor(kColorGlyphePageColorButtonBackground);
    // Bluelium : au repos, la même pastille lisible que les autres outils.
-@@ -318,7 +321,8 @@
+@@ -312,7 +315,8 @@
            ? page_background
            : color_utils::AlphaBlend(icon, colors->GetColor(kColorToolbar),
                                      SkAlpha{0x14});
@@ -222,7 +226,7 @@
    // Survol, appui et anneau de focus ronds, comme la pastille.
    views::InstallCircleHighlightPathGenerator(this);
    gfx::ImageSkia logo = glyphe::AssistantIcon(
-@@ -329,6 +333,20 @@
+@@ -323,6 +327,20 @@
    }
    if (status_indicator_) {
      status_indicator_->Hide();
@@ -253,7 +257,7 @@
  #include "ui/color/glyphe_red_night.h"
  #include "ui/gfx/color_utils.h"
  
-@@ -212,6 +213,15 @@
+@@ -203,6 +204,21 @@
      glyphe[kColorTabDividerFrameActive] = {SkColorSetA(red, 0x52)};
    }
  
@@ -262,6 +266,12 @@
 +    // Bluelium : texte lisible dans la pastille vide et séparateurs solides.
 +    outline[kColorTabForegroundActiveFrameActive] = {ui::BlueliumDarkOutlineAccent()};
 +    outline[kColorTabForegroundActiveFrameInactive] = {ui::BlueliumDarkOutlineAccent()};
++    if (ui::IsGlypheRedNight()) {
++      // Bluelium : le trait fin remplace l'onglet rempli ; fond noir en Nuit
++      // (évite le panneau IA peint en rouge plein, sans toucher OLED).
++      outline[kColorTabBackgroundActiveFrameActive] = {SK_ColorBLACK};
++      outline[kColorTabBackgroundActiveFrameInactive] = {SK_ColorBLACK};
++    }
 +    outline[kColorToolbarSeparatorDefault] = {ui::BlueliumDarkOutlineDivider()};
 +    outline[kColorToolbarExtensionSeparatorEnabled] = {ui::BlueliumDarkOutlineDivider()};
 +  }

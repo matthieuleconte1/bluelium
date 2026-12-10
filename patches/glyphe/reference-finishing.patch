@@ -182,7 +182,7 @@
    registry->RegisterBooleanPref(prefs::kShowBackButton, true);
 --- a/chrome/browser/ui/color/chrome_color_mixers.cc
 +++ b/chrome/browser/ui/color/chrome_color_mixers.cc
-@@ -150,7 +150,7 @@
+@@ -128,7 +128,7 @@
          prism->dark ? prism->text : prism->accent, prism->field,
          SkAlpha{0x14})};
      p[kColorOmniboxText] = {prism->text};
@@ -213,7 +213,7 @@
  
  #include <algorithm>
  #include <memory>
-@@ -664,6 +665,12 @@
+@@ -651,6 +652,12 @@
          std::make_unique<ExtensionsToolbarCoordinator>(extensions_container_);
    }
  

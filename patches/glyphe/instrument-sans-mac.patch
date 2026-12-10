@@ -1,6 +1,6 @@
 --- a/chrome/BUILD.gn
 +++ b/chrome/BUILD.gn
-@@ -714,6 +714,8 @@
+@@ -675,6 +675,8 @@
      sources = [
        "$root_out_dir/$chrome_mac_bundle_id.manifest",
        "browser/ui/cocoa/applescript/scripting.sdef",
@@ -9,7 +9,7 @@
      ]
      outputs = [ "{{bundle_resources_dir}}/{{source_file_part}}" ]
      public_deps = [
-@@ -721,6 +723,7 @@
+@@ -682,6 +684,7 @@
        ":chrome_app_strings",
        ":chrome_asset_catalog",
        "//components/policy:chrome_manifest_bundle",
@@ -19,7 +19,7 @@
  
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
-@@ -1877,6 +1877,7 @@
+@@ -1901,6 +1901,7 @@
        "//sandbox/policy",
        "//services/video_capture/public/mojom:constants",
        "//third_party/crashpad/crashpad/client",

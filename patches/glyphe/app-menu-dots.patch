@@ -8,7 +8,7 @@
 +CIRCLE, 15.5, 10, 1.75
 --- a/chrome/app/vector_icons/BUILD.gn
 +++ b/chrome/app/vector_icons/BUILD.gn
-@@ -217,6 +217,7 @@
+@@ -219,6 +219,7 @@
      "mobile_check.icon",
      "more_tools_menu_old.icon",
      "more_vert.icon",

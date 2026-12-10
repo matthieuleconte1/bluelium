@@ -65,12 +65,13 @@
 +#endif  // UI_COLOR_GLYPHE_PRISM_H_
 --- /dev/null
 +++ b/ui/color/glyphe_prism.cc
-@@ -0,0 +1,454 @@
+@@ -0,0 +1,457 @@
 +// Helium Glyphe — thèmes de l’interface (charte Prism).
 +#include "ui/color/glyphe_prism.h"
 +
 +#include <atomic>
 +
++#include "base/containers/span.h"
 +#include "ui/color/color_id.h"
 +#include "ui/color/color_mixer.h"
 +#include "ui/color/color_provider.h"
@@ -385,7 +386,9 @@
 +}  // namespace
 +
 +const GlypheTheme& GetGlypheTheme(int index) {
-+  return kThemes[index >= 0 && index < kGlypheThemeCount ? index : 0];
++  // Accès vérifié (-Wunsafe-buffer-usage, actif depuis Helium 0.22.7).
++  return base::span(kThemes)[static_cast<size_t>(
++      index >= 0 && index < kGlypheThemeCount ? index : 0)];
 +}
 +
 +const GlypheTheme* FindGlypheTheme(SkColor seed) {
@@ -530,7 +533,7 @@
 +<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path d="M13.6 3.7a8.4 8.4 0 1 0 6.7 13.4 7 7 0 0 1-6.7-13.4Z"/><path d="M18.5 3.2l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8Z"/></svg>
 --- a/ui/color/BUILD.gn
 +++ b/ui/color/BUILD.gn
-@@ -175,6 +175,8 @@
+@@ -193,6 +193,8 @@
      "ref_color_mixer.cc",
      "ref_color_mixer.h",
      "sys_color_mixer.cc",
@@ -571,7 +574,7 @@
  
  #include <memory>
  #include <string_view>
-@@ -99,6 +103,61 @@
+@@ -77,6 +81,61 @@
      key.custom_theme->AddColorMixers(provider, key);
    }
  
@@ -801,9 +804,9 @@
  
  #include <stddef.h>
  
-@@ -346,10 +348,24 @@
- void ThemeService::Init() {
-   theme_helper_->DCheckCalledOnValidSequence();
+@@ -400,10 +402,24 @@
+ #endif
+   }
  
 -  if (profile_->IsNewProfile() && !UsingPolicyTheme() &&
 -      !profile_->GetPrefs()->HasPrefPath(prefs::kCurrentThemeID) &&
@@ -830,7 +833,7 @@
    }
  
    InitFromPrefs();
-@@ -479,7 +495,13 @@
+@@ -537,7 +553,13 @@
    }
  
    ClearThemeData(/*reset_all_settings=*/true);
@@ -860,7 +863,7 @@
  inline constexpr char kGlypheAssistantCurrent[] = "glyphe.assistant.current";
 --- a/chrome/browser/ui/prefs/prefs_tab_helper.cc
 +++ b/chrome/browser/ui/prefs/prefs_tab_helper.cc
-@@ -432,6 +432,8 @@
+@@ -445,6 +445,8 @@
    registry->RegisterBooleanPref(prefs::kWebKitForceDarkModeEnabled,
                                  force_dark_mode_enabled);
    registry->RegisterBooleanPref(prefs::kGlypheRedNightEnabled, false);
@@ -993,7 +996,7 @@
    std::unique_ptr<StatusBubbleViews> status_bubble_;
 --- a/chrome/browser/ui/views/frame/browser_widget.cc
 +++ b/chrome/browser/ui/views/frame/browser_widget.cc
-@@ -36,6 +36,10 @@
+@@ -37,6 +37,10 @@
  #include "chrome/browser/ui/views/helium/native_frame_materials.h"
  #include "chrome/browser/ui/web_applications/app_browser_controller.h"
  #include "chrome/common/chrome_switches.h"
@@ -1004,7 +1007,7 @@
  #include "ui/base/hit_test.h"
  #include "ui/base/mojom/menu_source_type.mojom-shared.h"
  #include "ui/base/mojom/window_show_state.mojom.h"
-@@ -500,6 +504,22 @@
+@@ -541,6 +545,22 @@
      key.app_controller = app_controller;
      key.app_background_color = app_controller->GetBackgroundColor();
    }
@@ -1347,7 +1350,7 @@
  constexpr int kSpaciousTabWidth = 232;
 --- a/chrome/browser/ui/layout_constants.cc
 +++ b/chrome/browser/ui/layout_constants.cc
-@@ -109,7 +109,7 @@
+@@ -113,7 +113,7 @@
      case LayoutConstant::kLocationBarTrailingDecorationInnerPadding:
        return touch_ui ? 3 : 8;
      case LayoutConstant::kLocationBarHeight:
@@ -1356,7 +1359,7 @@
      // LINT.IfChange(LocationBarIconSize)
      case LayoutConstant::kLocationBarIconSize:
        return touch_ui ? 20 : 16;
-@@ -135,10 +135,7 @@
+@@ -139,10 +139,7 @@
      case LayoutConstant::kTabCloseButtonSize:
        return touch_ui ? 24 : (features::IsRoundedIconsEnabled() ? 14 : 16);
      case LayoutConstant::kTabHeight:
@@ -1368,7 +1371,7 @@
      case LayoutConstant::kTabStripHeight:
        return GetLayoutConstant(LayoutConstant::kTabHeight) +
               GetLayoutConstant(LayoutConstant::kTabStripPadding);
-@@ -147,7 +144,7 @@
+@@ -151,7 +148,7 @@
      case LayoutConstant::kTabSeparatorHeight:
        return touch_ui ? 24 : 20;
      case LayoutConstant::kTabPreTitlePadding:
@@ -1377,7 +1380,7 @@
      case LayoutConstant::kTabVerticalPadding:
        return 6;
      case LayoutConstant::kTabHorizontalPadding:
-@@ -159,10 +156,9 @@
+@@ -163,10 +160,9 @@
      case LayoutConstant::kTabstripToolbarOverlap:
        return 0;
      case LayoutConstant::kToolbarButtonHeight:
@@ -1390,7 +1393,7 @@
      case LayoutConstant::kToolbarDividerCornerRadius:
        return 1;
      case LayoutConstant::kToolbarDividerHeight:
-@@ -172,9 +168,9 @@
+@@ -176,9 +172,9 @@
      case LayoutConstant::kToolbarDividerWidth:
        return 1;
      case LayoutConstant::kToolbarElementPadding:
@@ -1402,7 +1405,7 @@
      case LayoutConstant::kToolbarButtonRefreshExpandedMargin:
        return 5;
      case LayoutConstant::kLocationBarMargin:
-@@ -265,11 +261,7 @@
+@@ -270,11 +266,7 @@
      }
  
      case TOOLBAR_BUTTON:
@@ -1415,7 +1418,7 @@
  
      case BROWSER_APP_MENU_CHIP_PADDING:
        if (touch_ui) {
-@@ -294,10 +286,8 @@
+@@ -299,10 +291,8 @@
  
      case TOOLBAR_INTERIOR_MARGIN: {
        const int base = GetLayoutConstant(LayoutConstant::kHeliumBasePadding);
@@ -1430,7 +1433,7 @@
      case WEBUI_TAB_STRIP_TOOLBAR_INTERIOR_MARGIN:
 --- a/chrome/browser/ui/views/location_bar/location_bar_view.cc
 +++ b/chrome/browser/ui/views/location_bar/location_bar_view.cc
-@@ -575,8 +575,9 @@
+@@ -617,8 +617,9 @@
  
  // static
  int LocationBarView::ComputeBorderRadius(gfx::Size size) {

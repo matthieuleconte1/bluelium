@@ -63,8 +63,6 @@ instrument-sans-mac.patch      instrument_sans_mac_spec.py    mac
 page-color-omnibox.patch      page_color_omnibox_spec.py
 linux-update.patch            linux_update_spec.py           linux
 linux-identity.patch          linux_identity_spec.py         linux
-wayland-gamma22.patch         wayland_gamma22_spec.py        linux
-wayland-hdr-gamma22.patch     wayland_hdr_gamma22_spec.py    linux
 windows-identity.patch        windows_identity_spec.py       win
 windows-update.patch          windows_update_spec.py         win
 extensions-group.patch        extensions_group_spec.py

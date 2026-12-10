@@ -1,6 +1,6 @@
 --- a/chrome/browser/ui/color/chrome_color_mixers.cc
 +++ b/chrome/browser/ui/color/chrome_color_mixers.cc
-@@ -187,8 +187,43 @@
+@@ -165,8 +165,43 @@
        p[kColorToolbarInkDropRipple] = {SkColorSetA(prism->text, 0x1f)};
      }
    };
@@ -44,7 +44,7 @@
    } else {
      if (const auto* base = ui::GetGlyphePrismPalette(key)) {
        add_prism_colors(provider->AddMixer(), *base);
-@@ -196,6 +231,7 @@
+@@ -174,6 +209,7 @@
      if (glyphe_page) {
        ui::ColorMixer page;
        add_prism_colors(page, *glyphe_page);

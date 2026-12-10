@@ -100,7 +100,7 @@
  }
 --- a/components/neterror/resources/neterror.css
 +++ b/components/neterror/resources/neterror.css
-@@ -728,3 +728,24 @@
+@@ -734,3 +734,24 @@
      display: none;
    }
  }

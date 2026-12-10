@@ -1,6 +1,6 @@
 --- a/ui/color/glyphe_prism.cc
 +++ b/ui/color/glyphe_prism.cc
-@@ -446,7 +446,13 @@
+@@ -449,7 +449,13 @@
      theme = FindGlypheTheme(*key.user_color);
    }
    if (!theme) {

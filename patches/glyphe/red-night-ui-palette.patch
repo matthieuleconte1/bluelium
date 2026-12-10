@@ -167,7 +167,7 @@
 +}  // namespace ui
 --- a/ui/color/BUILD.gn
 +++ b/ui/color/BUILD.gn
-@@ -175,6 +175,8 @@
+@@ -193,6 +193,8 @@
      "ref_color_mixer.cc",
      "ref_color_mixer.h",
      "sys_color_mixer.cc",
@@ -210,7 +210,7 @@
  
  #include <memory>
  #include <string_view>
-@@ -92,6 +99,31 @@
+@@ -70,6 +77,31 @@
      key.custom_theme->AddColorMixers(provider, key);
    }
  

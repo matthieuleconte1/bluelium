@@ -315,10 +315,14 @@ EDITS = [
     ),
     (
         'ui/ozone/platform/wayland/BUILD.gn',
-        '    "//third_party/wayland-protocols:org_kde_kwin_appmenu",\n',
+        # Chromium 159 : la cible de test liste aussi appmenu ; on ancre sur
+        # la ligne suivante de la cible principale.
+        '    "//third_party/wayland-protocols:org_kde_kwin_appmenu",\n'
+        '    "//third_party/wayland-protocols:org_kde_kwin_idle",\n',
         '    "//third_party/wayland-protocols:ext_background_effect_protocol",\n'
         '    "//third_party/wayland-protocols:org_kde_kwin_appmenu",\n'
-        '    "//third_party/wayland-protocols:org_kde_kwin_blur",\n',
+        '    "//third_party/wayland-protocols:org_kde_kwin_blur",\n'
+        '    "//third_party/wayland-protocols:org_kde_kwin_idle",\n',
     ),
     (
         WAYLAND_OBJECT_H,
@@ -544,10 +548,14 @@ EDITS = [
     ),
     (
         WAYLAND_TOP_CC,
-        '  xdg_toplevel_->SetWindowGeometry(geometry_dip);\n'
+        # Chromium 159 : la géométrie est calculée dans l'appel.
+        '  xdg_toplevel_->SetWindowGeometry(gfx::Rect(\n'
+        '      GetWindowGeometryOriginInWaylandDIP(state), state.geometry_size_dip));\n'
         '}\n',
+        '  const gfx::Rect geometry_dip(GetWindowGeometryOriginInWaylandDIP(state),\n'
+        '                               state.geometry_size_dip);\n'
         '  xdg_toplevel_->SetWindowGeometry(geometry_dip);\n'
-        '  last_window_geometry_dip_ = geometry_dip;\n'
+        '  last_window_geometry_dip_ = geometry_dip;  // Bluelium\n'
         '  UpdateBackgroundBlur();\n'
         '}\n',
     ),
