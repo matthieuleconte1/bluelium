@@ -133,7 +133,10 @@ EDITS = [
         '  virtual gfx::ImageSkia GetImage(ButtonState state) const;\n'
         '  // Bluelium : image courante, éventuellement fondue pendant la\n'
         '  // transition actif/inactif de la fenêtre.\n'
-        '  gfx::ImageSkia GetVisualImage() const;\n',
+        '  gfx::ImageSkia GetVisualImage() const;\n'
+        '  // Publics comme dans Button : IconLabelBubbleView les appelle.\n'
+        '  void AnimationProgressed(const gfx::Animation* animation) override;\n'
+        '  void AnimationEnded(const gfx::Animation* animation) override;\n',
     ),
     (
         LB_H,
@@ -143,9 +146,7 @@ EDITS = [
         '  // Updates the portions of the object that might change in response to a\n'
         '  // change in the value returned by GetVisualState().\n'
         '  void VisualStateChanged();\n'
-        '  void OnWidgetPaintAsActiveChanged();\n'
-        '  void AnimationProgressed(const gfx::Animation* animation) override;\n'
-        '  void AnimationEnded(const gfx::Animation* animation) override;\n',
+        '  void OnWidgetPaintAsActiveChanged();\n',
     ),
     (
         LB_H,
