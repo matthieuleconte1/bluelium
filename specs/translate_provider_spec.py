@@ -1069,7 +1069,7 @@ EDITS = [
     (
         'chrome/browser/resources/settings/languages_page/translate_page.html.ts',
         '<settings-section page-title="$i18n{translatePageTitle}">\n'
-        '<settings-toggle-button id="offerTranslateOtherLanguages"\n',
+        '  <settings-toggle-button id="offerTranslateOtherLanguages"\n',
         '<settings-section page-title="$i18n{translatePageTitle}">\n'
         '<div class="cr-row first">\n'
         '  <div class="flex cr-padded-text">\n'
@@ -1128,7 +1128,7 @@ EDITS = [
         '    </cr-input>\n'
         '  </div>\n'
         '` : \'\'}\n'
-        '<settings-toggle-button id="offerTranslateOtherLanguages" class="hr"\n',
+        '  <settings-toggle-button id="offerTranslateOtherLanguages" class="hr"\n',
     ),
     (
         'chrome/browser/resources/settings/languages_page/translate_page.ts',

@@ -108,7 +108,7 @@ Helium a ajouté une traduction complète sans moteur, dans les patches de
 - La série Bluelium est appliquée par `tools/apply_spec.py` selon
   `specs/SERIES`, sur l'arbre Helium patché. Les EDITS ancrent sur du code
   existant (patché par Helium), donc ils doivent viser la version de Helium
-  de `main`. On passe en 0.22.6.1 : vérifier les ancres sur cette version.
+  de `main`. Rebasé sur Helium 0.23.1.1 (Chromium 159) le 10 décembre 2026.
 - Nouveaux fichiers C++ dans `NEW_FILES`, et ajout au `BUILD.gn` voisin par
   EDIT.
 - Chaînes d'interface en français, avec l'anglais par défaut comme le
