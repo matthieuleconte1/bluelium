@@ -55,6 +55,11 @@ if [ "$bundle_id" = net.imput.helium ]; then
   echo "ATTENTION : identifiant net.imput.helium (spec macos-identity absente ?)" >&2
 fi
 
+# Bluelium Lecteur (Contents/Helpers) : Netflix, Disney+, Prime… lus avec
+# WebKit et FairPlay (voir specs/streaming_lecteur_spec.py). Avant la
+# signature, qui le couvre avec le reste de l'appli.
+"$(dirname "$0")/build-lecteur.sh" "$APP" "$ARCH"
+
 # Signature : Developer ID si MACOS_CERTIFICATE_NAME est défini ; sinon le
 # certificat auto-signé « Bluelium Code Signing » du trousseau (identité
 # stable d'une version à l'autre : Sparkle et les autorisations macOS la
