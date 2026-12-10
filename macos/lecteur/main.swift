@@ -3,27 +3,20 @@
 // Netflix, Disney+, Prime Video et les autres refusent Widevine sans la
 // signature VMP, réservée aux éditeurs sous licence. WebKit, lui, lit avec
 // FairPlay, le DRM fourni par macOS. Bluelium ouvre donc ces sites ici
-// (voir specs/streaming_lecteur_spec.py), avec sa propre session.
+// (voir specs/streaming_lecteur_spec.py).
+//
+// Deux modes, un seul exécutable :
+// - le lecteur (Bluelium.app/Contents/Helpers) : reçoit les adresses de
+//   Bluelium, les passe à l'app du service si elle existe, sinon les ouvre
+//   dans ses onglets ; propose « Créer l'app Netflix » ;
+// - une app de service (~/Applications/Netflix.app, voir Apps.swift) : le
+//   site seul, dans sa fenêtre, avec son icône dans le Dock.
 //
 // Ouverture : `open -a "Bluelium Lecteur" <url>`, ou une adresse
 // bluelium-lecteur://open?url=<url encodée>.
 
 import AppKit
 import WebKit
-
-private let french = Locale.preferredLanguages.first?.hasPrefix("fr") ?? false
-private func t(_ fr: String, _ en: String) -> String { french ? fr : en }
-
-// Accueil quand le lecteur est lancé sans adresse.
-private let services: [(String, String)] = [
-  ("Netflix", "https://www.netflix.com/"),
-  ("Disney+", "https://www.disneyplus.com/"),
-  ("Prime Video", "https://www.primevideo.com/"),
-  ("HBO Max", "https://www.hbomax.com/"),
-  ("Apple TV", "https://tv.apple.com/"),
-  ("Canal+", "https://www.canalplus.com/"),
-  ("Paramount+", "https://www.paramountplus.com/"),
-]
 
 // Version de Safari dans l'agent utilisateur : sans elle, Netflix et
 // d'autres prennent WebKit pour un navigateur inconnu.
@@ -70,6 +63,7 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate,
   private var observations: [NSKeyValueObservation] = []
   private weak var backButton: NSButton?
   private weak var forwardButton: NSButton?
+  private weak var createButton: NSButton?
   var onClose: ((PlayerWindowController) -> Void)?
 
   init(configuration: WKWebViewConfiguration) {
@@ -80,10 +74,10 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate,
       contentRect: NSRect(x: 0, y: 0, width: 1280, height: 800),
       styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
       backing: .buffered, defer: false)
-    window.title = "Bluelium Lecteur"
+    window.title = Mode.appName
     window.tabbingMode = .preferred
-    window.tabbingIdentifier = "bluelium-lecteur"
-    window.setFrameAutosaveName("BlueliumLecteur")
+    window.tabbingIdentifier = Mode.bundleID
+    window.setFrameAutosaveName(Mode.bundleID)
     window.contentView = webView
     window.collectionBehavior.insert(.fullScreenPrimary)
     super.init(window: window)
@@ -95,12 +89,13 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate,
     toolbar.delegate = self
     toolbar.displayMode = .iconOnly
     window.toolbar = toolbar
-    window.toolbarStyle = .unified
+    // App de service : barre fine, le site prend la place.
+    window.toolbarStyle = Mode.isApp ? .unifiedCompact : .unified
 
     observations = [
       webView.observe(\.title) { [weak self] view, _ in
         let title = view.title ?? ""
-        self?.window?.title = title.isEmpty ? "Bluelium Lecteur" : title
+        self?.window?.title = title.isEmpty ? Mode.appName : title
       },
       webView.observe(\.canGoBack) { [weak self] view, _ in
         self?.backButton?.isEnabled = view.canGoBack
@@ -108,6 +103,7 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate,
       webView.observe(\.canGoForward) { [weak self] view, _ in
         self?.forwardButton?.isEnabled = view.canGoForward
       },
+      webView.observe(\.url) { [weak self] _, _ in self?.updateCreateButton() },
     ]
     if window.frame.origin == .zero { window.center() }
   }
@@ -117,8 +113,12 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate,
   func load(_ url: URL) { webView.load(URLRequest(url: url)) }
 
   func loadHome() {
+    if let start = Mode.serviceURL {
+      load(start)
+      return
+    }
     let links = services.map {
-      "<a href=\"\($0.1)\">\($0.0)</a>"
+      "<a href=\"\($0.start.absoluteString)\">\($0.name)</a>"
     }.joined()
     let html = """
       <!doctype html><meta charset="utf-8">
@@ -144,18 +144,61 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate,
   @objc func goBack(_ sender: Any?) { webView.goBack() }
   @objc func goForward(_ sender: Any?) { webView.goForward() }
   @objc func reload(_ sender: Any?) { webView.reload() }
-  @objc func openInBluelium(_ sender: Any?) {
-    guard let url = webView.url, url.scheme?.hasPrefix("http") == true else { return }
-    AppDelegate.openInBluelium(url)
+
+  private var currentService: Service? { webView.url.flatMap(service(for:)) }
+
+  private func updateCreateButton() {
+    guard let button = createButton else { return }
+    if let service = currentService {
+      let exists = AppFactory.exists(service)
+      button.isEnabled = true
+      button.toolTip = exists
+        ? t("Ouvrir dans l'app \(service.name)", "Open in the \(service.name) app")
+        : t("Créer l'app \(service.name)", "Create the \(service.name) app")
+    } else {
+      button.isEnabled = false
+      button.toolTip = t("Créer l'app du service", "Create the service app")
+    }
+  }
+
+  /// Crée ~/Applications/<Service>.app (icône du site, connexion reprise),
+  /// l'ouvre à la page en cours et ferme cet onglet.
+  @objc func createApp(_ sender: Any?) {
+    guard let service = currentService, let page = webView.url else { return }
+    createButton?.isEnabled = false
+    let store = webView.configuration.websiteDataStore.httpCookieStore
+    Icons.fetch(from: webView) { [weak self] icon in
+      DispatchQueue.global(qos: .userInitiated).async {
+        let result = Result { try AppFactory.create(service, icon: icon) }
+        DispatchQueue.main.async {
+          switch result {
+          case .success(let app):
+            CookieTransfer.export(service, from: store, to: AppFactory.bundleID(for: service)) {
+              NSWorkspace.shared.open([page], withApplicationAt: app,
+                                      configuration: NSWorkspace.OpenConfiguration())
+              self?.window?.close()
+            }
+          case .failure(let error):
+            self?.updateCreateButton()
+            if let window = self?.window { NSAlert(error: error).beginSheetModal(for: window) }
+          }
+        }
+      }
+    }
   }
 
   // MARK: WKUIDelegate
 
-  // window.open et target=_blank : nouvel onglet du lecteur, même session.
+  // window.open et target=_blank : nouvel onglet, même session. Dans une
+  // app de service, un lien vers un autre site part dans Bluelium.
   func webView(
     _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
     for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures
   ) -> WKWebView? {
+    if let url = navigationAction.request.url, leavesService(url) {
+      openInBluelium(url)
+      return nil
+    }
     let controller = (NSApp.delegate as! AppDelegate).newWindow(configuration: configuration, attachTo: window)
     return controller.webView
   }
@@ -184,18 +227,33 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate,
 
   // MARK: WKNavigationDelegate
 
-  // Les liens hors web (mailto:, itms…) vont à macOS.
+  /// App de service : adresse http(s) hors du service.
+  private func leavesService(_ url: URL) -> Bool {
+    guard let service = Mode.service, let scheme = url.scheme?.lowercased(),
+          scheme == "http" || scheme == "https"
+    else { return false }
+    return !service.matches(url)
+  }
+
   func webView(
     _ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
   ) {
-    if let url = navigationAction.request.url,
-       let scheme = url.scheme?.lowercased(),
-       !["http", "https", "about", "blob", "data"].contains(scheme)
-    {
+    guard let url = navigationAction.request.url, let scheme = url.scheme?.lowercased() else {
+      return decisionHandler(.allow)
+    }
+    // Liens hors web (mailto:, itms…) : à macOS.
+    if !["http", "https", "about", "blob", "data"].contains(scheme) {
       NSWorkspace.shared.open(url)
-      decisionHandler(.cancel)
-      return
+      return decisionHandler(.cancel)
+    }
+    // Lien cliqué vers un autre site : Bluelium. Les redirections (connexion
+    // Amazon, paiement) restent ici.
+    if navigationAction.navigationType == .linkActivated,
+       navigationAction.targetFrame?.isMainFrame ?? true, leavesService(url)
+    {
+      openInBluelium(url)
+      return decisionHandler(.cancel)
     }
     decisionHandler(.allow)
   }
@@ -212,15 +270,19 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate,
     onClose?(self)
   }
 
+  func windowDidBecomeKey(_ notification: Notification) { updateCreateButton() }
+
   // MARK: NSToolbarDelegate
 
   private static let back = NSToolbarItem.Identifier("back")
   private static let forward = NSToolbarItem.Identifier("forward")
   private static let reloadItem = NSToolbarItem.Identifier("reload")
-  private static let bluelium = NSToolbarItem.Identifier("bluelium")
+  private static let createItem = NSToolbarItem.Identifier("create-app")
 
   func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-    [Self.back, Self.forward, Self.reloadItem, .flexibleSpace, Self.bluelium]
+    Mode.isApp
+      ? [Self.back, Self.forward, Self.reloadItem]
+      : [Self.back, Self.forward, Self.reloadItem, .flexibleSpace, Self.createItem]
   }
 
   func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -247,11 +309,12 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate,
     case Self.reloadItem:
       button = Self.button("arrow.clockwise", t("Actualiser", "Reload"), #selector(reload(_:)), self)
       item.label = t("Actualiser", "Reload")
-    case Self.bluelium:
-      button = Self.button(
-        "arrow.up.forward.app", t("Ouvrir dans Bluelium", "Open in Bluelium"),
-        #selector(openInBluelium(_:)), self)
-      item.label = t("Ouvrir dans Bluelium", "Open in Bluelium")
+    case Self.createItem:
+      button = Self.button("plus.app", t("Créer l'app du service", "Create the service app"),
+                           #selector(createApp(_:)), self)
+      button.isEnabled = false
+      createButton = button
+      item.label = t("Créer l'app", "Create App")
     default:
       return nil
     }
@@ -272,23 +335,9 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate,
 final class AppDelegate: NSObject, NSApplicationDelegate {
   private var controllers: [PlayerWindowController] = []
   private var openedAtLaunch = false
-
-  /// Bluelium.app qui contient le lecteur (Bluelium.app/Contents/Helpers/…).
-  static var blueliumURL: URL? {
-    let outer = Bundle.main.bundleURL
-      .deletingLastPathComponent()  // Helpers
-      .deletingLastPathComponent()  // Contents
-      .deletingLastPathComponent()  // Bluelium.app
-    return outer.pathExtension == "app" ? outer : nil
-  }
-
-  static func openInBluelium(_ url: URL) {
-    guard let app = blueliumURL else {
-      NSWorkspace.shared.open(url)
-      return
-    }
-    NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
-  }
+  /// App de service : adresses reçues avant la reprise de la connexion.
+  private var ready = !Mode.isApp
+  private var pending: [URL] = []
 
   func applicationWillFinishLaunching(_ notification: Notification) {
     NSApp.mainMenu = buildMenu()
@@ -300,6 +349,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
+    if Mode.isApp {
+      // Connexion reprise du lecteur à la création de l'app, puis les
+      // adresses reçues entre-temps.
+      CookieTransfer.importPending(into: WKWebsiteDataStore.default().httpCookieStore) {
+        self.ready = true
+        let urls = self.pending
+        self.pending = []
+        self.open(urls)
+        if self.controllers.isEmpty { self.newWindow().loadHome() }
+      }
+      return
+    }
+    // Lecteur : les apps suivent l'exécutable après une mise à jour.
+    DispatchQueue.global(qos: .utility).async { AppFactory.refreshAll() }
     // Lancé sans adresse : l'accueil, après un tour de boucle (les adresses
     // reçues au lancement arrivent juste après).
     DispatchQueue.main.async {
@@ -318,15 +381,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   func application(_ application: NSApplication, open urls: [URL]) { open(urls) }
 
   private func open(_ urls: [URL]) {
+    guard !urls.isEmpty else { return }
+    guard ready else {
+      pending += urls
+      return
+    }
+    var forwarded = false
     for url in urls {
       guard let target = targetURL(for: url) else { continue }
       openedAtLaunch = true
+      // Lecteur : le service a son app, elle prend la main.
+      if !Mode.isApp, let app = AppFactory.app(for: target) {
+        NSWorkspace.shared.open([target], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+        forwarded = true
+        continue
+      }
       newWindow(attachTo: NSApp.keyWindow ?? controllers.last?.window).load(target)
     }
-    NSApp.activate(ignoringOtherApps: true)
+    if controllers.isEmpty {
+      // Lancé seulement pour relayer : rien à montrer, on s'arrête.
+      if forwarded { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.quitIfIdle() } }
+    } else {
+      NSApp.activate(ignoringOtherApps: true)
+    }
   }
 
-  // Dock : un clic sans fenêtre ouverte rouvre l'accueil.
+  private func quitIfIdle() {
+    if controllers.isEmpty { NSApp.terminate(nil) }
+  }
+
+  // Dock : un clic sans fenêtre ouverte rouvre l'accueil (ou le service).
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
     if !flag { newWindow().loadHome() }
     return true
@@ -338,6 +422,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   func newWindow(configuration: WKWebViewConfiguration? = nil, attachTo parent: NSWindow? = nil)
     -> PlayerWindowController
   {
+    // Le lecteur démarre sans icône dans le Dock (il ne fait parfois que
+    // relayer vers une app) ; il en prend une avec sa première fenêtre.
+    if NSApp.activationPolicy() != .regular {
+      NSApp.setActivationPolicy(.regular)
+      NSApp.activate(ignoringOtherApps: true)
+    }
     let controller = PlayerWindowController(configuration: configuration ?? makeConfiguration())
     controller.onClose = { [weak self] closed in
       DispatchQueue.main.async { self?.controllers.removeAll { $0 === closed } }
@@ -356,6 +446,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   private func buildMenu() -> NSMenu {
     let main = NSMenu()
+    let name = Mode.appName
     func submenu(_ title: String, _ items: [NSMenuItem]) {
       let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
       let menu = NSMenu(title: title)
@@ -370,19 +461,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       return i
     }
 
-    submenu("Bluelium Lecteur", [
-      item(t("Masquer Bluelium Lecteur", "Hide Bluelium Lecteur"), #selector(NSApplication.hide(_:)), "h"),
+    submenu(name, [
+      item(t("Masquer \(name)", "Hide \(name)"), #selector(NSApplication.hide(_:)), "h"),
       item(t("Masquer les autres", "Hide Others"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
       item(t("Tout afficher", "Show All"), #selector(NSApplication.unhideAllApplications(_:))),
       .separator(),
-      item(t("Quitter Bluelium Lecteur", "Quit Bluelium Lecteur"), #selector(NSApplication.terminate(_:)), "q"),
+      item(t("Quitter \(name)", "Quit \(name)"), #selector(NSApplication.terminate(_:)), "q"),
     ])
-    submenu(t("Fichier", "File"), [
-      item(t("Nouvel onglet", "New Tab"), #selector(newHomeWindow(_:)), "t"),
+    var file = [
+      item(Mode.isApp ? t("Nouvelle fenêtre", "New Window") : t("Nouvel onglet", "New Tab"),
+           #selector(newHomeWindow(_:)), Mode.isApp ? "n" : "t"),
       item(t("Fermer", "Close"), #selector(NSWindow.performClose(_:)), "w"),
-      .separator(),
-      item(t("Ouvrir dans Bluelium", "Open in Bluelium"), #selector(PlayerWindowController.openInBluelium(_:)), "o", [.command, .shift]),
-    ])
+    ]
+    if !Mode.isApp {
+      file += [.separator(), item(t("Créer l'app du service", "Create the Service App"),
+                                  #selector(PlayerWindowController.createApp(_:)))]
+    }
+    submenu(t("Fichier", "File"), file)
     // Sans menu Édition, ⌘V ne colle pas dans les formulaires de connexion.
     submenu(t("Édition", "Edit"), [
       item(t("Annuler", "Undo"), Selector(("undo:")), "z"),
@@ -416,5 +511,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate
-app.setActivationPolicy(.regular)
+// Une app de service a son icône dans le Dock d'emblée ; le lecteur la
+// prend avec sa première fenêtre (LSUIElement dans son Info.plist).
+if Mode.isApp { app.setActivationPolicy(.regular) }
 app.run()
