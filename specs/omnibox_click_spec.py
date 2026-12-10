@@ -1,9 +1,11 @@
 """Bluelium : animation rapide au clic dans la barre d'adresse.
 
-Chromium passe d'un coup à l'aspect « champ actif ». Au focus, le fond passe en
-fondu (240 ms, sortie douce) de la couleur de survol à celle du champ actif,
-et un anneau à la couleur d'accent apparaît sur le bord puis s'efface.
-Rien n'est animé en mode fenêtre pop-up.
+Chromium passe d'un coup à l'aspect « champ actif ». Au focus, la barre fait
+un rebond léger (choisi par Matthieu le 10 déc.) : elle grossit de quelques
+pixels puis revient avec un petit ressort (270 ms, transformation du calque
+que la barre a déjà), pendant que le fond passe en fondu de la couleur de
+survol à celle du champ actif. Pas d'animation en mode fenêtre pop-up ni
+quand le système demande moins de mouvement.
 """
 
 NEW_FILES = {}
@@ -17,13 +19,16 @@ EDITS = [
      '  gfx::SlideAnimation hover_animation_{this};\n',
      '  // Animation to change whole location bar background color on hover.\n'
      '  gfx::SlideAnimation hover_animation_{this};\n\n'
-     '  // Bluelium : fondu et anneau d\'accent au moment du focus.\n'
+     '  // Bluelium : fondu du fond au moment du focus (avec le rebond).\n'
      '  gfx::SlideAnimation bluelium_focus_animation_{this};\n'),
     (C,
      '#include "ui/color/color_id.h"\n',
      '#include "ui/color/color_id.h"\n'
-     '#include "cc/paint/paint_flags.h"\n'
-     '#include "ui/gfx/animation/tween.h"\n'),
+     '#include "ui/compositor/layer_animator.h"\n'
+     '#include "ui/gfx/animation/tween.h"\n'
+     '#include "ui/gfx/geometry/rect_f.h"\n'
+     '#include "ui/gfx/geometry/transform.h"\n'
+     '#include "ui/views/animation/animation_builder.h"\n'),
     (C,
      '  SkColor border_color = SK_ColorTRANSPARENT;\n'
      '  if (high_contrast) {\n',
@@ -35,30 +40,6 @@ EDITS = [
      '  }\n\n'
      '  SkColor border_color = SK_ColorTRANSPARENT;\n'
      '  if (high_contrast) {\n'),
-    (C,
-     'void LocationBarView::OnPaintBorder(gfx::Canvas* canvas) {\n'
-     '  if (!is_popup_mode_) {\n'
-     '    return;  // The border is painted by our Background.\n'
-     '  }\n',
-     'void LocationBarView::OnPaintBorder(gfx::Canvas* canvas) {\n'
-     '  if (!is_popup_mode_) {\n'
-     '    // Bluelium : anneau d\'accent qui s\'efface après le clic.\n'
-     '    if (bluelium_focus_animation_.is_animating()) {\n'
-     '      const double value = bluelium_focus_animation_.GetCurrentValue();\n'
-     '      const SkColor accent =\n'
-     '          GetColorProvider()->GetColor(ui::kColorSysPrimary);\n'
-     '      cc::PaintFlags flags;\n'
-     '      flags.setAntiAlias(true);\n'
-     '      flags.setStyle(cc::PaintFlags::kStroke_Style);\n'
-     '      flags.setStrokeWidth(2.0f);\n'
-     '      flags.setColor(SkColorSetA(\n'
-     '          accent, static_cast<SkAlpha>(150 * (1.0 - value))));\n'
-     '      gfx::RectF ring(GetLocalBounds());\n'
-     '      ring.Inset(1.0f);\n'
-     '      canvas->DrawRoundRect(ring, ComputeBorderRadius(size()) - 1, flags);\n'
-     '    }\n'
-     '    return;  // The border is painted by our Background.\n'
-     '  }\n'),
     (C,
      'void LocationBarView::AnimationProgressed(const gfx::Animation* animation) {\n'
      '  DCHECK_EQ(animation, &hover_animation_);\n'
@@ -75,7 +56,6 @@ EDITS = [
      'void LocationBarView::AnimationProgressed(const gfx::Animation* animation) {\n'
      '  if (animation == &bluelium_focus_animation_) {\n'
      '    RefreshBackground();\n'
-     '    SchedulePaint();\n'
      '    return;\n'
      '  }\n'
      '  DCHECK_EQ(animation, &hover_animation_);\n'
@@ -95,12 +75,41 @@ EDITS = [
      '  // Only show hover animation in unfocused steady state.  Since focusing\n'
      '  // the omnibox is intentional, snapping is better than transitioning here.\n'
      '  hover_animation_.Reset();\n'
-     '  // Bluelium : petite animation de prise de focus (240 ms).\n'
-     '  if (!is_popup_mode_ && gfx::Animation::ShouldRenderRichAnimation()) {\n'
-     '    bluelium_focus_animation_.SetSlideDuration(base::Milliseconds(240));\n'
+     '  // Bluelium : rebond léger et fondu du fond à la prise de focus.\n'
+     '  if (!is_popup_mode_ && layer() &&\n'
+     '      gfx::Animation::ShouldRenderRichAnimation() &&\n'
+     '      !gfx::Animation::PrefersReducedMotion()) {\n'
+     '    bluelium_focus_animation_.SetSlideDuration(base::Milliseconds(200));\n'
      '    bluelium_focus_animation_.SetTweenType(gfx::Tween::EASE_OUT);\n'
      '    bluelium_focus_animation_.Reset(0.0);\n'
      '    bluelium_focus_animation_.Show();\n'
+     '    const gfx::RectF bounds(GetLocalBounds());\n'
+     '    if (!bounds.IsEmpty()) {\n'
+     '      // Agrandit la barre de dx × dy DIP autour de son centre.\n'
+     '      const auto grow = [&bounds](float dx, float dy) {\n'
+     '        gfx::Transform transform;\n'
+     '        transform.Translate(bounds.CenterPoint().x(),\n'
+     '                            bounds.CenterPoint().y());\n'
+     '        transform.Scale(1.0f + dx / bounds.width(),\n'
+     '                        1.0f + dy / bounds.height());\n'
+     '        transform.Translate(-bounds.CenterPoint().x(),\n'
+     '                            -bounds.CenterPoint().y());\n'
+     '        return transform;\n'
+     '      };\n'
+     '      layer()->SetTransform(gfx::Transform());\n'
+     '      views::AnimationBuilder()\n'
+     '          .SetPreemptionStrategy(ui::LayerAnimator::PreemptionStrategy::\n'
+     '                                     IMMEDIATELY_ANIMATE_TO_NEW_TARGET)\n'
+     '          .Once()\n'
+     '          .SetDuration(base::Milliseconds(100))\n'
+     '          .SetTransform(this, grow(14.0f, 4.0f), gfx::Tween::EASE_OUT)\n'
+     '          .Then()\n'
+     '          .SetDuration(base::Milliseconds(80))\n'
+     '          .SetTransform(this, grow(-3.0f, -1.0f), gfx::Tween::EASE_IN_OUT)\n'
+     '          .Then()\n'
+     '          .SetDuration(base::Milliseconds(90))\n'
+     '          .SetTransform(this, gfx::Transform(), gfx::Tween::EASE_OUT);\n'
+     '    }\n'
      '  }\n'
      '  RefreshBackground();\n'),
 ]

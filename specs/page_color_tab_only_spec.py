@@ -325,4 +325,13 @@ EDITS = [
      '#glypheFollowPage {\n',
      '#glypheFollowPage,\n'
      '#glyphePageTabOnly {\n'),
+    # display: flex l’emporte sur l’attribut hidden : le masquer explicitement
+    # quand « Suivre la couleur de la page » est désactivé.
+    (WEB + '.css',
+     '#glypheFollowPage[locked],\n',
+     '#glyphePageTabOnly[hidden] {\n'
+     '  display: none;\n'
+     '}\n'
+     '\n'
+     '#glypheFollowPage[locked],\n'),
 ]

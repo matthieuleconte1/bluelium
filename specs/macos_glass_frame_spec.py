@@ -14,10 +14,8 @@ Optimisations WindowServer (sans changer le rendu) :
   `BrowserNativeWidgetMac::UpdateBackgroundColor()` et sur la vue verre :
   `appearance` et `backgroundColor` ne sont plus réaffectés à chaque changement
   de focus ou notification redondante ;
-- couche d'occlusion opaque (`layer.opaque = YES`) placée entre le verre et le
-  contenu web (retrait de 12 DIP pour préserver les coins arrondis), afin que
-  WindowServer n'évalue pas le flou/réfraction Liquid Glass derrière les pages
-  web opaques à chaque frame.
+Pas de vue d'occlusion opaque sous la page : sur macOS, une sous-vue de
+`contentView` est dessinée au-dessus du rendu Chromium et masquait la page.
 """
 
 BUILD_GN = 'chrome/browser/ui/views/helium/BUILD.gn'
@@ -52,24 +50,6 @@ EDITS = [
         '      "//ui/color",\n',
     ),
     (
-        MAC_H,
-        'void UpdateNativeFrameMaterialBackgroundView(\n'
-        '    NSView* background_view,\n'
-        '    ui::ColorProviderKey::ColorMode color_mode,\n'
-        '    SkColor theme_color);\n',
-        'void UpdateNativeFrameMaterialBackgroundView(\n'
-        '    NSView* background_view,\n'
-        '    ui::ColorProviderKey::ColorMode color_mode,\n'
-        '    SkColor theme_color);\n\n'
-        '// Bluelium : vue opaque sous le contenu web pour que WindowServer\n'
-        '// occulte Liquid Glass derrière la page.\n'
-        'NSView* CreateNativeFrameMaterialOcclusionView(NSRect frame);\n'
-        'void UpdateNativeFrameMaterialOcclusionView(NSView* occlusion_view,\n'
-        '                                            NSRect frame,\n'
-        '                                            bool visible,\n'
-        '                                            SkColor opaque_color);\n',
-    ),
-    (
         MAC_MM,
         '#import "chrome/browser/ui/views/helium/native_frame_materials_mac.h"\n',
         '#import "chrome/browser/ui/views/helium/native_frame_materials_mac.h"\n\n'
@@ -79,14 +59,6 @@ EDITS = [
     (
         MAC_MM,
         '// NSVisualEffectView intercepts hit testing even when added below the\n',
-        '// Bluelium : vue opaque sous le contenu web (laisse passer les clics).\n'
-        '@interface BlueliumGlassOcclusionView : NSView\n'
-        '@end\n\n'
-        '@implementation BlueliumGlassOcclusionView\n'
-        '- (NSView*)hitTest:(NSPoint)point {\n'
-        '  return nil;\n'
-        '}\n'
-        '@end\n\n'
         '// Bluelium : Liquid Glass natif sur macOS 26+ (NSGlassEffectView).\n'
         'API_AVAILABLE(macos(26.0))\n'
         '@interface BlueliumLiquidGlassBackgroundView : NSGlassEffectView\n'
@@ -184,113 +156,18 @@ EDITS = [
         '  auto* material_view =\n',
     ),
     (
-        MAC_MM,
-        '  material_view.themeTintOverlay.layer.backgroundColor =\n'
-        '      GetFrameMaterialThemeTintOverlayColor(theme_color, is_dark).CGColor;\n'
-        '}\n\n'
-        '}  // namespace helium\n',
-        '  material_view.themeTintOverlay.layer.backgroundColor =\n'
-        '      GetFrameMaterialThemeTintOverlayColor(theme_color, is_dark).CGColor;\n'
-        '}\n\n'
-        'NSView* CreateNativeFrameMaterialOcclusionView(NSRect frame) {\n'
-        '  BlueliumGlassOcclusionView* view =\n'
-        '      [[BlueliumGlassOcclusionView alloc] initWithFrame:frame];\n'
-        '  view.wantsLayer = YES;\n'
-        '  view.layer.opaque = YES;\n'
-        '  view.hidden = YES;\n'
-        '  return view;\n'
-        '}\n\n'
-        'void UpdateNativeFrameMaterialOcclusionView(NSView* occlusion_view,\n'
-        '                                            NSRect frame,\n'
-        '                                            bool visible,\n'
-        '                                            SkColor opaque_color) {\n'
-        '  if (!occlusion_view) {\n'
-        '    return;\n'
-        '  }\n'
-        '  [CATransaction begin];\n'
-        '  [CATransaction setDisableActions:YES];\n'
-        '  if (occlusion_view.hidden != !visible) {\n'
-        '    occlusion_view.hidden = !visible;\n'
-        '  }\n'
-        '  if (visible) {\n'
-        '    if (!NSEqualRects(occlusion_view.frame, frame)) {\n'
-        '      occlusion_view.frame = frame;\n'
-        '    }\n'
-        '    const CGFloat red = SkColorGetR(opaque_color) / 255.0;\n'
-        '    const CGFloat green = SkColorGetG(opaque_color) / 255.0;\n'
-        '    const CGFloat blue = SkColorGetB(opaque_color) / 255.0;\n'
-        '    CGColorRef new_color =\n'
-        '        [NSColor colorWithSRGBRed:red green:green blue:blue alpha:1.0]\n'
-        '            .CGColor;\n'
-        '    CALayer* layer = occlusion_view.layer;\n'
-        '    if (layer &&\n'
-        '        (!layer.backgroundColor ||\n'
-        '         !CGColorEqualToColor(layer.backgroundColor, new_color))) {\n'
-        '      layer.opaque = YES;\n'
-        '      layer.backgroundColor = new_color;\n'
-        '    }\n'
-        '  }\n'
-        '  [CATransaction commit];\n'
-        '}\n\n'
-        '}  // namespace helium\n',
-    ),
-    # --- BrowserNativeWidgetMac : cache complet + occlusion opaque -----------
-    (
-        WIDGET_H,
-        '#include "base/memory/raw_ptr.h"\n',
-        '#include "base/memory/raw_ptr.h"\n'
-        '#include "base/scoped_observation.h"\n'
-        '#include "ui/views/view_observer.h"\n',
-    ),
-    (
-        WIDGET_H,
-        'class BrowserNativeWidgetMac : public views::NativeWidgetMac,\n'
-        '                               public BrowserNativeWidget,\n'
-        '                               public CommandObserver {\n',
-        'class BrowserNativeWidgetMac : public views::NativeWidgetMac,\n'
-        '                               public BrowserNativeWidget,\n'
-        '                               public CommandObserver,\n'
-        '                               public views::ViewObserver {\n',
-    ),
-    (
-        WIDGET_H,
-        '  void OnWidgetActivationChanged(views::Widget* widget, bool active) override;\n',
-        '  void OnWidgetActivationChanged(views::Widget* widget, bool active) override;\n'
-        '  void OnWidgetBoundsChanged(views::Widget* widget,\n'
-        '                             const gfx::Rect& new_bounds) override;\n\n'
-        '  // Overridden from views::ViewObserver:\n'
-        '  void OnViewBoundsChanged(views::View* observed_view) override;\n'
-        '  void OnViewIsDeleting(views::View* observed_view) override;\n',
-    ),
-    (
-        WIDGET_H,
-        '  void UpdateBackgroundColor();\n',
-        '  void UpdateBackgroundColor();\n'
-        '  void UpdateGlassOcclusion();\n',
-    ),
-    (
-        WIDGET_H,
-        '  NSView* __strong background_view_;\n',
-        '  NSView* __strong background_view_;\n'
-        '  NSView* __strong glass_occlusion_view_;\n',
-    ),
-    (
         WIDGET_H,
         '  std::optional<SkColor> last_theme_color_;\n',
         '  std::optional<SkColor> last_theme_color_;\n'
         '  std::optional<bool> last_glass_tint_custom_;\n'
         '  std::optional<SkColor> last_glass_tint_;\n'
-        '  std::optional<int> last_glass_transparency_;\n'
-        '  base::ScopedObservation<views::View, views::ViewObserver>\n'
-        '      contents_observation_{this};\n',
+        '  std::optional<int> last_glass_transparency_;\n',
     ),
     (
         WIDGET_MM,
         '#include "chrome/browser/ui/views/helium/native_frame_materials_mac.h"\n',
         '#include "chrome/browser/ui/views/helium/native_frame_materials_mac.h"\n'
-        '#include "ui/color/color_id.h"\n'
-        '#include "ui/color/glyphe_prism.h"\n'
-        '#include "ui/gfx/geometry/rect_f.h"\n',
+        '#include "ui/color/glyphe_prism.h"\n',
     ),
     (
         WIDGET_MM,
@@ -301,9 +178,6 @@ EDITS = [
         '  browser_view_ = nullptr;\n'
         '  last_color_mode_.reset();\n'
         '  last_theme_color_.reset();\n',
-        '  contents_observation_.Reset();\n'
-        '  [glass_occlusion_view_ removeFromSuperview];\n'
-        '  glass_occlusion_view_ = nil;\n'
         '  [background_view_ removeFromSuperview];\n'
         '  background_view_ = nil;\n'
         '  pref_change_registrar_.Reset();\n'
@@ -314,46 +188,6 @@ EDITS = [
         '  last_glass_tint_custom_.reset();\n'
         '  last_glass_tint_.reset();\n'
         '  last_glass_transparency_.reset();\n',
-    ),
-    (
-        WIDGET_MM,
-        '  paint_as_active_subscription_ =\n'
-        '      GetWidget()->RegisterPaintAsActiveChangedCallback(\n'
-        '          base::BindRepeating(&BrowserNativeWidgetMac::UpdateBackgroundColor,\n'
-        '                              base::Unretained(this)));\n'
-        '  UpdateBackground();\n',
-        '  if (browser_view_) {\n'
-        '    if (views::View* contents = browser_view_->contents_container()) {\n'
-        '      contents_observation_.Observe(contents);\n'
-        '    }\n'
-        '  }\n'
-        '  paint_as_active_subscription_ =\n'
-        '      GetWidget()->RegisterPaintAsActiveChangedCallback(\n'
-        '          base::BindRepeating(&BrowserNativeWidgetMac::UpdateBackgroundColor,\n'
-        '                              base::Unretained(this)));\n'
-        '  UpdateBackground();\n',
-    ),
-    (
-        WIDGET_MM,
-        'void BrowserNativeWidgetMac::OnWidgetActivationChanged(views::Widget* widget,\n'
-        '                                                       bool active) {\n'
-        '  UpdateBackground();\n'
-        '}\n',
-        'void BrowserNativeWidgetMac::OnWidgetActivationChanged(views::Widget* widget,\n'
-        '                                                       bool active) {\n'
-        '  UpdateBackground();\n'
-        '}\n\n'
-        'void BrowserNativeWidgetMac::OnWidgetBoundsChanged(\n'
-        '    views::Widget* widget,\n'
-        '    const gfx::Rect& new_bounds) {\n'
-        '  UpdateGlassOcclusion();\n'
-        '}\n\n'
-        'void BrowserNativeWidgetMac::OnViewBoundsChanged(views::View* observed_view) {\n'
-        '  UpdateGlassOcclusion();\n'
-        '}\n\n'
-        'void BrowserNativeWidgetMac::OnViewIsDeleting(views::View* observed_view) {\n'
-        '  contents_observation_.Reset();\n'
-        '}\n',
     ),
     (
         WIDGET_MM,
@@ -374,10 +208,6 @@ EDITS = [
         '                  relativeTo:nil];\n'
         '  }\n',
         '  if (!is_glass_eligible) {\n'
-        '    if (glass_occlusion_view_) {\n'
-        '      [glass_occlusion_view_ removeFromSuperview];\n'
-        '      glass_occlusion_view_ = nil;\n'
-        '    }\n'
         '    if (background_view_) {\n'
         '      [background_view_ removeFromSuperview];\n'
         '      background_view_ = nil;\n'
@@ -395,15 +225,7 @@ EDITS = [
         '    [content_view addSubview:background_view_\n'
         '                  positioned:NSWindowBelow\n'
         '                  relativeTo:nil];\n'
-        '  }\n'
-        '  if (!glass_occlusion_view_) {\n'
-        '    glass_occlusion_view_ =\n'
-        '        helium::CreateNativeFrameMaterialOcclusionView(NSZeroRect);\n'
-        '    [content_view addSubview:glass_occlusion_view_\n'
-        '                  positioned:NSWindowAbove\n'
-        '                  relativeTo:background_view_];\n'
-        '  }\n'
-        '  UpdateGlassOcclusion();\n',
+        '  }\n',
     ),
     # Cache complet incluant la teinte et la transparence du verre.
     (
@@ -434,44 +256,6 @@ EDITS = [
         '  last_glass_transparency_ = glass_transparency;\n'
         '  helium::UpdateNativeFrameMaterialBackgroundView(background_view_, color_mode,\n'
         '                                                  theme_color);\n'
-        '  UpdateGlassOcclusion();\n'
-        '}\n\n'
-        'void BrowserNativeWidgetMac::UpdateGlassOcclusion() {\n'
-        '  if (!glass_occlusion_view_ || !browser_view_ || !GetNSWindowHost()) {\n'
-        '    return;\n'
-        '  }\n'
-        '  NSWindow* const ns_window = GetNSWindowHost()->GetInProcessNSWindow();\n'
-        '  NSView* const content_view = ns_window ? [ns_window contentView] : nil;\n'
-        '  views::Widget* const widget = GetWidget();\n'
-        '  views::View* const contents = browser_view_->contents_container();\n'
-        '  views::View* const root_view = widget ? widget->GetRootView() : nullptr;\n'
-        '  if (!content_view || !widget || !contents || !root_view ||\n'
-        '      !contents->GetVisible() ||\n'
-        '      browser_view_->GetAllVisibleContentsWebViews().size() != 1) {\n'
-        '    helium::UpdateNativeFrameMaterialOcclusionView(\n'
-        '        glass_occlusion_view_, NSZeroRect, false, SK_ColorBLACK);\n'
-        '    return;\n'
-        '  }\n'
-        '  gfx::RectF rect(contents->GetLocalBounds());\n'
-        '  views::View::ConvertRectToTarget(contents, root_view, &rect);\n'
-        '  // Retrait de 12 DIP : préserve intégralement les coins arrondis en verre.\n'
-        '  rect.Inset(12.f);\n'
-        '  if (rect.IsEmpty()) {\n'
-        '    helium::UpdateNativeFrameMaterialOcclusionView(\n'
-        '        glass_occlusion_view_, NSZeroRect, false, SK_ColorBLACK);\n'
-        '    return;\n'
-        '  }\n'
-        '  const CGFloat content_height = NSHeight(content_view.bounds);\n'
-        '  const CGFloat y = [content_view isFlipped]\n'
-        '                        ? rect.y()\n'
-        '                        : content_height - rect.bottom();\n'
-        '  const NSRect ns_rect = NSMakeRect(rect.x(), y, rect.width(), rect.height());\n'
-        '  const auto* colors = widget->GetColorProvider();\n'
-        '  const SkColor bg =\n'
-        '      colors ? SkColorSetA(colors->GetColor(ui::kColorSysBase), SK_AlphaOPAQUE)\n'
-        '             : SK_ColorBLACK;\n'
-        '  helium::UpdateNativeFrameMaterialOcclusionView(\n'
-        '      glass_occlusion_view_, ns_rect, true, bg);\n'
         '}\n',
     ),
 ]

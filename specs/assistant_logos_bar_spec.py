@@ -50,4 +50,33 @@ EDITS = [
     (CC,
      '    settings.SetTransitionDuration(base::Milliseconds(150));\n',
      '    settings.SetTransitionDuration(base::Milliseconds(200));\n'),
+    # Contraste : la pastille avait la couleur exacte de la page, invisible sur
+    # une couleur vive ou claire. Fond du groupe assombri (page claire) ou
+    # éclairci (page sombre), pastille presque blanche ou éclaircie, et texte
+    # de l’IA active calculé contre la pastille.
+    (CC,
+     '    group_->SetBackground(views::CreateRoundedRectBackground(\n'
+     '        color_utils::AlphaBlend(tint, panel,\n'
+     '                                static_cast<SkAlpha>(dark ? 0x24 : 0x14)),\n'
+     '        10));\n',
+     '    const SkColor group_bg =\n'
+     '        dark ? color_utils::AlphaBlend(SK_ColorWHITE, panel, SkAlpha{0x1a})\n'
+     '             : color_utils::AlphaBlend(SK_ColorBLACK, panel, SkAlpha{0x1c});\n'
+     '    const SkColor pill_bg =\n'
+     '        dark ? color_utils::AlphaBlend(SK_ColorWHITE, panel, SkAlpha{0x3d})\n'
+     '             : color_utils::AlphaBlend(SK_ColorWHITE, panel, SkAlpha{0xd1});\n'
+     '    group_->SetBackground(views::CreateRoundedRectBackground(group_bg, 10));\n'
+     '    pill_->SetBackground(views::CreateRoundedRectBackground(pill_bg, 8));\n'),
+    (CC,
+     '    text_on_ = dark && color_utils::GetContrastRatio(tint, panel) >= 4.5f\n'
+     '                   ? tint\n'
+     '                   : color_utils::GetColorWithMaxContrast(panel);\n'
+     '    text_off_ = color_utils::AlphaBlend(text_on_, panel,\n'
+     '                                        static_cast<SkAlpha>(0xa6));\n',
+     '    text_on_ = dark && color_utils::GetContrastRatio(tint, pill_bg) >= 4.5f\n'
+     '                   ? tint\n'
+     '                   : color_utils::GetColorWithMaxContrast(pill_bg);\n'
+     '    text_off_ = color_utils::AlphaBlend(\n'
+     '        color_utils::GetColorWithMaxContrast(group_bg), group_bg,\n'
+     '        static_cast<SkAlpha>(0xa6));\n'),
 ]
