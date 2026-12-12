@@ -22,8 +22,11 @@ BUILD_GN = 'chrome/browser/ui/views/helium/BUILD.gn'
 FRAME_BUILD_GN = 'chrome/browser/ui/views/frame/BUILD.gn'
 MAC_H = 'chrome/browser/ui/views/helium/native_frame_materials_mac.h'
 MAC_MM = 'chrome/browser/ui/views/helium/native_frame_materials_mac.mm'
+NFM_CC = 'chrome/browser/ui/views/helium/native_frame_materials.cc'
 WIDGET_H = 'chrome/browser/ui/views/frame/browser_native_widget_mac.h'
 WIDGET_MM = 'chrome/browser/ui/views/frame/browser_native_widget_mac.mm'
+MCV_CC = 'chrome/browser/ui/views/frame/multi_contents_view.cc'
+BV_CC = 'chrome/browser/ui/views/frame/browser_view.cc'
 
 NEW_FILES = {}
 
@@ -257,5 +260,110 @@ EDITS = [
         '  helium::UpdateNativeFrameMaterialBackgroundView(background_view_, color_mode,\n'
         '                                                  theme_color);\n'
         '}\n',
+    ),
+    # --- Plein écran macOS : désactiver Liquid Glass et la bordure de fenêtre --
+    (
+        NFM_CC,
+        '  // Bluelium : le mode Nuit garde son cadre noir et rouge opaque ;\n'
+        '  // avec « Couleur de la page », le verre prend la teinte de la page.\n'
+        '  return !ui::IsGlypheRedNight() && profile &&\n'
+        '         profile->GetPrefs()->GetBoolean(prefs::kHeliumNativeFrameMaterials);\n',
+        '  // Bluelium : pas de verre en plein écran sur macOS ; le mode Nuit garde\n'
+        '  // son cadre noir et rouge opaque ; avec « Couleur de la page », le verre\n'
+        '  // prend la teinte de la page.\n'
+        '  if (browser_view->IsFullscreen()) {\n'
+        '    return false;\n'
+        '  }\n'
+        '  return !ui::IsGlypheRedNight() && profile &&\n'
+        '         profile->GetPrefs()->GetBoolean(prefs::kHeliumNativeFrameMaterials);\n',
+    ),
+    (
+        WIDGET_MM,
+        'void BrowserNativeWidgetMac::OnWindowFullscreenTransitionStart() {\n'
+        '  if (browser_view_) {\n'
+        '    browser_view_->FullscreenStateChanging();\n'
+        '  }\n'
+        '}\n'
+        '\n'
+        'void BrowserNativeWidgetMac::OnWindowFullscreenTransitionComplete() {\n'
+        '  if (browser_view_) {\n'
+        '    browser_view_->FullscreenStateChanged();\n'
+        '  }\n'
+        '}\n',
+        'void BrowserNativeWidgetMac::OnWindowFullscreenTransitionStart() {\n'
+        '  if (browser_view_) {\n'
+        '    browser_view_->FullscreenStateChanging();\n'
+        '    // Bluelium : coupe le Liquid Glass dès l’entrée en plein écran.\n'
+        '    const std::optional<bool> was_glass = last_is_glass_eligible_;\n'
+        '    UpdateBackground();\n'
+        '    if (was_glass != last_is_glass_eligible_ && browser_view_->GetWidget()) {\n'
+        '      browser_view_->GetWidget()->ThemeChanged();\n'
+        '    }\n'
+        '  }\n'
+        '}\n'
+        '\n'
+        'void BrowserNativeWidgetMac::OnWindowFullscreenTransitionComplete() {\n'
+        '  if (browser_view_) {\n'
+        '    browser_view_->FullscreenStateChanged();\n'
+        '    // Bluelium : restaure le Liquid Glass à la sortie du plein écran.\n'
+        '    const std::optional<bool> was_glass = last_is_glass_eligible_;\n'
+        '    UpdateBackground();\n'
+        '    if (was_glass != last_is_glass_eligible_ && browser_view_->GetWidget()) {\n'
+        '      browser_view_->GetWidget()->ThemeChanged();\n'
+        '    }\n'
+        '  }\n'
+        '}\n',
+    ),
+    (
+        MCV_CC,
+        'bool MultiContentsView::ShouldUseRoundedFrame() const {\n'
+        '#if BUILDFLAG(IS_MAC)\n'
+        '  const bool is_fullscreen =\n'
+        '      fullscreen_utils::IsInContentFullscreen(browser_view_->browser());\n'
+        '#else\n'
+        '  const views::Widget* widget = browser_view_->GetWidget();\n'
+        '  const bool is_fullscreen = widget && widget->IsFullscreen();\n'
+        '#endif\n'
+        '  return browser_view_->GetIsNormalType() && is_rounded_frame_pref_enabled_ &&\n'
+        '         !is_fullscreen;\n'
+        '}\n',
+        'bool MultiContentsView::ShouldUseRoundedFrame() const {\n'
+        '  // Bluelium : pas de cadre arrondi ni de bordure de fenêtre en plein\n'
+        '  // écran sur macOS (plein écran fenêtre comme plein écran contenu).\n'
+        '  const views::Widget* widget = browser_view_->GetWidget();\n'
+        '  const bool is_fullscreen =\n'
+        '      (widget && widget->IsFullscreen()) ||\n'
+        '      fullscreen_utils::IsInContentFullscreen(browser_view_->browser());\n'
+        '  return browser_view_->GetIsNormalType() && is_rounded_frame_pref_enabled_ &&\n'
+        '         !is_fullscreen;\n'
+        '}\n',
+    ),
+    (
+        BV_CC,
+        '  if (base::FeatureList::IsEnabled(features::kAsyncFullscreenWindowState)) {\n'
+        '    PrepareFullscreen(IsFullscreen());\n'
+        '  } else {\n'
+        '    ProcessFullscreen(IsFullscreen(), display::kInvalidDisplayId);\n'
+        '  }\n'
+        '}\n',
+        '  if (base::FeatureList::IsEnabled(features::kAsyncFullscreenWindowState)) {\n'
+        '    PrepareFullscreen(IsFullscreen());\n'
+        '  } else {\n'
+        '    ProcessFullscreen(IsFullscreen(), display::kInvalidDisplayId);\n'
+        '  }\n'
+        '  if (multi_contents_view_) {\n'
+        '    multi_contents_view_->OnFullscreenStateChanged();\n'
+        '  }\n'
+        '}\n',
+    ),
+    (
+        BV_CC,
+        '  multi_contents_view_->SetProperty(views::kWidgetForAnchoringKey,\n'
+        '                                    widget_for_anchoring);\n'
+        '  GetFrameView()->OnFullscreenStateChanged();\n',
+        '  multi_contents_view_->SetProperty(views::kWidgetForAnchoringKey,\n'
+        '                                    widget_for_anchoring);\n'
+        '  multi_contents_view_->OnFullscreenStateChanged();\n'
+        '  GetFrameView()->OnFullscreenStateChanged();\n',
     ),
 ]
