@@ -359,11 +359,9 @@ EDITS = [
     (
         BV_CC,
         '  multi_contents_view_->SetProperty(views::kWidgetForAnchoringKey,\n'
-        '                                    widget_for_anchoring);\n'
-        '  GetFrameView()->OnFullscreenStateChanged();\n',
+        '                                    widget_for_anchoring);\n',
         '  multi_contents_view_->SetProperty(views::kWidgetForAnchoringKey,\n'
         '                                    widget_for_anchoring);\n'
-        '  multi_contents_view_->OnFullscreenStateChanged();\n'
-        '  GetFrameView()->OnFullscreenStateChanged();\n',
+        '  multi_contents_view_->OnFullscreenStateChanged();\n',
     ),
 ]
