@@ -58,7 +58,7 @@ EDITS = [
      '    if (image_.isNull() || size().IsEmpty()) {\n'
      '      return;\n'
      '    }\n'
-     '    const gfx::RectF bounds(gfx::SizeF(size()));\n'
+     '    const gfx::RectF bounds{gfx::SizeF(size())};\n'
      '    canvas->Save();\n'
      '    canvas->ClipPath(SkPath::RRect(SkRRect::MakeRectXY(\n'
      '                         gfx::RectFToSkRect(bounds), radius_, radius_)),\n'
