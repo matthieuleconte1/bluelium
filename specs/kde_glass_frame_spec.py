@@ -300,7 +300,7 @@ EDITS = [
         'third_party/wayland-protocols/BUILD.gn',
         'wayland_protocol("org_kde_kwin_appmenu") {\n',
         'wayland_protocol("org_kde_kwin_blur") {\n'
-        '  sources = [ "kde/src/protocols/blur.xml" ]\n'
+        '  sources = [ "kde/src/src/protocols/blur.xml" ]\n'
         '}\n\n'
         'wayland_protocol("org_kde_kwin_appmenu") {\n',
     ),

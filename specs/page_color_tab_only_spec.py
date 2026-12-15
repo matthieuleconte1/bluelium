@@ -53,18 +53,14 @@ EDITS = [
 
     # --- BrowserWidget : couleur de l'onglet et fondu --------------------------
     (BWH,
-     '  void UpdateGlyphePageColor(bool immediate);\n'
-     '\n'
-     ' protected:\n',
+     '  void UpdateGlyphePageColor(bool immediate);\n',
      '  void UpdateGlyphePageColor(bool immediate);\n'
      '\n'
      '  // Bluelium : mode « onglet seulement ». Couleur affichée de l\'onglet\n'
      '  // actif (en cours de fondu), ou nullopt pour celle du thème.\n'
      '  std::optional<SkColor> GlypheTabPageColor(SkColor theme_tab) const;\n'
      '  // Couleur de page visée par l\'onglet actif (titre contrasté).\n'
-     '  std::optional<SkColor> GlypheTabPageTargetColor() const;\n'
-     '\n'
-     ' protected:\n'),
+     '  std::optional<SkColor> GlypheTabPageTargetColor() const;\n'),
     (BWH,
      '  base::OneShotTimer glyphe_settle_timer_;\n',
      '  base::OneShotTimer glyphe_settle_timer_;\n'
