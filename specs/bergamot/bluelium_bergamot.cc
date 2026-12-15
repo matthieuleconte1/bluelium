@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "base/files/file_enumerator.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #include "base/files/important_file_writer.h"
@@ -51,7 +52,7 @@
 #include "content/public/browser/web_ui.h"
 #include "content/public/browser/web_ui_data_source.h"
 #include "content/public/browser/web_ui_message_handler.h"
-#include "crypto/sha2.h"
+#include "crypto/hash.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
@@ -160,7 +161,7 @@ bool VerifierFichier(base::FilePath chemin, std::string hash) {
   if (!octets) {
     return false;
   }
-  if (base::HexEncodeLower(crypto::SHA256Hash(*octets)) == hash) {
+  if (base::HexEncodeLower(crypto::hash::Sha256(*octets)) == hash) {
     return true;
   }
   base::DeleteFile(chemin);
@@ -348,6 +349,25 @@ class Moteur : public content::WebContentsObserver, public ProfileObserver {
     Pomper();
   }
 
+  void ViderCache(
+      base::OnceCallback<void(translate::BlueliumBergamotCacheStatus)>
+          callback) {
+    io_weak_factory_.InvalidateWeakPtrs();
+    chargement_.reset();
+    delai_.Stop();
+    Fermer();
+    ToutEchouer(TranslateErrors::INITIALIZATION_ERROR);
+    inactivite_.Stop();
+    verifies_.clear();
+    catalogue_.reset();
+    dernier_essai_ = base::TimeTicks();
+    EnFond(base::BindOnce([]() -> translate::BlueliumBergamotCacheStatus {
+             base::DeletePathRecursively(Dossier());
+             return {};
+           }),
+           std::move(callback));
+  }
+
   // Page du moteur (seule celle de notre WebContents cachée compte).
   bool EstNotrePage(content::WebUI* web_ui) const {
     return web_contents_ && web_ui->GetWebContents() == web_contents_.get();
@@ -391,8 +411,18 @@ class Moteur : public content::WebContentsObserver, public ProfileObserver {
   Moteur() = default;
   ~Moteur() override = default;
 
+  void PurgerAnnulees() {
+    while (!file_.empty() && file_.front().rappel.IsCancelled()) {
+      file_.pop_front();
+    }
+  }
+
   void Pomper() {
-    if (occupe_ || file_.empty()) {
+    if (occupe_) {
+      return;
+    }
+    PurgerAnnulees();
+    if (file_.empty()) {
       return;
     }
     occupe_ = true;
@@ -404,7 +434,17 @@ class Moteur : public content::WebContentsObserver, public ProfileObserver {
   // Avance la demande en tête de file d'une étape ; chaque étape asynchrone
   // revient ici une fois finie.
   void Etape() {
+    if (file_.empty()) {
+      occupe_ = false;
+      phase_ = Phase::kAucune;
+      return;
+    }
     Demande& d = file_.front();
+    if (d.rappel.IsCancelled()) {
+      a_verifier_.clear();
+      Terminer(std::nullopt, TranslateErrors::NONE);
+      return;
+    }
     if (!catalogue_) {
       ChargerCatalogue();
       return;
@@ -482,6 +522,7 @@ class Moteur : public content::WebContentsObserver, public ProfileObserver {
     occupe_ = false;
     phase_ = Phase::kAucune;
     std::move(d.rappel).Run(std::move(resultat), erreur);
+    PurgerAnnulees();
     if (file_.empty()) {
       inactivite_.Start(FROM_HERE, kInactivite,
                         base::BindOnce(&Moteur::Fermer, base::Unretained(this)));
@@ -539,7 +580,8 @@ class Moteur : public content::WebContentsObserver, public ProfileObserver {
     }
     chargement_->DownloadToString(
         usine.get(),
-        base::BindOnce(&Moteur::CatalogueTelecharge, base::Unretained(this)),
+        base::BindOnce(&Moteur::CatalogueTelecharge,
+                       io_weak_factory_.GetWeakPtr()),
         kCatalogueMax);
   }
 
@@ -560,7 +602,7 @@ class Moteur : public content::WebContentsObserver, public ProfileObserver {
     // Hors ligne : la copie du dernier catalogue suffit pour les modèles
     // déjà téléchargés.
     EnFond(base::BindOnce(&LireCatalogue),
-           base::BindOnce(&Moteur::CatalogueLu, base::Unretained(this)));
+           base::BindOnce(&Moteur::CatalogueLu, io_weak_factory_.GetWeakPtr()));
   }
 
   void CatalogueLu(std::optional<std::string> texte) {
@@ -579,7 +621,8 @@ class Moteur : public content::WebContentsObserver, public ProfileObserver {
     const Fichier& f = a_verifier_.front();
     EnFond(base::BindOnce(&VerifierFichier,
                           Dossier().AppendASCII(f.hash), f.hash),
-           base::BindOnce(&Moteur::FichierVerifie, base::Unretained(this)));
+           base::BindOnce(&Moteur::FichierVerifie,
+                          io_weak_factory_.GetWeakPtr()));
   }
 
   void FichierVerifie(bool present) {
@@ -603,7 +646,7 @@ class Moteur : public content::WebContentsObserver, public ProfileObserver {
     chargement_->SetTimeoutDuration(kDelaiTelechargement);
     const base::FilePath dossier = Dossier();
     EnFond(base::BindOnce(&base::CreateDirectory, dossier),
-           base::BindOnce(&Moteur::Telecharger, base::Unretained(this),
+           base::BindOnce(&Moteur::Telecharger, io_weak_factory_.GetWeakPtr(),
                           std::move(usine),
                           dossier.AppendASCII(f.hash + ".part"),
                           f.taille > 0 ? f.taille + 1 : 512 * 1024 * 1024));
@@ -620,8 +663,8 @@ class Moteur : public content::WebContentsObserver, public ProfileObserver {
     }
     chargement_->DownloadToFile(
         usine.get(),
-        base::BindOnce(&Moteur::Telecharge, base::Unretained(this)), partiel,
-        taille_max);
+        base::BindOnce(&Moteur::Telecharge, io_weak_factory_.GetWeakPtr()),
+        partiel, taille_max);
   }
 
   void Telecharge(base::FilePath partiel) {
@@ -629,7 +672,7 @@ class Moteur : public content::WebContentsObserver, public ProfileObserver {
     const Fichier& f = a_verifier_.front();
     EnFond(base::BindOnce(&FinaliserTelechargement, std::move(partiel),
                           Dossier().AppendASCII(f.hash), f.hash),
-           base::BindOnce(&Moteur::Finalise, base::Unretained(this)));
+           base::BindOnce(&Moteur::Finalise, io_weak_factory_.GetWeakPtr()));
   }
 
   void Finalise(bool ok) {
@@ -707,6 +750,7 @@ class Moteur : public content::WebContentsObserver, public ProfileObserver {
   raw_ptr<BlueliumTraductionHandler> page_ = nullptr;
   base::OneShotTimer delai_;
   base::OneShotTimer inactivite_;
+  base::WeakPtrFactory<Moteur> io_weak_factory_{this};
 };
 
 // --- Page : messages ---------------------------------------------------------
@@ -870,12 +914,53 @@ void ServirFichier(const std::string& chemin,
              std::move(rappel)));
 }
 
+translate::BlueliumBergamotCacheStatus LireEtatCacheSurDisque() {
+  translate::BlueliumBergamotCacheStatus etat;
+  const base::FilePath dossier = Dossier();
+  if (!base::DirectoryExists(dossier)) {
+    return etat;
+  }
+  base::FileEnumerator parcours(dossier, /*recursive=*/false,
+                                base::FileEnumerator::FILES);
+  for (base::FilePath chemin = parcours.Next(); !chemin.empty();
+       chemin = parcours.Next()) {
+    const int64_t taille = parcours.GetInfo().GetSize();
+    if (taille > 0) {
+      etat.total_bytes += taille;
+    }
+  }
+  if (std::optional<std::string> texte = LireCatalogue()) {
+    if (std::optional<Catalogue> catalogue = AnalyserCatalogue(*texte)) {
+      for (const auto& [cle, paire] : *catalogue) {
+        const bool complete = std::ranges::all_of(
+            paire.fichiers, [&dossier](const auto& entree) {
+              return base::PathExists(dossier.AppendASCII(entree.second.hash));
+            });
+        if (complete) {
+          ++etat.language_pairs;
+        }
+      }
+    }
+  }
+  return etat;
+}
+
 }  // namespace
 
 namespace translate {
 
 std::unique_ptr<TranslationSession> CreateBlueliumBergamotSession() {
   return std::make_unique<BergamotSession>();
+}
+
+void GetBlueliumBergamotCacheStatus(
+    base::OnceCallback<void(BlueliumBergamotCacheStatus)> callback) {
+  EnFond(base::BindOnce(&LireEtatCacheSurDisque), std::move(callback));
+}
+
+void ClearBlueliumBergamotCache(
+    base::OnceCallback<void(BlueliumBergamotCacheStatus)> callback) {
+  Moteur::Get().ViderCache(std::move(callback));
 }
 
 }  // namespace translate

@@ -98,12 +98,31 @@ function blueliumCreerMoteur(bergamot, lireFichier) {
   // les morceaux à traduire y sont des <span id>, les autres des <code>.
   // Renvoie [[texte]] ; une chaîne vide garde l'original.
   async function traduireSegments(paires, segments) {
-    const html = segments.map(
-        runs => runs.map((r, i) => r.traduire ?
-            `<span id="${i}">${blueliumEchapper(r.texte)}</span>` :
-            `<code>${blueliumEchapper(r.texte)}</code>`).join(''));
+    if (!segments.length) {
+      return [];
+    }
+    const actifs = [];
+    const html = [];
+    const resultat = segments.map(runs => runs.map(() => ''));
+    for (let i = 0; i < segments.length; i++) {
+      const runs = segments[i];
+      if (!runs.some(r => r.traduire && r.texte.length > 0)) {
+        continue;
+      }
+      actifs.push(i);
+      html.push(runs.map((r, j) => r.traduire ?
+          `<span id="${j}">${blueliumEchapper(r.texte)}</span>` :
+          `<code>${blueliumEchapper(r.texte)}</code>`).join(''));
+    }
+    if (!html.length) {
+      return resultat;
+    }
     const traduits = await traduire(paires, html, true);
-    return segments.map((runs, i) => blueliumRepartir(traduits[i], runs));
+    for (let k = 0; k < actifs.length; k++) {
+      const idx = actifs[k];
+      resultat[idx] = blueliumRepartir(traduits[k], segments[idx]);
+    }
+    return resultat;
   }
 
   function oublier() {
@@ -162,6 +181,23 @@ function blueliumRepartir(html, runs) {
     dernier = i;
   }
   if (dernier >= 0) sortie[dernier] += blueliumDecoder(html.slice(fin));
+  // Préserve les espaces aux bords des morceaux (évite deux mots collés autour
+  // d'un lien ou d'un <code> quand Bergamot déplace une espace hors balise).
+  for (let i = 0; i < runs.length; i++) {
+    if (!runs[i].traduire || !sortie[i]) continue;
+    const orig = runs[i].texte;
+    sortie[i] = sortie[i].replace(/ {2,}/g, ' ');
+    const prevHasSpace =
+        i > 0 && runs[i - 1].traduire && /\s$/.test(sortie[i - 1]);
+    if (/^\s/.test(orig) && !/^\s/.test(sortie[i]) && !prevHasSpace) {
+      sortie[i] = ' ' + sortie[i];
+    }
+    const nextHasSpace =
+        i + 1 < runs.length && runs[i + 1].traduire && /^\s/.test(sortie[i + 1]);
+    if (/\s$/.test(orig) && !/\s$/.test(sortie[i]) && !nextHasSpace) {
+      sortie[i] = sortie[i] + ' ';
+    }
+  }
   // Un morceau perdu par Bergamot garde l'original plutôt que de disparaître.
   return sortie;
 }
@@ -185,7 +221,8 @@ if (typeof chrome !== 'undefined' && chrome.send) {
     }
     const wasmBinary = await reponse.arrayBuffer();
     const bergamot = await new Promise((resoudre, rejeter) => {
-      const module = loadBergamot({
+      let module;
+      module = loadBergamot({
         INITIAL_MEMORY: 41943040,
         print: () => {},
         printErr: texte => console.warn(texte),

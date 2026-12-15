@@ -78,6 +78,94 @@ EDITS = [
      '  return provider == "none" || provider == "deepl" ||\n',
      '  return provider == "none" || provider == "bergamot" ||\n'
      '         provider == "deepl" ||\n'),
+    # --- Gestion du cache des modèles dans Paramètres ------------------------
+    ('chrome/browser/ui/webui/settings/BUILD.gn',
+     '    "//chrome/browser/upgrade_detector",\n',
+     '    "//chrome/browser/translate/bergamot",\n'
+     '    "//chrome/browser/upgrade_detector",\n'),
+    ('chrome/browser/ui/webui/settings/bluelium_translate_handler.h',
+     '#include "base/values.h"\n',
+     '#include <string>\n\n'
+     '#include "base/memory/weak_ptr.h"\n'
+     '#include "base/values.h"\n'
+     '#include "chrome/browser/translate/bergamot/bluelium_bergamot.h"\n'),
+    ('chrome/browser/ui/webui/settings/bluelium_translate_handler.h',
+     '  void HandleSetConfig(const base::ListValue& args);\n'
+     '  void OnPrefChanged();\n'
+     '\n'
+     '  PrefChangeRegistrar local_state_registrar_;\n',
+     '  void HandleSetConfig(const base::ListValue& args);\n'
+     '  void HandleGetBergamotCache(const base::ListValue& args);\n'
+     '  void HandleClearBergamotCache(const base::ListValue& args);\n'
+     '  void ReplyBergamotCache(std::string callback_id,\n'
+     '                          translate::BlueliumBergamotCacheStatus status);\n'
+     '  void OnPrefChanged();\n'
+     '\n'
+     '  PrefChangeRegistrar local_state_registrar_;\n'
+     '  base::WeakPtrFactory<BlueliumTranslateHandler> weak_factory_{this};\n'),
+    ('chrome/browser/ui/webui/settings/bluelium_translate_handler.cc',
+     '  web_ui()->RegisterMessageCallback(\n'
+     '      "setBlueliumTranslateConfig",\n'
+     '      base::BindRepeating(&BlueliumTranslateHandler::HandleSetConfig,\n'
+     '                          base::Unretained(this)));\n'
+     '}\n',
+     '  web_ui()->RegisterMessageCallback(\n'
+     '      "setBlueliumTranslateConfig",\n'
+     '      base::BindRepeating(&BlueliumTranslateHandler::HandleSetConfig,\n'
+     '                          base::Unretained(this)));\n'
+     '  web_ui()->RegisterMessageCallback(\n'
+     '      "getBlueliumBergamotCache",\n'
+     '      base::BindRepeating(&BlueliumTranslateHandler::HandleGetBergamotCache,\n'
+     '                          base::Unretained(this)));\n'
+     '  web_ui()->RegisterMessageCallback(\n'
+     '      "clearBlueliumBergamotCache",\n'
+     '      base::BindRepeating(\n'
+     '          &BlueliumTranslateHandler::HandleClearBergamotCache,\n'
+     '          base::Unretained(this)));\n'
+     '}\n'),
+    ('chrome/browser/ui/webui/settings/bluelium_translate_handler.cc',
+     'void BlueliumTranslateHandler::OnJavascriptDisallowed() {\n'
+     '  local_state_registrar_.RemoveAll();\n'
+     '}\n',
+     'void BlueliumTranslateHandler::OnJavascriptDisallowed() {\n'
+     '  local_state_registrar_.RemoveAll();\n'
+     '  weak_factory_.InvalidateWeakPtrs();\n'
+     '}\n'),
+    ('chrome/browser/ui/webui/settings/bluelium_translate_handler.cc',
+     'void BlueliumTranslateHandler::OnPrefChanged() {\n',
+     'void BlueliumTranslateHandler::HandleGetBergamotCache(\n'
+     '    const base::ListValue& args) {\n'
+     '  AllowJavascript();\n'
+     '  if (args.size() != 1u || !args[0].is_string()) {\n'
+     '    return;\n'
+     '  }\n'
+     '  translate::GetBlueliumBergamotCacheStatus(base::BindOnce(\n'
+     '      &BlueliumTranslateHandler::ReplyBergamotCache,\n'
+     '      weak_factory_.GetWeakPtr(), args[0].GetString()));\n'
+     '}\n\n'
+     'void BlueliumTranslateHandler::HandleClearBergamotCache(\n'
+     '    const base::ListValue& args) {\n'
+     '  AllowJavascript();\n'
+     '  if (args.size() != 1u || !args[0].is_string()) {\n'
+     '    return;\n'
+     '  }\n'
+     '  translate::ClearBlueliumBergamotCache(base::BindOnce(\n'
+     '      &BlueliumTranslateHandler::ReplyBergamotCache,\n'
+     '      weak_factory_.GetWeakPtr(), args[0].GetString()));\n'
+     '}\n\n'
+     'void BlueliumTranslateHandler::ReplyBergamotCache(\n'
+     '    std::string callback_id,\n'
+     '    translate::BlueliumBergamotCacheStatus status) {\n'
+     '  if (!IsJavascriptAllowed()) {\n'
+     '    return;\n'
+     '  }\n'
+     '  ResolveJavascriptCallback(\n'
+     '      base::Value(callback_id),\n'
+     '      base::DictValue()\n'
+     '          .Set("languagePairs", status.language_pairs)\n'
+     '          .Set("totalBytes", static_cast<double>(status.total_bytes)));\n'
+     '}\n\n'
+     'void BlueliumTranslateHandler::OnPrefChanged() {\n'),
     # Moteur par défaut : sur l'appareil.
     ('chrome/browser/prefs/browser_prefs.cc',
      '  registry->RegisterStringPref(prefs::kBlueliumTranslateProvider, "none");\n',
@@ -129,6 +217,30 @@ EDITS = [
      '             "se télécharge une fois (environ 40 Mo, depuis Mozilla)."\n'
      '           : "Page text stays on this device. Each language is "\n'
      '             "downloaded once (about 40 MB, from Mozilla).");\n'
+     '    html_source->AddString(\n'
+     '        "blueliumTranslateModelsTitle",\n'
+     '        fr ? "Modèles hors ligne" : "Offline models");\n'
+     '    html_source->AddString(\n'
+     '        "blueliumTranslateModelsEmpty",\n'
+     '        fr ? "Aucun modèle téléchargé — téléchargement automatique à la "\n'
+     '             "première traduction."\n'
+     '           : "No models downloaded yet — downloaded automatically on "\n'
+     '             "first translation.");\n'
+     '    html_source->AddString(\n'
+     '        "blueliumTranslateModelsOnePair",\n'
+     '        fr ? "1 paire de langues sur l’appareil"\n'
+     '           : "1 language pair on device");\n'
+     '    html_source->AddString(\n'
+     '        "blueliumTranslateModelsManyPairs",\n'
+     '        fr ? "paires de langues sur l’appareil"\n'
+     '           : "language pairs on device");\n'
+     '    html_source->AddString(\n'
+     '        "blueliumTranslateModelsEngineOnly",\n'
+     '        fr ? "Moteur sur l’appareil" : "Engine on device");\n'
+     '    html_source->AddString("blueliumTranslateModelsUnitMb",\n'
+     '                           fr ? "Mo" : "MB");\n'
+     '    html_source->AddString("blueliumTranslateModelsClear",\n'
+     '                           fr ? "Supprimer" : "Clear");\n'
      '    html_source->AddString("blueliumTranslateProviderDeepL", "DeepL");\n'),
     ('chrome/browser/resources/settings/languages_page/translate_page.html.ts',
      '    <div class="secondary">\n'
@@ -148,7 +260,99 @@ EDITS = [
      '        ?selected="${this.blueliumTranslateProvider_ === \'bergamot\'}">\n'
      '      $i18n{blueliumTranslateProviderBergamot}\n'
      '    </option>\n'),
+    ('chrome/browser/resources/settings/languages_page/translate_page.html.ts',
+     '${this.blueliumTranslateProvider_ === \'deepl\' ? html`\n',
+     '${this.blueliumTranslateProvider_ === \'bergamot\' ? html`\n'
+     '  <div class="cr-row continuation">\n'
+     '    <div class="flex cr-padded-text">\n'
+     '      <div>$i18n{blueliumTranslateModelsTitle}</div>\n'
+     '      <div class="secondary">${this.blueliumBergamotSummary_()}</div>\n'
+     '    </div>\n'
+     '    <cr-button id="blueliumClearModels"\n'
+     '        ?disabled="${this.blueliumBergamotBusy_ ||\n'
+     '                     this.blueliumBergamotBytes_ <= 0}"\n'
+     '        @click="${this.onBlueliumClearModelsClick_}">\n'
+     '      $i18n{blueliumTranslateModelsClear}\n'
+     '    </cr-button>\n'
+     '  </div>\n'
+     '` : \'\'}\n'
+     '${this.blueliumTranslateProvider_ === \'deepl\' ? html`\n'),
+    ('chrome/browser/resources/settings/languages_page/translate_page.ts',
+     'interface BlueliumTranslateConfig {\n',
+     'interface BlueliumBergamotCache {\n'
+     '  languagePairs: number;\n'
+     '  totalBytes: number;\n'
+     '}\n\n'
+     'interface BlueliumTranslateConfig {\n'),
+    ('chrome/browser/resources/settings/languages_page/translate_page.ts',
+     '      blueliumLibreApiKey_: {type: String},\n',
+     '      blueliumLibreApiKey_: {type: String},\n'
+     '      blueliumBergamotPairs_: {type: Number},\n'
+     '      blueliumBergamotBytes_: {type: Number},\n'
+     '      blueliumBergamotBusy_: {type: Boolean},\n'),
     ('chrome/browser/resources/settings/languages_page/translate_page.ts',
      '  protected accessor blueliumTranslateProvider_: string = \'none\';\n',
-     '  protected accessor blueliumTranslateProvider_: string = \'bergamot\';\n'),
+     '  protected accessor blueliumTranslateProvider_: string = \'bergamot\';\n'
+     '  protected accessor blueliumBergamotPairs_: number = 0;\n'
+     '  protected accessor blueliumBergamotBytes_: number = 0;\n'
+     '  protected accessor blueliumBergamotBusy_: boolean = false;\n'),
+    ('chrome/browser/resources/settings/languages_page/translate_page.ts',
+     '    sendWithPromise<BlueliumTranslateConfig>(\'getBlueliumTranslateConfig\')\n'
+     '        .then(config => this.applyBlueliumTranslateConfig_(config));\n',
+     '    sendWithPromise<BlueliumTranslateConfig>(\'getBlueliumTranslateConfig\')\n'
+     '        .then(config => this.applyBlueliumTranslateConfig_(config));\n'
+     '    this.refreshBlueliumBergamotCache_();\n'),
+    ('chrome/browser/resources/settings/languages_page/translate_page.ts',
+     '  protected onBlueliumTranslateProviderChange_(e: Event) {\n'
+     '    const provider = (e.target as HTMLSelectElement).value;\n'
+     '    this.blueliumTranslateProvider_ = provider;\n'
+     '    chrome.send(\'setBlueliumTranslateConfig\', [{provider}]);\n'
+     '  }\n',
+     '  private refreshBlueliumBergamotCache_() {\n'
+     '    sendWithPromise<BlueliumBergamotCache>(\'getBlueliumBergamotCache\')\n'
+     '        .then(cache => {\n'
+     '          this.blueliumBergamotPairs_ = cache.languagePairs || 0;\n'
+     '          this.blueliumBergamotBytes_ = cache.totalBytes || 0;\n'
+     '        });\n'
+     '  }\n\n'
+     '  protected blueliumBergamotSummary_(): string {\n'
+     '    if (this.blueliumBergamotBytes_ <= 0) {\n'
+     '      return this.i18n(\'blueliumTranslateModelsEmpty\');\n'
+     '    }\n'
+     '    const mb = Math.max(1, Math.round(\n'
+     '        this.blueliumBergamotBytes_ / (1024 * 1024)));\n'
+     '    const unit = this.i18n(\'blueliumTranslateModelsUnitMb\');\n'
+     '    let label: string;\n'
+     '    if (this.blueliumBergamotPairs_ === 1) {\n'
+     '      label = this.i18n(\'blueliumTranslateModelsOnePair\');\n'
+     '    } else if (this.blueliumBergamotPairs_ > 1) {\n'
+     '      label = `${this.blueliumBergamotPairs_} ${\n'
+     '          this.i18n(\'blueliumTranslateModelsManyPairs\')}`;\n'
+     '    } else {\n'
+     '      label = this.i18n(\'blueliumTranslateModelsEngineOnly\');\n'
+     '    }\n'
+     '    return `${label} · ${mb} ${unit}`;\n'
+     '  }\n\n'
+     '  protected onBlueliumClearModelsClick_() {\n'
+     '    if (this.blueliumBergamotBusy_) {\n'
+     '      return;\n'
+     '    }\n'
+     '    this.blueliumBergamotBusy_ = true;\n'
+     '    sendWithPromise<BlueliumBergamotCache>(\'clearBlueliumBergamotCache\')\n'
+     '        .then(cache => {\n'
+     '          this.blueliumBergamotPairs_ = cache.languagePairs || 0;\n'
+     '          this.blueliumBergamotBytes_ = cache.totalBytes || 0;\n'
+     '        })\n'
+     '        .finally(() => {\n'
+     '          this.blueliumBergamotBusy_ = false;\n'
+     '        });\n'
+     '  }\n\n'
+     '  protected onBlueliumTranslateProviderChange_(e: Event) {\n'
+     '    const provider = (e.target as HTMLSelectElement).value;\n'
+     '    this.blueliumTranslateProvider_ = provider;\n'
+     '    chrome.send(\'setBlueliumTranslateConfig\', [{provider}]);\n'
+     '    if (provider === \'bergamot\') {\n'
+     '      this.refreshBlueliumBergamotCache_();\n'
+     '    }\n'
+     '  }\n'),
 ]
