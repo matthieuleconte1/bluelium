@@ -80,15 +80,22 @@ EDITS = [
      '         provider == "deepl" ||\n'),
     # --- Gestion du cache des modèles dans Paramètres ------------------------
     ('chrome/browser/ui/webui/settings/BUILD.gn',
+     '    "//chrome/browser/ui/webui/settings/search/mojom",\n'
      '    "//chrome/browser/upgrade_detector",\n',
      '    "//chrome/browser/translate/bergamot",\n'
+     '    "//chrome/browser/ui/webui/settings/search/mojom",\n'
      '    "//chrome/browser/upgrade_detector",\n'),
     ('chrome/browser/ui/webui/settings/bluelium_translate_handler.h',
      '#include "base/values.h"\n',
      '#include <string>\n\n'
      '#include "base/memory/weak_ptr.h"\n'
-     '#include "base/values.h"\n'
-     '#include "chrome/browser/translate/bergamot/bluelium_bergamot.h"\n'),
+     '#include "base/values.h"\n'),
+    ('chrome/browser/ui/webui/settings/bluelium_translate_handler.h',
+     'namespace settings {\n',
+     'namespace translate {\n'
+     'struct BlueliumBergamotCacheStatus;\n'
+     '}  // namespace translate\n\n'
+     'namespace settings {\n'),
     ('chrome/browser/ui/webui/settings/bluelium_translate_handler.h',
      '  void HandleSetConfig(const base::ListValue& args);\n'
      '  void OnPrefChanged();\n'
@@ -103,6 +110,10 @@ EDITS = [
      '\n'
      '  PrefChangeRegistrar local_state_registrar_;\n'
      '  base::WeakPtrFactory<BlueliumTranslateHandler> weak_factory_{this};\n'),
+    ('chrome/browser/ui/webui/settings/bluelium_translate_handler.cc',
+     '#include "chrome/browser/browser_process.h"\n',
+     '#include "chrome/browser/browser_process.h"\n'
+     '#include "chrome/browser/translate/bergamot/bluelium_bergamot.h"\n'),
     ('chrome/browser/ui/webui/settings/bluelium_translate_handler.cc',
      '  web_ui()->RegisterMessageCallback(\n'
      '      "setBlueliumTranslateConfig",\n'
