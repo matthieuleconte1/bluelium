@@ -74,7 +74,8 @@ EDITS = [
      '#include "ui/views/accessibility/view_accessibility.h"\n'
      '#include "ui/views/animation/animation_builder.h"\n'),
     (C,
-     'LocationBarView::~LocationBarView() {\n',
+     '// LocationBarView -----------------------------------------------------------\n\n'
+     'LocationBarView::LocationBarView(BrowserWindowInterface* browser,\n',
      '// Bluelium : capture la position des clics dans la barre et ses enfants.\n'
      'class BlueliumClickTracker : public ui::EventHandler {\n'
      ' public:\n'
@@ -197,6 +198,10 @@ EDITS = [
      'BEGIN_METADATA(BlueliumClickRippleView)\n'
      'END_METADATA\n'
      '\n'
+     '// LocationBarView -----------------------------------------------------------\n\n'
+     'LocationBarView::LocationBarView(BrowserWindowInterface* browser,\n'),
+    (C,
+     'LocationBarView::~LocationBarView() {\n',
      'LocationBarView::~LocationBarView() {\n'
      '  if (bluelium_click_tracker_) {\n'
      '    RemovePreTargetHandler(bluelium_click_tracker_.get());\n'

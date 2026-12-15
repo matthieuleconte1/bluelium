@@ -38,9 +38,18 @@ fi
 RSYNC=${RSYNC:-$(brew --prefix rsync 2>/dev/null)/bin/rsync}
 [ -x "$RSYNC" ] || { brew install rsync >/dev/null; RSYNC=$(brew --prefix rsync)/bin/rsync; }
 echo "=== greffe de $VERSION sur l'état de $BASE_VERSION"
-"$RSYNC" -rlc --delete --stats \
+# Même version de Helium : les chaînes d'outils et le profil PGO vérifiés par
+# empreinte ne changent pas ; éviter de les toucher préserve l'état de siso.
+"$RSYNC" -rlc --delete --itemize-changes --stats \
+  --exclude='.git' --exclude='__pycache__' --exclude='*.pyc' \
   --exclude="/$OUT/" --exclude=/build/download_cache/ \
-  "$NEW/" "$BASE/helium-macos/" | grep -E "^Number of (regular )?files|transferred|deleted" || true
+  --exclude=/build/src/third_party/llvm-build/ \
+  --exclude=/build/src/third_party/rust-toolchain/ \
+  --exclude=/build/src/third_party/siso/ \
+  --exclude=/build/src/chrome/build/pgo_profiles/ \
+  "$NEW/" "$BASE/helium-macos/" \
+  | awk '/^Number of (regular )?files|transferred|deleted/ { print; next }
+         /^[<>c*]/ && n < 80 { print; n++ }' || true
 cmp -s "$NEW/$OUT/args.gn" "$BASE/helium-macos/$OUT/args.gn" \
   || cp "$NEW/$OUT/args.gn" "$BASE/helium-macos/$OUT/args.gn"
 
