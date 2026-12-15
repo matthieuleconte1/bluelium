@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bluelium 0.23.1.1 Marron café</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Mise en page : notes de version sobres. Une colonne ; chaque nouveauté
+   majeure a sa démo interactive à côté du texte, le reste tient en une ligne. */
+:root {
+  --bg: #f6f7fa;
+  --surface: #ffffff;
+  --ink: #171b2e;
+  --muted: #5f6579;
+  --line: #e3e6ee;
+  --accent: #4c5fe8;
+  --accent-soft: #eceeff;
+  --stage: #eef0f6;
+  --mini-ink: #d3d8e5;
+  --on-accent: #ffffff;
+  --font-body: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --spring: cubic-bezier(.2, .8, .2, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f111a; --surface: #171a26; --ink: #e8eaf3; --muted: #9a9fb5; --line: #262a3a;
+    --accent: #8f9cff; --accent-soft: #1f2447; --stage: #12141f; --mini-ink: #343a52;
+    --on-accent: #0f111a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f111a; --surface: #171a26; --ink: #e8eaf3; --muted: #9a9fb5; --line: #262a3a;
+  --accent: #8f9cff; --accent-soft: #1f2447; --stage: #12141f; --mini-ink: #343a52;
+  --on-accent: #0f111a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--font-body); -webkit-font-smoothing: antialiased; }
+p { margin: 0; }
+a { color: var(--accent); }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+.wrap {
+  max-width: 920px; margin: 0 auto; display: grid; gap: 64px;
+  padding-block: 64px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* En-tête */
+header { display: grid; gap: 14px; max-width: 660px; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 15px; }
+.brand svg { width: 20px; height: 20px; color: var(--accent); }
+h1 { margin: 0; font: 600 clamp(34px, 6vw, 48px)/1.08 var(--font-body); letter-spacing: -0.025em; text-wrap: balance; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; color: var(--muted); font-size: 14px; }
+.ver { font: 500 12.5px/1 var(--font-mono); padding: 6px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.ver .sw { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--sw); box-shadow: 0 0 0 1px rgba(255, 255, 255, .28); margin-right: 7px; vertical-align: -1px; }
+.lede { font-size: 18px; color: var(--muted); }
+
+/* Nouveautés */
+.feature {
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: center;
+}
+.feature.flip .demo { order: 2; }
+.feature-text { display: grid; gap: 12px; align-content: center; min-width: 0; }
+.label { font: 500 12px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+h2 { margin: 0; font: 600 26px/1.2 var(--font-body); letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 0; font: 600 18px/1.3 var(--font-body); }
+.feature-text p { color: var(--muted); }
+.hint { font-size: 13.5px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.demo {
+  background: var(--stage); border: 1px solid var(--line); border-radius: 22px;
+  padding: 26px; display: grid; gap: 18px; justify-items: center; min-width: 0;
+}
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; justify-self: center; background: var(--surface); }
+.seg button {
+  border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500;
+  padding: 6px 13px; border-radius: 999px; cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, transform 160ms var(--ease-out);
+}
+.seg button:active { transform: scale(0.97); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+
+/* Démo 1 : sélecteur d'IA au survol */
+.ai-stage {
+  width: 100%; max-width: 440px; border-radius: 16px; border: 1px solid var(--line);
+  background: var(--surface); overflow: visible; position: relative;
+  box-shadow: 0 18px 40px -28px rgba(15, 17, 26, .45);
+}
+.ai-toolbar {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.ai-url {
+  flex: 1; min-width: 0; height: 28px; border-radius: 14px; background: var(--stage);
+  padding: 0 12px; font: 500 11.5px/28px var(--font-mono); color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ai-trigger-wrap { position: relative; }
+.ai-btn {
+  width: 30px; height: 30px; border-radius: 50%; border: 0; cursor: pointer;
+  display: grid; place-items: center;
+  background: var(--accent); color: var(--on-accent);
+  transition: transform 160ms var(--ease-out), box-shadow 180ms ease;
+}
+.ai-btn:hover { transform: scale(1.06); }
+.ai-btn svg { width: 16px; height: 16px; display: block; }
+.ai-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; width: 196px; z-index: 4;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px;
+  box-shadow: 0 18px 36px -14px rgba(15, 17, 26, .32);
+  opacity: 0; transform: translateY(-6px) scale(.96); transform-origin: top right;
+  pointer-events: none;
+  transition: opacity 170ms var(--ease-out), transform 180ms var(--ease-out);
+}
+.ai-trigger-wrap.open .ai-menu { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+.ai-menu-inner { position: relative; display: grid; gap: 2px; }
+.ai-pill {
+  position: absolute; left: 0; right: 0; top: 0; height: 34px; border-radius: 9px;
+  background: var(--accent-soft); opacity: 0; pointer-events: none;
+  transition: transform 140ms var(--ease-out), opacity 140ms ease;
+}
+.ai-item {
+  position: relative; z-index: 1; height: 34px; border: 0; background: transparent;
+  color: var(--ink); border-radius: 9px; padding: 0 10px; cursor: pointer;
+  display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 500; text-align: left;
+}
+.ai-item svg { width: 16px; height: 16px; flex: none; color: var(--ink); }
+.ai-item .ai-name { flex: 1; min-width: 0; }
+.ai-ext {
+  font: 500 10px/1 var(--font-mono); padding: 3px 6px; border-radius: 999px;
+  background: var(--stage); color: var(--muted); border: 1px solid var(--line);
+}
+.ai-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+  opacity: 0; transform: scale(.5); transition: opacity 150ms ease, transform 180ms var(--spring);
+}
+.ai-item[aria-checked="true"] .ai-dot { opacity: 1; transform: scale(1); }
+.ai-body { display: grid; grid-template-columns: 1fr 164px; min-height: 172px; }
+.ai-page { padding: 16px; display: grid; gap: 8px; align-content: start; border-right: 1px solid var(--line); }
+.ai-page span { height: 8px; border-radius: 4px; background: var(--stage); display: block; }
+.ai-page span.t { height: 12px; width: 54%; background: var(--mini-ink); }
+.ai-panel { padding: 12px; display: grid; gap: 10px; align-content: start; background: var(--bg); border-radius: 0 0 16px 0; }
+.ai-panel-head {
+  display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600;
+  padding-bottom: 8px; border-bottom: 1px solid var(--line);
+}
+.ai-panel-head svg { width: 15px; height: 15px; flex: none; color: var(--ink); }
+.ai-panel-head .ai-panel-tag {
+  margin-left: auto; font: 500 10px/1 var(--font-mono); color: var(--muted);
+}
+.ai-chat { display: grid; gap: 6px; }
+.ai-msg {
+  font-size: 11.5px; line-height: 1.4; padding: 7px 9px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--line); color: var(--muted);
+}
+.ai-msg.u { background: var(--accent-soft); border-color: transparent; color: var(--accent); justify-self: end; }
+
+/* Démo 2 : barre d'adresse au clic + logo moteur */
+.omni-stage {
+  width: 100%; max-width: 440px; padding: 26px 20px; border-radius: 16px;
+  background: var(--surface); border: 1px solid var(--line); display: grid; gap: 14px;
+}
+.omni-bar {
+  position: relative; height: 44px; border-radius: 22px; background: var(--stage);
+  border: 1px solid var(--line); display: flex; align-items: center; gap: 10px;
+  padding: 0 14px; overflow: hidden; user-select: none; cursor: text;
+  transform-origin: var(--ox, 50%) 50%;
+  transition: transform 115ms var(--ease-out), background-color 180ms ease, border-color 180ms ease;
+}
+.omni-bar.focused { background: var(--surface); border-color: var(--accent); }
+.omni-bar.pressed { transform: scale(1.022, 1.07); }
+.omni-bar.rebound { transform: scale(0.994, 0.982); transition-duration: 80ms; }
+.omni-glow {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle var(--gr, 90px) at var(--gx, 50%) var(--gy, 50%),
+    rgba(76, 95, 232, .22), rgba(76, 95, 232, .08) 52%, transparent 78%);
+  transition: opacity 220ms var(--ease-out);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .omni-glow {
+    background: radial-gradient(circle var(--gr, 90px) at var(--gx, 50%) var(--gy, 50%),
+      rgba(143, 156, 255, .28), rgba(143, 156, 255, .10) 52%, transparent 78%);
+  }
+}
+.omni-bar.glow-on .omni-glow { opacity: 1; transition-duration: 140ms; }
+.omni-ico {
+  position: relative; z-index: 1; width: 22px; height: 22px; flex: none;
+  display: grid; place-items: center;
+}
+.omni-ico svg { width: 18px; height: 18px; display: block; }
+.omni-engine {
+  width: 20px; height: 20px; border-radius: 5.5px; display: grid; place-items: center;
+  font: 700 11px/1 var(--font-body); color: #fff; flex: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08);
+}
+.omni-input {
+  position: relative; z-index: 1; flex: 1; min-width: 0; border: 0; background: transparent;
+  color: var(--ink); font: 500 14px/1.2 var(--font-body); outline: none;
+}
+.omni-input::placeholder { color: var(--muted); font-weight: 400; }
+.omni-status {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  font-size: 12.5px; color: var(--muted); flex-wrap: wrap;
+}
+.omni-pill {
+  font: 500 11.5px/1 var(--font-mono); padding: 4px 8px; border-radius: 999px;
+  background: var(--stage); color: var(--muted);
+}
+
+/* Démo 3 : couleur de la page sur l'onglet actif seulement */
+.tab-win {
+  width: 100%; max-width: 440px; border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--line); background: var(--surface);
+  box-shadow: 0 18px 40px -28px rgba(15, 17, 26, .45);
+}
+.tab-chrome {
+  padding: 9px 10px 8px; display: grid; gap: 7px;
+  background: var(--chrome-bg, #e6e9f2); color: var(--chrome-ink, #1b2033);
+  transition: background-color 220ms ease, color 220ms ease;
+}
+.tab-strip { display: flex; align-items: center; gap: 5px; }
+.tab-lights { display: flex; gap: 5px; margin-right: 6px; }
+.tab-lights i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .3; }
+.tab-item {
+  flex: 1; min-width: 0; height: 26px; border: 0; border-radius: 8px; padding: 0 9px;
+  display: flex; align-items: center; gap: 6px; cursor: pointer;
+  background: transparent; color: inherit; font-size: 11.5px; font-weight: 500;
+  opacity: .76; transition: background-color 220ms ease, color 220ms ease, opacity 160ms ease;
+}
+.tab-item:hover { opacity: 1; background: rgba(127, 127, 127, .14); }
+.tab-item[aria-selected="true"] {
+  opacity: 1;
+  background: var(--act-bg, #ffffff);
+  color: var(--act-ink, #171b2e);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+}
+.tab-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--tc); }
+.tab-item[aria-selected="true"] .tab-dot { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .6); }
+.tab-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-bar { display: flex; align-items: center; gap: 8px; }
+.tab-addr {
+  flex: 1; height: 24px; border-radius: 12px; padding: 0 10px;
+  font: 500 11px/24px var(--font-mono);
+  background: var(--addr-bg, rgba(255, 255, 255, .65));
+  color: inherit; opacity: .88; transition: background-color 220ms ease;
+}
+.tab-page {
+  padding: 18px 18px 20px; display: grid; gap: 8px;
+  background: var(--site-bg, #faf6ec); color: var(--site-ink, #231e14);
+  transition: background-color 220ms ease, color 220ms ease;
+}
+.tab-page strong { font-size: 14px; font-weight: 600; }
+.tab-page .pl { height: 7px; border-radius: 4px; background: currentColor; opacity: .14; }
+
+/* Également */
+.also { display: grid; gap: 18px; }
+.also-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.also-list li { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 6px; align-content: start; }
+.also-list h3 { font-size: 16px; }
+.also-list p { color: var(--muted); font-size: 14.5px; }
+.plat { font: 500 11px/1 var(--font-mono); color: var(--muted); }
+
+/* Historique */
+.history { display: grid; gap: 14px; }
+details { border-top: 1px solid var(--line); }
+details:last-of-type { border-bottom: 1px solid var(--line); }
+summary { list-style: none; cursor: pointer; padding: 14px 2px; display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
+summary::-webkit-details-marker { display: none; }
+summary .v { font: 500 13px/1 var(--font-mono); }
+summary .d { color: var(--muted); font-size: 14px; }
+summary .w { flex: 1 1 200px; min-width: 0; }
+summary::after { content: "+"; color: var(--muted); margin-left: auto; font-size: 20px; line-height: 1; transition: transform .25s var(--spring); }
+details[open] summary::after { transform: rotate(45deg); }
+details ul { margin: 0 0 16px; padding-left: 20px; color: var(--muted); display: grid; gap: 4px; font-size: 15px; }
+@supports (interpolate-size: allow-keywords) {
+  details { interpolate-size: allow-keywords; }
+  details::details-content {
+    block-size: 0; opacity: 0; overflow: clip;
+    transition: block-size 220ms var(--ease-out), opacity 180ms ease, content-visibility 220ms allow-discrete;
+  }
+  details[open]::details-content { block-size: auto; opacity: 1; }
+}
+
+footer { display: flex; flex-wrap: wrap; gap: 12px 20px; justify-content: space-between; align-items: center; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 22px; }
+.btn { font-weight: 600; font-size: 14.5px; color: var(--on-accent); background: var(--accent); border-radius: 999px; padding: 11px 18px; text-decoration: none; }
+
+@media (max-width: 760px) {
+  .feature { grid-template-columns: 1fr; gap: 22px; }
+  .feature.flip .demo { order: 0; }
+  .demo { padding: 18px; }
+  .wrap { gap: 52px; padding-block: 40px 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .seg button { transition: background-color 160ms ease, color 160ms ease !important; }
+  .seg button:active { transform: none !important; }
+  details::details-content { transition: opacity 160ms ease, content-visibility 160ms allow-discrete !important; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo-claude" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 2.2l1.6 6.2 5.4-3.5-3.5 5.4 6.3 1.7-6.3 1.7 3.5 5.4-5.4-3.5L12 21.8l-1.6-6.2-5.4 3.5 3.5-5.4L2.2 12l6.3-1.7L5 4.9l5.4 3.5z"/>
+  </symbol>
+  <symbol id="logo-chatgpt" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 3.2a4.3 4.3 0 0 1 4 2.8 4.3 4.3 0 0 1 4.2 6 4.3 4.3 0 0 1-1.4 5.9 4.3 4.3 0 0 1-6.8 2.9 4.3 4.3 0 0 1-4-2.8 4.3 4.3 0 0 1-4.2-6 4.3 4.3 0 0 1 1.4-5.9A4.3 4.3 0 0 1 12 3.2Z"/>
+    <circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+  </symbol>
+  <symbol id="logo-gemini" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 2.5C12.8 8.3 15.7 11.2 21.5 12c-5.8.8-8.7 3.7-9.5 9.5-.8-5.8-3.7-8.7-9.5-9.5 5.8-.8 8.7-3.7 9.5-9.5Z"/>
+  </symbol>
+  <symbol id="logo-mistral" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M4 5h4v4H4zm12 0h4v4h-4zM4 9h8v4H4zm8 0h8v4h-8zM4 13h4v6H4zm6 0h4v4h-4zm6 0h4v6h-4z"/>
+  </symbol>
+  <symbol id="ico-search" viewBox="0 0 24 24">
+    <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" d="M16 16l4.2 4.2"/>
+  </symbol>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M152.62 237.85L128 256L103.38 237.85L114.568 151.248L45.05 204.22L17 192L20.425 161.635L101.128 128L20.425 94.365L17 64L45.05 51.78L114.568 104.752L103.38 18.15L128 0L152.62 18.15L141.432 104.752L210.95 51.78L239 64L235.575 94.365L154.872 128L235.575 161.635L239 192L210.95 204.22L141.432 151.248L152.62 237.85Z"/></svg>
+      Bluelium
+    </div>
+    <h1>Quoi de neuf dans Bluelium</h1>
+    <div class="meta">
+      <span class="ver"><i class="sw" style="--sw:#462E01"></i>0.23.1.1-marron-cafe</span>
+      <span>15 décembre 2026</span>
+      <span>Basé sur Helium 0.23.1.1 · Chromium 159</span>
+    </div>
+    <p class="lede">Un menu d’IA au survol, une barre d’adresse qui suit votre clic avec le logo du moteur, et la couleur de la page sur l’onglet actif seulement.</p>
+  </header>
+
+  <!-- Nouveauté 1 : sélecteur d'IA au survol -->
+  <section class="feature" aria-labelledby="f1">
+    <div class="demo">
+      <div class="ai-stage">
+        <div class="ai-toolbar">
+          <div class="ai-url">bluelium.app</div>
+          <div class="ai-trigger-wrap open" id="ai-wrap">
+            <button type="button" class="ai-btn" id="ai-btn" aria-haspopup="menu" aria-expanded="true" aria-label="Choisir l’IA">
+              <svg><use id="ai-btn-ico" href="#logo-claude"/></svg>
+            </button>
+            <div class="ai-menu" id="ai-menu" role="menu" aria-label="Assistants IA">
+              <div class="ai-menu-inner" id="ai-list">
+                <div class="ai-pill" id="ai-pill" aria-hidden="true"></div>
+                <button type="button" class="ai-item" role="menuitemradio" aria-checked="true" data-ai="claude">
+                  <svg><use href="#logo-claude"/></svg>
+                  <span class="ai-name">Claude</span>
+                  <span class="ai-ext">Ext</span>
+                  <i class="ai-dot"></i>
+                </button>
+                <button type="button" class="ai-item" role="menuitemradio" aria-checked="false" data-ai="chatgpt">
+                  <svg><use href="#logo-chatgpt"/></svg>
+                  <span class="ai-name">ChatGPT</span>
+                  <span class="ai-ext">Ext</span>
+                  <i class="ai-dot"></i>
+                </button>
+                <button type="button" class="ai-item" role="menuitemradio" aria-checked="false" data-ai="gemini">
+                  <svg><use href="#logo-gemini"/></svg>
+                  <span class="ai-name">Gemini</span>
+                  <i class="ai-dot"></i>
+                </button>
+                <button type="button" class="ai-item" role="menuitemradio" aria-checked="false" data-ai="mistral">
+                  <svg><use href="#logo-mistral"/></svg>
+                  <span class="ai-name">Le Chat</span>
+                  <i class="ai-dot"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ai-body">
+          <div class="ai-page" aria-hidden="true">
+            <span class="t"></span>
+            <span style="width:92%"></span>
+            <span style="width:82%"></span>
+            <span style="width:68%"></span>
+          </div>
+          <div class="ai-panel">
+            <div class="ai-panel-head">
+              <svg><use id="ai-panel-ico" href="#logo-claude"/></svg>
+              <span id="ai-panel-name">Claude</span>
+              <span class="ai-panel-tag" id="ai-panel-tag">Extension</span>
+            </div>
+            <div class="ai-chat">
+              <div class="ai-msg u">Résume cette page</div>
+              <div class="ai-msg" id="ai-panel-msg">Ouvert directement via l’extension Claude.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="feature-text">
+      <span class="label">macOS · Linux</span>
+      <h2 id="f1">Choisir son IA au survol</h2>
+      <p>Survolez le bouton IA de la barre d’outils pour passer de Claude à ChatGPT, Gemini ou Le Chat depuis un menu flottant aux logos toujours lisibles, en mode clair comme en mode sombre.</p>
+      <p>Quand l’extension officielle Claude ou ChatGPT est installée, Bluelium l’ouvre directement. L’en-tête du panneau a été allégé, et les fenêtres de connexion s’ouvrent sans quitter l’assistant.</p>
+      <p class="hint">Essayez : survolez le bouton IA et changez d’assistant.</p>
+    </div>
+  </section>
+
+  <!-- Nouveauté 2 : barre d'adresse au clic + logo moteur -->
+  <section class="feature flip" aria-labelledby="f2">
+    <div class="demo">
+      <div class="omni-stage">
+        <div class="omni-bar" id="omni-bar">
+          <div class="omni-glow" id="omni-glow" aria-hidden="true"></div>
+          <div class="omni-ico" id="omni-ico" aria-hidden="true"></div>
+          <input type="text" class="omni-input" id="omni-input" value="bluelium helium" placeholder="Rechercher ou saisir une adresse" aria-label="Barre d’adresse de démonstration">
+        </div>
+        <div class="omni-status">
+          <span id="omni-state">Maintenez le clic et glissez sur la barre</span>
+          <span class="omni-pill" id="omni-badge">Logo : Kagi</span>
+        </div>
+      </div>
+      <div class="seg" id="eng-seg" role="group" aria-label="Moteur de recherche">
+        <button type="button" aria-pressed="true" data-eng="kagi">Kagi</button>
+        <button type="button" aria-pressed="false" data-eng="ddg">DuckDuckGo</button>
+        <button type="button" aria-pressed="false" data-eng="qwant">Qwant</button>
+      </div>
+    </div>
+    <div class="feature-text">
+      <span class="label">macOS · Linux</span>
+      <h2 id="f2">Une barre d’adresse qui suit votre clic</h2>
+      <p>Au clic souris sur la barre d’adresse, une lueur douce apparaît sous le curseur, le suit tant que le bouton reste enfoncé, puis se relâche avec un léger rebond au déclic.</p>
+      <p>Pendant la saisie d’une recherche, le logo arrondi de votre moteur (Kagi, DuckDuckGo, Qwant…) remplace la loupe ; champ vide, la loupe reste discrète.</p>
+      <p class="hint">Essayez : cliquez-maintenez dans la barre, ou effacez le texte pour revoir la loupe.</p>
+    </div>
+  </section>
+
+  <!-- Nouveauté 3 : couleur de la page sur l'onglet actif seulement -->
+  <section class="feature" aria-labelledby="f3">
+    <div class="demo">
+      <div class="tab-win" id="tab-win">
+        <div class="tab-chrome" id="tab-chrome">
+          <div class="tab-strip" role="tablist" aria-label="Onglets de démonstration">
+            <span class="tab-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+            <button type="button" class="tab-item" role="tab" aria-selected="true" data-site="0">
+              <i class="tab-dot" style="--tc:#d98a12"></i><span>Kagi</span>
+            </button>
+            <button type="button" class="tab-item" role="tab" aria-selected="false" data-site="1">
+              <i class="tab-dot" style="--tc:#1e293b"></i><span>Forge</span>
+            </button>
+            <button type="button" class="tab-item" role="tab" aria-selected="false" data-site="2">
+              <i class="tab-dot" style="--tc:#15803d"></i><span>Musique</span>
+            </button>
+          </div>
+          <div class="tab-bar">
+            <div class="tab-addr" id="tab-addr">kagi.com</div>
+          </div>
+        </div>
+        <div class="tab-page" id="tab-page">
+          <strong id="tab-title">Kagi — Recherche</strong>
+          <span class="pl" style="width:90%"></span>
+          <span class="pl" style="width:72%"></span>
+        </div>
+      </div>
+      <div class="seg" id="mode-seg" role="group" aria-label="Mode couleur de la page">
+        <button type="button" aria-pressed="false" data-mode="bar">Toute la barre</button>
+        <button type="button" aria-pressed="true" data-mode="tab">Onglet actif seulement</button>
+      </div>
+    </div>
+    <div class="feature-text">
+      <span class="label">macOS · Linux</span>
+      <h2 id="f3">La couleur de la page sur l’onglet actif seulement</h2>
+      <p>Un nouveau réglage sous « Suivre la couleur de la page » dans Personnaliser permet de garder une barre sobre aux couleurs du thème : seul l’onglet actif adopte en fondu la couleur du site, avec un titre toujours contrasté.</p>
+      <p>L’option se masque automatiquement tant que « Suivre la couleur de la page » est désactivé.</p>
+      <p class="hint">Essayez : cliquez sur les onglets, puis comparez les deux modes.</p>
+    </div>
+  </section>
+
+  <section class="also" aria-labelledby="also">
+    <h2 id="also">Également</h2>
+    <ul class="also-list">
+      <li><span class="plat">macOS · Linux</span><h3>Helium 0.23.1.1 · Chromium 159</h3><p>Base mise à jour avec les derniers correctifs de sécurité, de performances et de confidentialité.</p></li>
+      <li><span class="plat">macOS</span><h3>Plein écran sans bordure ni verre</h3><p>Liquid Glass et la bordure de fenêtre se désactivent en plein écran, et la charge de WindowServer a été réduite.</p></li>
+      <li><span class="plat">Linux KDE</span><h3>Cadre en verre affiné</h3><p>Flou Wayland sans décalage, coins carrés en mode tuilé, transparence et contraste des icônes améliorés.</p></li>
+      <li><span class="plat">macOS · Linux</span><h3>Fenêtre inactive plus calme</h3><p>Les icônes des extensions, du bouclier et de l’IA s’atténuent en fondu en arrière-plan ; la pastille des extensions a un surlignage arrondi assorti.</p></li>
+      <li><span class="plat">macOS · Linux</span><h3>Onglets et Shimmer Tab plus nets</h3><p>Survol des onglets inactifs plus lisible, favicons haute résolution et rendu plus léger sur le nouvel onglet.</p></li>
+      <li><span class="plat">macOS · Linux</span><h3>Nouveautés après mise à jour</h3><p>Cette page s’ouvre automatiquement dans un nouvel onglet au premier lancement d’une nouvelle version.</p></li>
+    </ul>
+  </section>
+
+  <section class="history" aria-labelledby="hist">
+    <h2 id="hist">Versions précédentes</h2>
+    <div>
+      <details>
+        <summary><span class="v">0.22.7.1-vert-pistache</span><span class="d">7 déc.</span><span class="w">Cadre en verre sur Mac et KDE, Windows, icône par système</span></summary>
+        <ul><li>Cadre en verre à votre teinte sur macOS 26 (Liquid Glass) et KDE Plasma Wayland.</li><li>Arrivée de Bluelium sur Windows x64 avec mises à jour automatiques signées.</li><li>Icône adaptée au style de chaque système et Shimmer Tab 1.4.1.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.5.1-marron-acajou</span><span class="d">30 nov.</span><span class="w">Pré-version Windows</span></summary>
+        <ul><li>Première pré-version pour Windows x64, à tester.</li><li>Mise à jour automatique depuis GitHub.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.5.1-vert-avocat</span><span class="d">29 nov.</span><span class="w">Icône bleue, extension de l’assistant, bulle ⌘Q en verre</span></summary>
+        <ul><li>L’extension Claude ou ChatGPT depuis l’onglet IA.</li><li>Icône bleue « Électrique », bulle ⌘Q en verre sur Mac.</li><li>HDR de retour sous Wayland.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.5.1-vert-celadon</span><span class="d">26 nov.</span><span class="w">Vue divisée au glisser, barre épurée (Linux)</span></summary>
+        <ul><li>Diviser en superposant deux onglets.</li><li>Noirs fidèles sous Wayland, barre d’outils épurée.</li><li>Versions nommées d’après une couleur.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.1.1-g40cee60</span><span class="d">20 nov.</span><span class="w">Helium 22, Shimmer en français (Linux)</span></summary>
+        <ul><li>Nouvel onglet en français, jeu Paquet perdu, pages internes à vos couleurs.</li><li>Mise à jour annoncée dans le navigateur, identité propre à côté de Helium.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.1.1-gd0116bd</span><span class="d">20 nov.</span><span class="w">Helium 22, Shimmer en français (macOS)</span></summary>
+        <ul><li>Nouvel onglet en français, jeu Paquet perdu, pages internes à vos couleurs.</li><li>Barre d’adresse lisible, police Instrument Sans.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.2.1-gc03092a</span><span class="d">16 nov.</span><span class="w">Lecteur PDF, couleurs en dégradé</span></summary>
+        <ul><li>Nouveau lecteur PDF aux couleurs de Bluelium.</li><li>Changements de couleur de l’interface en dégradé fluide.</li><li>Mises à jour automatiques sur Mac.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.2.1-g655a096</span><span class="d">15 nov.</span><span class="w">Geste retour plus calme, nom Bluelium</span></summary>
+        <ul><li>Geste retour « pastille et fondu » sur Mac.</li><li>Icônes de la barre d’adresse lisibles sur toutes les couleurs.</li><li>Le nom Bluelium dans toute l’interface, nouveau .dmg.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.3.1-gc9c926d</span><span class="d">14 nov.</span><span class="w">Mise à jour automatique sous Linux</span></summary>
+        <ul><li>L’AppImage se met à jour d’elle-même depuis GitHub.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.2.1-g6fc51da</span><span class="d">13 nov.</span><span class="w">Première version macOS, mode Nuit rouge</span></summary>
+        <ul><li>Version macOS pour Apple Silicon.</li><li>Mode Nuit rouge et filtre chaud.</li></ul>
+      </details>
+    </div>
+  </section>
+
+  <footer>
+    <span>Bluelium est un projet personnel basé sur Helium.</span>
+    <a class="btn" href="https://github.com/matthieuleconte1/bluelium/releases" target="_blank" rel="noopener">Toutes les versions</a>
+  </footer>
+</div>
+
+<script>
+(function () {
+  /* ---------- Démo 1 : sélecteur d'IA au survol ---------- */
+  var aiWrap = document.getElementById('ai-wrap'),
+      aiBtn = document.getElementById('ai-btn'),
+      aiList = document.getElementById('ai-list'),
+      aiPill = document.getElementById('ai-pill'),
+      aiBtnIco = document.getElementById('ai-btn-ico'),
+      aiPanelIco = document.getElementById('ai-panel-ico'),
+      aiPanelName = document.getElementById('ai-panel-name'),
+      aiPanelTag = document.getElementById('ai-panel-tag'),
+      aiPanelMsg = document.getElementById('ai-panel-msg');
+  var AIS = {
+    claude: { name: 'Claude', ico: '#logo-claude', tag: 'Extension', msg: 'Ouvert directement via l’extension Claude.' },
+    chatgpt: { name: 'ChatGPT', ico: '#logo-chatgpt', tag: 'Extension', msg: 'Ouvert directement via l’extension ChatGPT.' },
+    gemini: { name: 'Gemini', ico: '#logo-gemini', tag: 'Panneau', msg: 'Ouvert dans le panneau latéral Gemini.' },
+    mistral: { name: 'Le Chat', ico: '#logo-mistral', tag: 'Panneau', msg: 'Ouvert dans le panneau latéral Le Chat.' }
+  };
+  var closeTimer = null;
+  function setOpen(v) {
+    clearTimeout(closeTimer);
+    aiWrap.classList.toggle('open', v);
+    aiBtn.setAttribute('aria-expanded', String(v));
+  }
+  aiWrap.addEventListener('pointerenter', function () { setOpen(true); });
+  aiWrap.addEventListener('pointerleave', function () {
+    closeTimer = setTimeout(function () { setOpen(false); }, 180);
+  });
+  aiBtn.addEventListener('click', function () { setOpen(!aiWrap.classList.contains('open')); });
+  var aiItems = aiList.querySelectorAll('.ai-item');
+  aiItems.forEach(function (item, idx) {
+    item.addEventListener('pointerenter', function () {
+      aiPill.style.opacity = '1';
+      aiPill.style.transform = 'translateY(' + (idx * 36) + 'px)';
+    });
+    item.addEventListener('click', function () {
+      var info = AIS[item.dataset.ai];
+      aiItems.forEach(function (b) { b.setAttribute('aria-checked', String(b === item)); });
+      aiBtnIco.setAttribute('href', info.ico);
+      aiPanelIco.setAttribute('href', info.ico);
+      aiPanelName.textContent = info.name;
+      aiPanelTag.textContent = info.tag;
+      aiPanelMsg.textContent = info.msg;
+      setOpen(false);
+    });
+  });
+  aiList.addEventListener('pointerleave', function () { aiPill.style.opacity = '0'; });
+
+  /* ---------- Démo 2 : barre d'adresse au clic + logo moteur ---------- */
+  var omniBar = document.getElementById('omni-bar'),
+      omniInput = document.getElementById('omni-input'),
+      omniIco = document.getElementById('omni-ico'),
+      omniState = document.getElementById('omni-state'),
+      omniBadge = document.getElementById('omni-badge'),
+      engSeg = document.getElementById('eng-seg');
+  var ENGINES = {
+    kagi: { name: 'Kagi', bg: '#f5b800', fg: '#1c1704', glyph: 'K' },
+    ddg: { name: 'DuckDuckGo', bg: '#de5833', fg: '#ffffff', glyph: 'D' },
+    qwant: { name: 'Qwant', bg: '#5c3aff', fg: '#ffffff', glyph: 'Q' }
+  };
+  var engine = 'kagi', pressed = false, reboundTimer = null;
+  function paintOmniIcon() {
+    var hasText = omniInput.value.trim().length > 0;
+    var e = ENGINES[engine];
+    if (hasText) {
+      omniIco.innerHTML = '<span class="omni-engine" style="background:' + e.bg + ';color:' + e.fg + '">' + e.glyph + '</span>';
+      omniBadge.textContent = 'Logo : ' + e.name;
+    } else {
+      omniIco.innerHTML = '<svg style="color:var(--muted)"><use href="#ico-search"/></svg>';
+      omniBadge.textContent = 'Champ vide : loupe';
+    }
+  }
+  function setPoint(ev) {
+    var r = omniBar.getBoundingClientRect();
+    var x = Math.max(0, Math.min(r.width, ev.clientX - r.left));
+    var y = Math.max(0, Math.min(r.height, ev.clientY - r.top));
+    var ox = Math.max(r.width * 0.12, Math.min(r.width * 0.88, x));
+    omniBar.style.setProperty('--gx', x.toFixed(1) + 'px');
+    omniBar.style.setProperty('--gy', y.toFixed(1) + 'px');
+    omniBar.style.setProperty('--ox', ox.toFixed(1) + 'px');
+  }
+  function releasePress() {
+    if (!pressed) return;
+    pressed = false;
+    omniBar.classList.remove('pressed');
+    omniBar.style.setProperty('--gr', '260px');
+    omniBar.classList.remove('glow-on');
+    omniBar.classList.add('rebound');
+    omniState.textContent = 'Relâché — retour élastique';
+    clearTimeout(reboundTimer);
+    reboundTimer = setTimeout(function () {
+      omniBar.classList.remove('rebound');
+      omniBar.style.setProperty('--gr', '90px');
+    }, 95);
+  }
+  omniBar.addEventListener('pointerdown', function (ev) {
+    if (ev.button !== 0) return;
+    clearTimeout(reboundTimer);
+    pressed = true;
+    setPoint(ev);
+    omniBar.style.setProperty('--gr', '120px');
+    omniBar.classList.remove('rebound');
+    omniBar.classList.add('pressed', 'glow-on');
+    omniState.textContent = 'Appuyé — la lueur suit le curseur';
+    omniInput.focus();
+  });
+  window.addEventListener('pointermove', function (ev) {
+    if (!pressed) return;
+    setPoint(ev);
+  });
+  window.addEventListener('pointerup', releasePress);
+  window.addEventListener('pointercancel', releasePress);
+  omniInput.addEventListener('focus', function () { omniBar.classList.add('focused'); });
+  omniInput.addEventListener('blur', function () { omniBar.classList.remove('focused'); releasePress(); });
+  omniInput.addEventListener('input', paintOmniIcon);
+  Array.prototype.forEach.call(engSeg.children, function (b) {
+    b.addEventListener('click', function () {
+      engine = b.dataset.eng;
+      Array.prototype.forEach.call(engSeg.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      paintOmniIcon();
+    });
+  });
+  paintOmniIcon();
+
+  /* ---------- Démo 3 : couleur de la page sur l'onglet actif ---------- */
+  var tabChrome = document.getElementById('tab-chrome'),
+      tabAddr = document.getElementById('tab-addr'),
+      tabPage = document.getElementById('tab-page'),
+      tabTitle = document.getElementById('tab-title'),
+      tabItems = document.querySelectorAll('.tab-item'),
+      modeSeg = document.getElementById('mode-seg');
+  var SITES = [
+    { url: 'kagi.com', title: 'Kagi — Recherche', page: '#f5b800', pageInk: '#211904', siteBg: '#fff8e1', siteInk: '#2a2107', addr: 'rgba(255,255,255,.55)' },
+    { url: 'forge.example', title: 'Forge — Dépôts', page: '#1e293b', pageInk: '#f1f5f9', siteBg: '#0f172a', siteInk: '#e2e8f0', addr: 'rgba(255,255,255,.12)' },
+    { url: 'musique.example', title: 'Musique — Écoute', page: '#15803d', pageInk: '#f0fdf4', siteBg: '#ecfdf5', siteInk: '#14532d', addr: 'rgba(255,255,255,.18)' }
+  ];
+  var siteIdx = 0, mode = 'tab';
+  function isDark() { return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches; }
+  function paintTabs() {
+    var s = SITES[siteIdx];
+    var dark = isDark();
+    var themeBg = dark ? '#1d2130' : '#e6e9f2';
+    var themeInk = dark ? '#e8eaf3' : '#1b2033';
+    var themeAddr = dark ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.72)';
+    if (mode === 'tab') {
+      tabChrome.style.setProperty('--chrome-bg', themeBg);
+      tabChrome.style.setProperty('--chrome-ink', themeInk);
+      tabChrome.style.setProperty('--addr-bg', themeAddr);
+      tabChrome.style.setProperty('--act-bg', s.page);
+      tabChrome.style.setProperty('--act-ink', s.pageInk);
+    } else {
+      tabChrome.style.setProperty('--chrome-bg', s.page);
+      tabChrome.style.setProperty('--chrome-ink', s.pageInk);
+      tabChrome.style.setProperty('--addr-bg', s.addr);
+      tabChrome.style.setProperty('--act-bg', 'rgba(255,255,255,.22)');
+      tabChrome.style.setProperty('--act-ink', s.pageInk);
+    }
+    tabPage.style.setProperty('--site-bg', s.siteBg);
+    tabPage.style.setProperty('--site-ink', s.siteInk);
+    tabAddr.textContent = s.url;
+    tabTitle.textContent = s.title;
+    tabItems.forEach(function (b, i) { b.setAttribute('aria-selected', String(i === siteIdx)); });
+    Array.prototype.forEach.call(modeSeg.children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === mode)); });
+  }
+  tabItems.forEach(function (b) {
+    b.addEventListener('click', function () { siteIdx = +b.dataset.site; paintTabs(); });
+  });
+  Array.prototype.forEach.call(modeSeg.children, function (b) {
+    b.addEventListener('click', function () { mode = b.dataset.mode; paintTabs(); });
+  });
+  paintTabs();
+})();
+</script>
+</body>
+</html>

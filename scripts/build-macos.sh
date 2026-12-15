@@ -36,7 +36,11 @@ case "$ARCH" in arm64|x86_64) ;; *) echo "Usage : $0 [arm64|x86_64]" >&2; exit 2
 B=$(cd "$(dirname "$0")/.." && pwd)
 WORK=${BLUELIUM_MAC_WORK:-$HOME/bluelium-build}
 W=$WORK/helium-macos
-JOBS=${JOBS:-8}
+if [ -n "${SISO_REAPI_ADDRESS:-}" ]; then
+  JOBS=${JOBS:-}
+else
+  JOBS=${JOBS:-8}
+fi
 MIN_FREE_GB=${MIN_FREE_GB:-100}
 mkdir -p "$WORK"
 LOG=$WORK/build-macos.log
@@ -147,6 +151,11 @@ fi
 
 # 5. Configuration et compilation (release : is_official_build, PGO).
 write_gn_args "$ARCH" release
+if [ -n "${SISO_REAPI_ADDRESS:-}" ]; then
+  # Exécution distante Siso/NativeLink (workers Linux) activée aussi en release.
+  sed -i '' '/^use_remoteexec[[:space:]]*=/d' "$_out_dir/args.gn"
+  echo 'use_remoteexec = true' >> "$_out_dir/args.gn"
+fi
 if [ "${PGO:-true}" = false ]; then
   sed -i '' '/^chrome_pgo_phase=/d' "$_out_dir/args.gn"
   echo 'chrome_pgo_phase=0' >> "$_out_dir/args.gn"
@@ -166,7 +175,7 @@ if [ "${CONFIGURE_ONLY:-0}" = 1 ]; then
   echo "=== configuré (CONFIGURE_ONLY) : $VERSION, compilation à lancer"
   exit 0
 fi
-helium_build -j "$JOBS" ${KEEP_GOING:+-k 0} || die "la compilation a échoué pour $VERSION"
+helium_build ${JOBS:+-j "$JOBS"} ${KEEP_GOING:+-k 0} || die "la compilation a échoué pour $VERSION"
 
 # 6. Paquet Bluelium.app + .dmg (et publication si PUBLISH=1).
 BLUELIUM_VERSION=$VERSION BLUELIUM_ARCH=$ARCH \
