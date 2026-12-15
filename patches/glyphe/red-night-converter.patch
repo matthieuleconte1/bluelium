@@ -11,7 +11,7 @@
  inline constexpr char kWebKitStandardFontFamily[] =
 --- a/chrome/browser/ui/prefs/prefs_tab_helper.cc
 +++ b/chrome/browser/ui/prefs/prefs_tab_helper.cc
-@@ -431,6 +431,7 @@
+@@ -444,6 +444,7 @@
            : pref_defaults.force_dark_mode_enabled;
    registry->RegisterBooleanPref(prefs::kWebKitForceDarkModeEnabled,
                                  force_dark_mode_enabled);
@@ -21,14 +21,14 @@
                                 user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
 --- a/chrome/app/chrome_command_ids.h
 +++ b/chrome/app/chrome_command_ids.h
-@@ -113,6 +113,7 @@
+@@ -120,6 +120,7 @@
  
  #define IDC_CTRL_S_SHORTCUT             34090
  #define IDC_TOGGLE_ZEN_MODE_TOP_CHROME_PIN 34091
-+#define IDC_GLYPHE_TOGGLE_RED_NIGHT     34092
++#define IDC_GLYPHE_TOGGLE_RED_NIGHT     34900
+ #define IDC_TOGGLE_ZEN_MODE             34092
  
  // Tab group Commands
- #define IDC_ADD_NEW_TAB_TO_GROUP      34100
 --- a/chrome/browser/ui/accelerator_table.cc
 +++ b/chrome/browser/ui/accelerator_table.cc
 @@ -68,6 +68,8 @@
@@ -56,14 +56,14 @@
      case IDC_TOGGLE_ZEN_MODE_TOP_CHROME_PIN: {
        if (auto* browser_view =
                BrowserView::GetBrowserViewForBrowser(browser_)) {
-@@ -2164,6 +2171,7 @@
+@@ -2170,6 +2177,7 @@
    // These are always enabled; the menu determines their menu item visibility.
    command_updater_->UpdateCommandEnabled(IDC_UPGRADE_DIALOG, true);
    command_updater_->UpdateCommandEnabled(IDC_HELIUM_SERVICES_OPEN, true);
 +  command_updater_->UpdateCommandEnabled(IDC_GLYPHE_TOGGLE_RED_NIGHT, true);
    command_updater_->UpdateCommandEnabled(IDC_TOGGLE_ZEN_MODE_TOP_CHROME_PIN,
                                           false);
- #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+   command_updater_->UpdateCommandEnabled(IDC_TOGGLE_ZEN_MODE, normal_window);
 --- a/chrome/browser/ui/views/frame/contents_web_view.h
 +++ b/chrome/browser/ui/views/frame/contents_web_view.h
 @@ -10,6 +10,7 @@

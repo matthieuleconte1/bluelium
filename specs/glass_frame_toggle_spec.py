@@ -49,7 +49,13 @@ EDITS = [
         'std::atomic<int> g_glass_transparency{100};\n\n'
         '// Bluelium : texte clair sur une teinte foncée, foncé sur une teinte claire.\n'
         'bool GlassWantsLightText(SkColor tint) {\n'
+        '#if BUILDFLAG(IS_LINUX)\n'
+        '  // Sous Linux (flou KWin), les teintes saturées translucides (rouge, bleu,\n'
+        '  // vert, rose…) sont plus lisibles en texte clair jusqu\'à 0,30.\n'
+        '  return color_utils::GetRelativeLuminance(tint) < 0.30f;\n'
+        '#else\n'
         '  return color_utils::GetRelativeLuminance(tint) < 0.18f;\n'
+        '#endif\n'
         '}\n',
     ),
     (
@@ -89,6 +95,18 @@ EDITS = [
         '}\n\n'
         'float GlypheGlassTintAlpha(SkColor tint) {\n'
         '  tint = SkColorSetA(tint, SK_AlphaOPAQUE);\n'
+        '#if BUILDFLAG(IS_LINUX)\n'
+        '  // Bluelium (Linux KDE) : laisser passer le flou KWin derrière les\n'
+        '  // couleurs (0,32 pour les teintes vives, 0,42 clair / 0,48 sombre pour\n'
+        '  // les neutres à 100 % de transparence ; jusqu\'à 0,95 à 0 %).\n'
+        '  const int r = SkColorGetR(tint);\n'
+        '  const int g = SkColorGetG(tint);\n'
+        '  const int b = SkColorGetB(tint);\n'
+        '  const float chroma = (std::max({r, g, b}) - std::min({r, g, b})) / 255.f;\n'
+        '  const float neutral_lightest = GlassWantsLightText(tint) ? 0.48f : 0.42f;\n'
+        '  const float lightest =\n'
+        '      neutral_lightest - (neutral_lightest - 0.32f) * chroma;\n'
+        '#else\n'
         '  const bool light_text = GlassWantsLightText(tint);\n'
         '  // Pire cas : un fond de la clarté du texte passe derrière la fenêtre.\n'
         '  const SkColor behind = light_text ? SK_ColorWHITE : SK_ColorBLACK;\n'
@@ -108,6 +126,7 @@ EDITS = [
         '      break;\n'
         '    }\n'
         '  }\n'
+        '#endif\n'
         '  constexpr float kMostOpaque = 0.95f;\n'
         '  const float opacity = 1.f - g_glass_transparency.load() / 100.f;\n'
         '  return lightest + (kMostOpaque - lightest) * opacity;\n'
@@ -122,7 +141,8 @@ EDITS = [
         'ui/color/glyphe_prism.cc',
         '#include <atomic>\n',
         '#include <algorithm>\n'
-        '#include <atomic>\n',
+        '#include <atomic>\n'
+        '#include "build/build_config.h"\n',
     ),
     # --- Préférences de teinte et de transparence du verre -------------------
     (
@@ -651,6 +671,91 @@ EDITS = [
         '  if (ui::BlueliumDarkOutline() && !glyphe_glass &&\n'
         '      browser_view_->ShouldDrawTabStrip()) {\n',
     ),
+    # --- Pastille des extensions translucide sur le verre --------------------
+    (
+        'chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc',
+        '#include "ui/color/bluelium_dark_outline.h"\n',
+        '#include "ui/color/bluelium_dark_outline.h"\n'
+        '#include "ui/color/glyphe_prism.h"\n',
+    ),
+    (
+        'chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc',
+        '  if (ui::BlueliumDarkOutline() && !has_page_box) {\n',
+        '  if (ui::IsGlypheGlassFrame() && !ui::IsGlypheRedNight() &&\n'
+        '      !has_page_box) {\n'
+        '    flags.setColor(SkColorSetA(colors->GetColor(kColorToolbarButtonIcon),\n'
+        '                               SkAlpha{0x1c}));\n'
+        '    canvas->DrawRoundRect(gfx::RectF(bounds), kBlueliumGroupCornerRadius,\n'
+        '                          flags);\n'
+        '    return;\n'
+        '  }\n'
+        '  if (ui::BlueliumDarkOutline() && !has_page_box) {\n',
+    ),
+    # --- Favicons thématisés des onglets : actif sur son fond, inactif sur verre
+    (
+        'chrome/browser/ui/views/tabs/tab/BUILD.gn',
+        '    "//content/public/browser",\n'
+        '    "//ui/base",\n'
+        '    "//ui/views",\n',
+        '    "//content/public/browser",\n'
+        '    "//ui/base",\n'
+        '    "//ui/color",\n'
+        '    "//ui/views",\n',
+    ),
+    (
+        'chrome/browser/ui/views/tabs/tab/tab_icon.cc',
+        '#include "ui/color/color_provider.h"\n',
+        '#include "ui/color/color_provider.h"\n'
+        '#include "ui/color/glyphe_prism.h"\n'
+        '#include "ui/color/glyphe_red_night.h"\n',
+    ),
+    (
+        'chrome/browser/ui/views/tabs/tab/tab_icon.cc',
+        '  if (!GetNonDefaultFavicon() || should_themify_favicon_) {\n'
+        '    themed_favicon_ = tabs::ThemeFaviconForTab(\n'
+        '        favicon_.Rasterize(GetColorProvider()), *GetColorProvider());\n'
+        '  } else if (is_monochrome_favicon_) {\n'
+        '    themed_favicon_ = tabs::ThemeMonochromeFaviconForTab(\n'
+        '        favicon_.Rasterize(GetColorProvider()), *GetColorProvider(),\n'
+        '        is_active_tab_);\n'
+        '  } else {\n'
+        '    themed_favicon_ = gfx::ImageSkia();\n'
+        '  }\n',
+        '  const ui::ColorProvider* cp = GetColorProvider();\n'
+        '  const bool custom_glass =\n'
+        '      ui::IsGlypheGlassFrame() && !ui::IsGlypheRedNight() &&\n'
+        '      ui::HasGlypheGlassTint();\n'
+        '  if (!GetNonDefaultFavicon() || should_themify_favicon_) {\n'
+        '    if (custom_glass) {\n'
+        '      const SkColor fg = cp->GetColor(\n'
+        '          is_active_tab_ ? kColorTabForegroundActiveFrameActive\n'
+        '                         : kColorTabForegroundInactiveFrameActive);\n'
+        '      if (is_active_tab_) {\n'
+        '        const SkColor bg =\n'
+        '            cp->GetColor(kColorTabBackgroundActiveFrameActive);\n'
+        '        themed_favicon_ =\n'
+        '            favicon::ThemeFavicon(favicon_.Rasterize(cp), fg, bg, bg);\n'
+        '      } else {\n'
+        '        themed_favicon_ = gfx::ImageSkiaOperations::CreateColorMask(\n'
+        '            favicon_.Rasterize(cp), fg);\n'
+        '      }\n'
+        '    } else {\n'
+        '      themed_favicon_ =\n'
+        '          tabs::ThemeFaviconForTab(favicon_.Rasterize(cp), *cp);\n'
+        '    }\n'
+        '  } else if (is_monochrome_favicon_) {\n'
+        '    if (custom_glass && !is_active_tab_) {\n'
+        '      themed_favicon_ = gfx::ImageSkiaOperations::CreateColorMask(\n'
+        '          favicon_.Rasterize(cp),\n'
+        '          cp->GetColor(kColorTabForegroundInactiveFrameActive));\n'
+        '    } else {\n'
+        '      themed_favicon_ = tabs::ThemeMonochromeFaviconForTab(\n'
+        '          favicon_.Rasterize(cp), *cp, is_active_tab_);\n'
+        '    }\n'
+        '  } else {\n'
+        '    themed_favicon_ = gfx::ImageSkia();\n'
+        '  }\n',
+    ),
     # --- Lisibilité sur le verre : texte des onglets inactifs plein ----------
     # Les onglets inactifs n'ont pas de fond : leur texte se pose sur le verre,
     # dont la clarté dépend de ce qui passe derrière la fenêtre. La couleur
@@ -659,14 +764,15 @@ EDITS = [
         'chrome/browser/ui/color/chrome_color_mixers.cc',
         '  if (key.app_controller) {\n'
         '    key.app_controller->AddColorMixers(provider, key);\n',
-        '  // Bluelium : sur le cadre en verre, onglets inactifs et bouton « + »\n'
-        '  // reprennent la couleur pleine du texte de l’onglet actif.\n'
+        '  // Bluelium : sur le cadre en verre, onglets inactifs, bouton « + » et\n'
+        '  // bouton fermer du panneau reprennent la couleur pleine de l’onglet actif.\n'
         '  if (ui::IsGlypheGlassFrame() && !ui::IsGlypheRedNight()) {\n'
         '    ui::ColorMixer& glass = provider->AddMixer();\n'
         '    for (ui::ColorId id : std::initializer_list<ui::ColorId>{\n'
         '             kColorTabForegroundInactiveFrameActive,\n'
         '             kColorNewTabButtonForegroundFrameActive,\n'
-        '             kColorNewTabButtonCRForegroundFrameActive}) {\n'
+        '             kColorNewTabButtonCRForegroundFrameActive,\n'
+        '             kColorSidePanelHeaderButtonIcon}) {\n'
         '      glass[id] = {kColorTabForegroundActiveFrameActive};\n'
         '    }\n'
         '    for (ui::ColorId id : std::initializer_list<ui::ColorId>{\n'
@@ -676,8 +782,8 @@ EDITS = [
         '      glass[id] = {kColorTabForegroundActiveFrameInactive};\n'
         '    }\n'
         '    // Teinte choisie : tout ce qui se pose directement sur le verre\n'
-        '    // (onglets inactifs, « + », icônes de la barre d’outils) suit sa\n'
-        '    // clarté ; l’onglet actif et le champ d’adresse gardent leur fond.\n'
+        '    // (onglets inactifs, « + », barre d’outils, en-tête du panneau latéral)\n'
+        '    // suit sa clarté ; l’onglet actif et le champ d’adresse gardent leur fond.\n'
         '    if (ui::HasGlypheGlassTint()) {\n'
         '      const SkColor on_glass =\n'
         '          ui::GlypheGlassForeground(ui::GlypheGlassTint(SK_ColorBLACK));\n'
@@ -688,10 +794,23 @@ EDITS = [
         '               kColorNewTabButtonForegroundFrameInactive,\n'
         '               kColorNewTabButtonCRForegroundFrameActive,\n'
         '               kColorNewTabButtonCRForegroundFrameInactive,\n'
-        '               kColorToolbarButtonIcon, kColorToolbarText}) {\n'
+        '               kColorToolbarButtonIcon,\n'
+        '               kColorToolbarButtonIconDefault,\n'
+        '               kColorToolbarButtonIconHovered,\n'
+        '               kColorToolbarButtonIconPressed,\n'
+        '               kColorToolbarText,\n'
+        '               kColorSidePanelEntryTitle,\n'
+        '               kColorSidePanelEntryIcon,\n'
+        '               kColorSidePanelHeaderButtonIcon}) {\n'
         '        glass[id] = {on_glass};\n'
         '      }\n'
         '      glass[kColorToolbarButtonIconInactive] = {SkColorSetA(on_glass, 0x66)};\n'
+        '      glass[kColorToolbarButtonIconDisabled] = {SkColorSetA(on_glass, 0x66)};\n'
+        '      glass[kColorSidePanelHeaderButtonIconDisabled] =\n'
+        '          {SkColorSetA(on_glass, 0x66)};\n'
+        '      glass[kColorToolbarInkDropHover] = {SkColorSetA(on_glass, 0x1a)};\n'
+        '      glass[kColorToolbarInkDropRipple] = {SkColorSetA(on_glass, 0x28)};\n'
+        '      glass[kColorGlyphePageColorButtonBackground] = {SK_ColorTRANSPARENT};\n'
         '    }\n'
         '  }\n\n'
         '  if (key.app_controller) {\n'

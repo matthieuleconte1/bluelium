@@ -35,7 +35,7 @@
        "ads_click_old.icon",
 --- a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
 +++ b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
-@@ -160,6 +160,17 @@
+@@ -159,6 +159,17 @@
        top_right_corner_radius = 0;
      }
  
@@ -53,7 +53,7 @@
      // Radii are clockwise from top left.
      const SkVector radii[4] = {
          SkVector(top_left_corner_radius, top_left_corner_radius),
-@@ -404,6 +415,12 @@
+@@ -403,6 +414,12 @@
  gfx::Insets HorizontalTabStyleViews::GetContentsInsets() const {
    gfx::Insets base_style_insets = tab_style()->GetContentsInsets();
    gfx::Insets split_insets = gfx::Insets(0);
@@ -79,7 +79,7 @@
  #include "ui/views/accessibility/view_accessibility.h"
  #include "ui/views/border.h"
  #include "ui/views/bubble/bubble_border.h"
-@@ -930,6 +934,60 @@
+@@ -925,6 +929,60 @@
  
  void Tab::OnPaint(gfx::Canvas* canvas) {
    tab_style_views()->PaintTab(canvas);
@@ -99,9 +99,9 @@
 +          .getBounds());
 +  // Jonction : bord droit de l'onglet de gauche, x=1 dans celui de droite.
 +  const float junction = is_left ? width() : 1.0f;
-+  constexpr float kInset = 3.0f;
++  constexpr float kInset = 2.0f;
 +  constexpr float kIconSize = 14.0f;
-+  constexpr float kIconGap = 3.0f;
++  constexpr float kIconGap = 4.0f;
 +  const float half_zone = kIconSize / 2 + kIconGap;
 +
 +  if (IsActive() && controller_->IsActiveTab(this)) {

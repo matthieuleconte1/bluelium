@@ -1401,10 +1401,12 @@ EDITS = [('chrome/browser/ui/cocoa/history_overlay_controller_unittest.mm',
   '    // Bluelium : accent déterministe du faux délégué.\n'
   '    [[[mockDelegate stub] andReturn:NSColor.controlAccentColor] historySwipeAccentColor];'),
  ('chrome/browser/ui/views/tabs/common/BUILD.gn',
-  '    "//chrome/browser/ui/views/tabs:tab",\n    "//chrome/browser/ui/views/tabs:tab_group",',
-  '    "//chrome/browser/ui/views/tabs:tab",\n'
-  '    "//chrome/browser/ui/views/tabs:tab_strip",\n'
-  '    "//chrome/browser/ui/views/tabs:tab_group",'),
+  # Chromium 159 : cible « impl » ; tab_strip.h pour la pastille.
+  '    "//chrome/browser/ui/views/tabs/horizontal",\n'
+  '    "//chrome/browser/ui/views/tabs/shared",\n',
+  '    "//chrome/browser/ui/views/tabs/horizontal",\n'
+  '    "//chrome/browser/ui/views/tabs/shared",\n'
+  '    "//chrome/browser/ui/views/tabs:tab_strip",  # Bluelium\n'),
  ('content/browser/web_contents/aura/gesture_nav_simple.cc',
   '  // Maximum value for drag progress that can be reached if the user drags\n'
   '  // entire width of the page/screen.\n',

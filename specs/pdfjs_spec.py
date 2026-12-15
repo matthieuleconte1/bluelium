@@ -70,9 +70,11 @@ EDITS = [
      '  "mime_types_handler": "index.html"',
      '  "mime_types_handler": "pdfjs/web/viewer.html"'),
     ('chrome/browser/resources/pdf/manifest.json',
-     '"script-src \'self\' blob: filesystem: chrome://resources chrome://webui-test; object-src * blob: externalfile: file: filesystem: data:"',
-     '"script-src \'self\' \'wasm-unsafe-eval\' blob: filesystem: chrome://resources chrome://webui-test; '
-     'object-src * blob: externalfile: file: filesystem: data:; connect-src \'self\' blob: data:; '
+     # Chromium 159 a resserré cette CSP ; on garde sa base et on ajoute ce
+     # dont pdf.js a besoin (WASM, worker et connexions blob:, styles, polices).
+     '"script-src \'self\' chrome://resources; object-src \'self\'"',
+     '"script-src \'self\' \'wasm-unsafe-eval\' blob: chrome://resources; '
+     'object-src \'self\'; connect-src \'self\' blob: data:; '
      'worker-src \'self\' blob:; style-src \'self\' \'unsafe-inline\'; font-src \'self\' data:"'),
     # Ressources distinctes pour ne pas augmenter la plage GRIT du lecteur natif.
     ('tools/gritsettings/resource_ids.spec',

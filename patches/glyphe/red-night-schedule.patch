@@ -131,7 +131,7 @@
  // Helium Glyphe : la barre du haut prend la couleur de la page active.
 --- a/chrome/browser/ui/prefs/prefs_tab_helper.cc
 +++ b/chrome/browser/ui/prefs/prefs_tab_helper.cc
-@@ -432,6 +432,10 @@
+@@ -445,6 +445,10 @@
    registry->RegisterBooleanPref(prefs::kWebKitForceDarkModeEnabled,
                                  force_dark_mode_enabled);
    registry->RegisterBooleanPref(prefs::kGlypheRedNightEnabled, false);
@@ -144,7 +144,7 @@
    registry->RegisterIntegerPref(prefs::kGlypheAssistantCurrent, 0);
 --- a/chrome/browser/profiles/BUILD.gn
 +++ b/chrome/browser/profiles/BUILD.gn
-@@ -52,6 +52,8 @@
+@@ -53,6 +53,8 @@
      "profile_avatar_downloader.h",
      "profile_impl.cc",
      "profile_impl.h",
@@ -181,7 +181,7 @@
  
  #include <stddef.h>
  
-@@ -991,6 +992,7 @@
+@@ -993,6 +994,7 @@
  }
  
  ProfileImpl::~ProfileImpl() {
@@ -189,7 +189,7 @@
    MaybeSendDestroyedNotification();
  
  #if BUILDFLAG(ENABLE_SESSION_SERVICE)
-@@ -1241,6 +1243,10 @@
+@@ -1243,6 +1245,10 @@
  
    FullBrowserTransitionManager::Get()->OnProfileCreated(this);
  

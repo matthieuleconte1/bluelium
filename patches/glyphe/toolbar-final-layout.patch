@@ -1,6 +1,6 @@
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-@@ -415,6 +415,10 @@
+@@ -410,6 +410,10 @@
  }
  
  ToolbarView::~ToolbarView() {
@@ -21,9 +21,9 @@
 -  }
 +  // Bluelium : Diviser est créé après l'adresse, hors des extensions.
  
-   if (contextual_tasks::IsContextualTasksUIEnabled() &&
-       contextual_tasks::kShowEntryPoint.Get() ==
-@@ -659,6 +660,18 @@
+   if (location_bar_view) {
+     location_bar_view_ = AddChildView(std::move(location_bar_view));
+@@ -646,6 +647,18 @@
    dynamic_new_tab_button_->SetProperty(views::kElementIdentifierKey,
                                         kToolbarDynamicNewTabButtonElementId);
  
@@ -42,7 +42,7 @@
    if (extensions_container) {
      extensions_container_ = AddChildView(std::move(extensions_container));
      extensions_toolbar_coordinator_ =
-@@ -883,7 +896,7 @@
+@@ -864,7 +877,7 @@
    if (browser_->GetProfile()->IsRegularProfile() &&
        !base::CommandLine::ForCurrentProcess()->HasSwitch(
            "show-avatar-button")) {
@@ -51,7 +51,7 @@
    }
  
    if (extensions_container_) {
-@@ -2644,7 +2657,9 @@
+@@ -2556,7 +2569,9 @@
  }
  
  void ToolbarView::OnShowAvatarButtonChanged() {
@@ -97,7 +97,7 @@
    // The action that triggered the current popup, if any.
 --- a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
 +++ b/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
-@@ -73,6 +73,9 @@
+@@ -74,6 +74,9 @@
  
  namespace {
  
@@ -107,7 +107,7 @@
  class IphWidgetActivationObserver : public views::WidgetObserver {
   public:
    IphWidgetActivationObserver(views::Widget* widget,
-@@ -272,6 +275,8 @@
+@@ -273,6 +276,8 @@
    // Eliminate the hover card first to avoid order-of-operation issues (e.g.
    // avoid events during teardown).
    action_hover_card_controller_.reset();
@@ -116,7 +116,7 @@
  
    close_side_panel_button_ = nullptr;
  
-@@ -558,8 +563,13 @@
+@@ -559,8 +564,13 @@
      action_view->ClearProperty(views::kFlexBehaviorKey);
    }
  
@@ -132,7 +132,7 @@
      GetAnimatingLayoutManager()->FadeIn(action_view);
    } else {
      GetAnimatingLayoutManager()->FadeOut(action_view);
-@@ -659,14 +669,40 @@
+@@ -660,15 +670,41 @@
    UpdateContainerVisibility();
  }
  
@@ -154,7 +154,8 @@
 +
  void ExtensionsToolbarDesktop::ReorderAllChildViews() {
    // Reorder pinned action views left-to-right.
-   const auto& pinned_action_ids = toolbar_view_model_->GetPinnedActionIds();
+   base::span<const ToolbarActionsModel::ActionId> pinned_action_ids =
+       toolbar_view_model_->GetPinnedActionIds();
 +  // Bluelium : le bouclier a son propre hôte, hors de ce réordonnancement.
 +  size_t child_index = 0;
 +  size_t drop_index = 0;
@@ -177,7 +178,7 @@
    }
  
    // Reorder other buttons right-to-left. This guarantees popped out action
-@@ -702,7 +738,12 @@
+@@ -704,7 +740,12 @@
                     model_->IsActionPinned(action_id));
    views::FocusRing::Get(icon.get())->SetOutsetFocusRingDisabled(true);
    ObserveButton(icon.get());
@@ -191,7 +192,7 @@
  }
  
  content::WebContents* ExtensionsToolbarDesktop::GetCurrentWebContents() {
-@@ -812,7 +853,9 @@
+@@ -815,7 +856,9 @@
      return false;
    }
  
@@ -202,7 +203,7 @@
  }
  
  std::unique_ptr<ExtensionActionViewModel>
-@@ -862,7 +905,8 @@
+@@ -865,7 +908,8 @@
  
    ToolbarActionView* action_view = GetViewForId(action_id);
    if (action_view) {
@@ -212,7 +213,7 @@
      icons_.erase(action_id);
    }
  
-@@ -1015,7 +1059,15 @@
+@@ -1018,7 +1062,15 @@
    const int offset_into_icon_area = GetMirroredXInView(event.x());
    const size_t before_icon_unclamped = WidthToIconCount(offset_into_icon_area);
  
@@ -229,7 +230,7 @@
  
    // Because the user can drag outside the container bounds, we need to clamp
    // to the valid range. Note that the maximum allowable value is
-@@ -1023,6 +1075,10 @@
+@@ -1026,6 +1078,10 @@
    // dragged extension being past the last icon as being "before the (last + 1)
    // icon".
    before_icon = std::min(before_icon_unclamped, visible_icons);

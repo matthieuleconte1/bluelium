@@ -19,7 +19,7 @@
        "ads_click_old.icon",
 --- a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
-@@ -247,9 +247,7 @@
+@@ -271,9 +271,7 @@
          std::make_unique<NewTabButton>(
              base::BindRepeating(&TabStrip::NewTabButtonPressed,
                                  base::Unretained(tab_strip_)),
@@ -41,7 +41,7 @@
  const gfx::Size TabStripControlButton::kButtonSize{28, 28};
  
  // static
-@@ -249,6 +249,27 @@
+@@ -266,6 +266,27 @@
    const auto insets = GetInsets();
    size.Enlarge(insets.width(), insets.height());
    return size;
@@ -81,7 +81,7 @@
  NewTabButton::~NewTabButton() = default;
 --- a/chrome/browser/ui/views/tabs/tab_strip_control_button.h
 +++ b/chrome/browser/ui/views/tabs/tab_strip_control_button.h
-@@ -106,6 +106,9 @@
+@@ -109,6 +109,9 @@
    // views::View
    gfx::Size CalculatePreferredSize(
        const views::SizeBounds& available_size) const override;

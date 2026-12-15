@@ -43,7 +43,7 @@
 +#endif  // CHROME_BROWSER_UI_VIEWS_SIDE_PANEL_GLYPHE_ASSISTANT_H_
 --- /dev/null
 +++ b/chrome/browser/ui/views/side_panel/glyphe_assistant.cc
-@@ -0,0 +1,312 @@
+@@ -0,0 +1,363 @@
 +// Helium Glyphe — onglet IA : Claude, ChatGPT, Gemini et Le Chat.
 +#include "chrome/browser/ui/views/side_panel/glyphe_assistant.h"
 +
@@ -55,6 +55,7 @@
 +#include "base/strings/utf_string_conversions.h"
 +#include "base/functional/bind.h"
 +#include "base/memory/raw_ptr.h"
++#include "base/time/time.h"
 +#include "chrome/browser/profiles/profile.h"
 +#include "chrome/browser/ui/actions/chrome_action_id.h"
 +#include "chrome/browser/ui/browser_actions.h"  // nogncheck
@@ -77,7 +78,12 @@
 +#include "ui/color/color_id.h"
 +#include "ui/color/color_provider.h"
 +#include "ui/compositor/layer.h"
++#include "ui/compositor/layer_animator.h"
++#include "ui/compositor/scoped_layer_animation_settings.h"
++#include "ui/gfx/animation/animation.h"
++#include "ui/gfx/animation/tween.h"
 +#include "ui/gfx/geometry/insets.h"
++#include "ui/gfx/geometry/rect.h"
 +#include "ui/gfx/image/image.h"
 +#include "ui/gfx/image/image_skia.h"
 +#include "ui/gfx/image/image_skia_operations.h"
@@ -95,6 +101,7 @@
 +#include "ui/views/controls/webview/webview.h"
 +#include "ui/views/layout/box_layout.h"
 +#include "ui/views/view.h"
++#include "ui/views/view_class_properties.h"
 +#include "url/gurl.h"
 +
 +namespace glyphe {
@@ -191,7 +198,7 @@
 +    auto* header_layout =
 +        header->SetLayoutManager(std::make_unique<views::BoxLayout>(
 +            views::BoxLayout::Orientation::kHorizontal,
-+            gfx::Insets::TLBR(7, 10, 7, 9), 4));
++            gfx::Insets::TLBR(8, 12, 8, 8), 4));
 +    header_layout->set_cross_axis_alignment(
 +        views::BoxLayout::CrossAxisAlignment::kCenter);
 +
@@ -200,11 +207,20 @@
 +    group_ = header->AddChildView(std::make_unique<views::View>());
 +    auto* group = group_.get();
 +    group->SetLayoutManager(std::make_unique<views::BoxLayout>(
-+        views::BoxLayout::Orientation::kHorizontal, gfx::Insets(3), 2));
++        views::BoxLayout::Orientation::kHorizontal, gfx::Insets(2), 2));
 +    group->SetBackground(
 +        views::CreateRoundedRectBackground(ui::kColorSysSurfaceVariant, 10));
 +    group->GetViewAccessibility().SetRole(ax::mojom::Role::kGroup);
 +    group->GetViewAccessibility().SetName(std::u16string(u"Assistant"));
++
++    // Bluelium : pastille active coulissante derrière les boutons.
++    pill_ = group->AddChildView(std::make_unique<views::View>());
++    pill_->SetPaintToLayer();
++    pill_->layer()->SetFillsBoundsOpaquely(false);
++    pill_->SetCanProcessEventsWithinSubtree(false);
++    pill_->SetProperty(views::kViewIgnoredByLayoutKey, true);
++    pill_->SetBackground(views::CreateRoundedRectBackground(
++        kColorTabBackgroundActiveFrameActive, 8));
 +
 +    for (int i = 0; i < kAssistantCount; ++i) {
 +      auto button = std::make_unique<AssistantButton>(
@@ -214,6 +230,8 @@
 +      button->SetHorizontalAlignment(gfx::ALIGN_CENTER);
 +      button->SetBorder(views::CreateEmptyBorder(gfx::Insets::VH(0, 12)));
 +      button->SetMinSize(gfx::Size(0, 28));
++      button->SetPaintToLayer();
++      button->layer()->SetFillsBoundsOpaquely(false);
 +      buttons_[i] = group->AddChildView(std::move(button));
 +    }
 +
@@ -243,6 +261,11 @@
 +    Sync();
 +  }
 +
++  void Layout(PassKey) override {
++    LayoutSuperclass<views::View>(this);
++    PositionPill(/*animate=*/false);
++  }
++
 +  void OnThemeChanged() override {
 +    views::View::OnThemeChanged();
 +    const auto* colors = GetColorProvider();
@@ -269,19 +292,44 @@
 +      web_view->LoadInitialURL(GURL(GetInfo(current).url));
 +      web_views_[current] = body_->AddChildView(std::move(web_view));
 +    }
++    PositionPill(/*animate=*/pill_positioned_);
 +    for (int i = 0; i < kAssistantCount; ++i) {
 +      if (web_views_[i]) {
 +        web_views_[i]->SetVisible(i == current);
 +      }
 +      const bool on = i == current;
-+      buttons_[i]->SetBackground(
-+          on ? views::CreateRoundedRectBackground(
-+                 kColorTabBackgroundActiveFrameActive, 8)
-+             : nullptr);
 +      buttons_[i]->SetEnabledTextColors(
 +          on ? ui::kColorSysOnSurface : ui::kColorSysOnSurfaceVariant);
 +    }
 +    InvalidateLayout();
++  }
++
++  void PositionPill(bool animate) {
++    const int current = CurrentAssistant(profile_);
++    if (!pill_ || !buttons_[current]) {
++      return;
++    }
++    const gfx::Rect target = buttons_[current]->bounds();
++    if (target.IsEmpty()) {
++      return;
++    }
++    if (pill_positioned_ && target == pill_target_) {
++      return;
++    }
++    pill_target_ = target;
++    if (!animate || !pill_positioned_ ||
++        !gfx::Animation::ShouldRenderRichAnimation()) {
++      pill_->layer()->GetAnimator()->StopAnimating();
++      pill_->SetBoundsRect(target);
++      pill_positioned_ = true;
++      return;
++    }
++    ui::ScopedLayerAnimationSettings settings(pill_->layer()->GetAnimator());
++    settings.SetTransitionDuration(base::Milliseconds(150));
++    settings.SetTweenType(gfx::Tween::FAST_OUT_SLOW_IN);
++    settings.SetPreemptionStrategy(
++        ui::LayerAnimator::IMMEDIATELY_ANIMATE_TO_NEW_TARGET);
++    pill_->SetBoundsRect(target);
 +  }
 +
 +  void OnPicked(int index) {
@@ -297,6 +345,9 @@
 +  std::array<raw_ptr<views::WebView>, kAssistantCount> web_views_ = {};
 +  raw_ptr<views::View> group_ = nullptr;
 +  raw_ptr<views::View> separator_ = nullptr;
++  raw_ptr<views::View> pill_ = nullptr;
++  gfx::Rect pill_target_;
++  bool pill_positioned_ = false;
 +  raw_ptr<views::View> body_ = nullptr;
 +  PrefChangeRegistrar registrar_;
 +};
@@ -382,7 +433,7 @@
    V(kLens, kActionSidePanelShowLens, "Lens")                                  \
 --- a/chrome/browser/ui/actions/chrome_action_id.h
 +++ b/chrome/browser/ui/actions/chrome_action_id.h
-@@ -331,6 +331,9 @@
+@@ -335,6 +335,9 @@
    E(kActionSidePanelShowAboutThisSite) \
    E(kActionSidePanelShowAssistant) \
    E(kActionSidePanelShowBookmarks, IDC_SHOW_BOOKMARK_SIDE_PANEL) \
@@ -394,16 +445,16 @@
    E(kActionSidePanelShowCustomizeChromeFooter) \
 --- a/chrome/app/chrome_command_ids.h
 +++ b/chrome/app/chrome_command_ids.h
-@@ -114,6 +114,9 @@
+@@ -121,6 +121,9 @@
  #define IDC_CTRL_S_SHORTCUT             34090
  #define IDC_TOGGLE_ZEN_MODE_TOP_CHROME_PIN 34091
- #define IDC_GLYPHE_TOGGLE_RED_NIGHT     34092
-+#define IDC_GLYPHE_ASSISTANT_CLAUDE     34093
-+#define IDC_GLYPHE_ASSISTANT_CHATGPT    34094
-+#define IDC_GLYPHE_ASSISTANT           34096
+ #define IDC_GLYPHE_TOGGLE_RED_NIGHT     34900
++#define IDC_GLYPHE_ASSISTANT_CLAUDE     34901
++#define IDC_GLYPHE_ASSISTANT_CHATGPT    34902
++#define IDC_GLYPHE_ASSISTANT           34903
+ #define IDC_TOGGLE_ZEN_MODE             34092
  
  // Tab group Commands
- #define IDC_ADD_NEW_TAB_TO_GROUP      34100
 --- a/chrome/browser/ui/accelerator_table.cc
 +++ b/chrome/browser/ui/accelerator_table.cc
 @@ -70,6 +70,10 @@
@@ -428,7 +479,7 @@
  
  #include <stddef.h>
  
-@@ -1336,6 +1338,15 @@
+@@ -1338,6 +1340,15 @@
        BrowserUserEducationInterface::From(browser_)->NotifyNewBadgeFeatureUsed(
            features::kSkillsAndExtensionsAppMenu);
        break;
@@ -444,7 +495,7 @@
      case IDC_SHOW_BOOKMARK_SIDE_PANEL:
        SidePanelUI::From(browser_)->Show(SidePanelEntryId::kBookmarks,
                                          SidePanelOpenTrigger::kAppMenu);
-@@ -2211,6 +2222,9 @@
+@@ -2218,6 +2229,9 @@
    }
  
    command_updater_->UpdateCommandEnabled(IDC_SHOW_BOOKMARK_SIDE_PANEL, true);
@@ -456,7 +507,7 @@
      // Reading list commands.
 --- a/chrome/browser/ui/browser_window/internal/browser_window_features.cc
 +++ b/chrome/browser/ui/browser_window/internal/browser_window_features.cc
-@@ -152,6 +152,7 @@
+@@ -153,6 +153,7 @@
  #include "chrome/browser/ui/views/sharing/sharing_window_controller.h"
  #include "chrome/browser/ui/views/side_panel/bookmarks/bookmarks_side_panel_coordinator.h"
  #include "chrome/browser/ui/views/side_panel/comments/comments_side_panel_coordinator.h"
@@ -464,7 +515,7 @@
  #include "chrome/browser/ui/views/side_panel/history/history_side_panel_coordinator.h"
  #include "chrome/browser/ui/views/side_panel/history_clusters/history_clusters_side_panel_coordinator.h"
  #include "chrome/browser/ui/views/side_panel/reading_list/reading_list_side_panel_coordinator.h"
-@@ -895,6 +896,8 @@
+@@ -905,6 +906,8 @@
      side_panel_coordinator_ =
          GetUserDataFactory().CreateInstance<SidePanelCoordinator>(*browser_,
                                                                    browser);
@@ -496,9 +547,9 @@
 +
 +#include "chrome/browser/ui/views/side_panel/glyphe_assistant.h"  // nogncheck
  
+ #include <array>
  #include <memory>
- #include <optional>
-@@ -436,6 +440,24 @@
+@@ -518,6 +522,24 @@
    Profile* const profile = base::to_address(profile_);
    BrowserWindowInterface* const bwi = base::to_address(bwi_);
  
@@ -525,7 +576,7 @@
                        IDS_BOOKMARK_MANAGER_TITLE,
 --- a/chrome/browser/ui/toolbar/toolbar_pref_names.cc
 +++ b/chrome/browser/ui/toolbar/toolbar_pref_names.cc
-@@ -42,6 +42,15 @@
+@@ -31,6 +31,15 @@
      }
    }
  
@@ -555,7 +606,7 @@
  inline constexpr char kWebKitStandardFontFamily[] =
 --- a/chrome/browser/ui/prefs/prefs_tab_helper.cc
 +++ b/chrome/browser/ui/prefs/prefs_tab_helper.cc
-@@ -432,6 +432,7 @@
+@@ -445,6 +445,7 @@
    registry->RegisterBooleanPref(prefs::kWebKitForceDarkModeEnabled,
                                  force_dark_mode_enabled);
    registry->RegisterBooleanPref(prefs::kGlypheRedNightEnabled, false);
@@ -573,10 +624,10 @@
 +      return Label(IDS_WILDCARD, u"Ouvrir l’onglet IA");
      case IDC_GLYPHE_ASSISTANT_CLAUDE:
 -      return Label(IDS_WILDCARD, u"Ouvrir Claude dans le panneau latéral");
-+      return Label(IDS_WILDCARD, u"Onglet IA : Claude");
++      return Label(IDS_WILDCARD, u"Onglet IA\u00a0: Claude");
      case IDC_GLYPHE_ASSISTANT_CHATGPT:
 -      return Label(IDS_WILDCARD, u"Ouvrir ChatGPT dans le panneau latéral");
-+      return Label(IDS_WILDCARD, u"Onglet IA : ChatGPT");
++      return Label(IDS_WILDCARD, u"Onglet IA\u00a0: ChatGPT");
+     case IDC_TOGGLE_ZEN_MODE:
+       return Label(IDS_SHORTCUT_COMMAND_TOGGLE_ZEN_MODE);
      case IDC_CARET_BROWSING_TOGGLE:
-       return Label(IDS_SETTINGS_ENABLE_CARET_BROWSING_TITLE);
-     case IDC_CLEAR_BROWSING_DATA:

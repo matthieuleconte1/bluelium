@@ -27,7 +27,7 @@
  
  #include <string>
  #include <type_traits>
-@@ -156,12 +166,18 @@
+@@ -155,12 +165,18 @@
  void PinnedActionToolbarButton::AddHighlight() {
    anchor_higlight_ = AddAnchorHighlight();
    GetViewAccessibility().SetCheckedState(ax::mojom::CheckedState::kTrue);
@@ -46,8 +46,8 @@
    UpdateStatusIndicator();
  }
  
-@@ -268,7 +284,51 @@
-   return ToolbarButton::GetIconSize();
+@@ -262,7 +278,51 @@
+   return ToolbarButton::GetIconSize() + icon_size_delta;
  }
  
 +void PinnedActionToolbarButton::UpdateColorsAndInsets() {
@@ -98,7 +98,7 @@
    const std::optional<VectorIcons>& icons = GetVectorIcons();
    // If the button is a cached permanent button the color provider will not be
    // available.
-@@ -312,6 +372,9 @@
+@@ -305,6 +365,9 @@
  
  void PinnedActionToolbarButton::SetActionEngaged(bool action_engaged) {
    action_engaged_ = action_engaged;
@@ -108,7 +108,7 @@
    UpdateFlexPriority();
  }
  
-@@ -320,6 +383,10 @@
+@@ -313,6 +376,10 @@
  }
  
  void PinnedActionToolbarButton::UpdateStatusIndicator() {
@@ -119,7 +119,7 @@
    if (engaged_indicator_style_ ==
        ActionItemEngagedIndicatorStyle::kCircleHighlight) {
      status_indicator_->Hide();
-@@ -474,6 +541,11 @@
+@@ -467,6 +534,11 @@
          views::Button::STATE_NORMAL,
          action_view_->IsIconVisible() ? image_model : ui::ImageModel());
    }

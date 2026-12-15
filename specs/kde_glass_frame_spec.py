@@ -315,10 +315,14 @@ EDITS = [
     ),
     (
         'ui/ozone/platform/wayland/BUILD.gn',
-        '    "//third_party/wayland-protocols:org_kde_kwin_appmenu",\n',
+        # Chromium 159 : la cible de test liste aussi appmenu ; on ancre sur
+        # la ligne suivante de la cible principale.
+        '    "//third_party/wayland-protocols:org_kde_kwin_appmenu",\n'
+        '    "//third_party/wayland-protocols:org_kde_kwin_idle",\n',
         '    "//third_party/wayland-protocols:ext_background_effect_protocol",\n'
         '    "//third_party/wayland-protocols:org_kde_kwin_appmenu",\n'
-        '    "//third_party/wayland-protocols:org_kde_kwin_blur",\n',
+        '    "//third_party/wayland-protocols:org_kde_kwin_blur",\n'
+        '    "//third_party/wayland-protocols:org_kde_kwin_idle",\n',
     ),
     (
         WAYLAND_OBJECT_H,
@@ -482,8 +486,18 @@ EDITS = [
         '      opaque_region_px_.has_value() && opaque_region_px_->empty() &&\n'
         '      GetPlatformWindowState() != PlatformWindowState::kFullScreen &&\n'
         '      !last_window_geometry_dip_.IsEmpty();\n'
+        '  const auto& tiled = applied_state().tiled_edges;\n'
+        '  const bool is_tiled =\n'
+        '      tiled.left || tiled.right || tiled.top || tiled.bottom;\n'
         '  const int radius =\n'
-        '      GetPlatformWindowState() == PlatformWindowState::kNormal ? 10 : 0;\n'
+        '      (GetPlatformWindowState() == PlatformWindowState::kNormal && !is_tiled)\n'
+        '          ? 10\n'
+        '          : 0;\n'
+        '  // Bluelium : KWin place la région de flou dans le repère de la géométrie\n'
+        '  // de fenêtre (déjà décalée des marges d\'ombre CSD de xdg_surface).\n'
+        '  // Passer l\'origine (16, 10) de last_window_geometry_dip_ doublait le\n'
+        '  // décalage et laissait une bande non floutée en haut et à gauche.\n'
+        '  const gfx::Rect blur_rect(last_window_geometry_dip_.size());\n'
         '  if (auto* effect_manager =\n'
         '          connection()->ext_background_effect_manager_v1()) {\n'
         '    if (wants_blur && effect_manager->supports_blur()) {\n'
@@ -493,7 +507,7 @@ EDITS = [
         '      }\n'
         '      if (background_effect_) {\n'
         '        wl_region* region = CreateRoundedBlurRegion(\n'
-        '            connection()->compositor(), last_window_geometry_dip_, radius);\n'
+        '            connection()->compositor(), blur_rect, radius);\n'
         '        background_effect_->SetBlurRegion(region);\n'
         '        if (region) {\n'
         '          wl_region_destroy(region);\n'
@@ -512,7 +526,7 @@ EDITS = [
         '      }\n'
         '      if (blur_) {\n'
         '        wl_region* region = CreateRoundedBlurRegion(\n'
-        '            connection()->compositor(), last_window_geometry_dip_, radius);\n'
+        '            connection()->compositor(), blur_rect, radius);\n'
         '        blur_->SetRegion(region);\n'
         '        blur_->Commit();\n'
         '        if (region) {\n'
@@ -534,10 +548,14 @@ EDITS = [
     ),
     (
         WAYLAND_TOP_CC,
-        '  xdg_toplevel_->SetWindowGeometry(geometry_dip);\n'
+        # Chromium 159 : la géométrie est calculée dans l'appel.
+        '  xdg_toplevel_->SetWindowGeometry(gfx::Rect(\n'
+        '      GetWindowGeometryOriginInWaylandDIP(state), state.geometry_size_dip));\n'
         '}\n',
+        '  const gfx::Rect geometry_dip(GetWindowGeometryOriginInWaylandDIP(state),\n'
+        '                               state.geometry_size_dip);\n'
         '  xdg_toplevel_->SetWindowGeometry(geometry_dip);\n'
-        '  last_window_geometry_dip_ = geometry_dip;\n'
+        '  last_window_geometry_dip_ = geometry_dip;  // Bluelium\n'
         '  UpdateBackgroundBlur();\n'
         '}\n',
     ),
@@ -693,12 +711,20 @@ EDITS = [
         OPAQUE_FRAME_CC,
         '      SkColor background_color =\n'
         '          button_in_top_container ? GetColorProvider()->GetColor(kColorToolbar)\n'
-        '                                  : frame_color;\n',
-        '      SkColor background_color =\n'
-        '          (button_in_top_container ||\n'
-        '           helium::ShouldUseNativeFrameMaterials(GetBrowserView()))\n'
-        '              ? GetColorProvider()->GetColor(kColorToolbar)\n'
-        '              : frame_color;\n',
+        '                                  : frame_color;\n'
+        '      frame_caption_button->SetBackgroundColor(background_color);\n',
+        '      if (helium::ShouldUseNativeFrameMaterials(GetBrowserView()) &&\n'
+        '          ui::HasGlypheGlassTint()) {\n'
+        '        frame_caption_button->SetIconColor(ui::GlypheGlassForeground(\n'
+        '            ui::GlypheGlassTint(GetColorProvider()->GetColor(kColorToolbar))));\n'
+        '      } else {\n'
+        '        SkColor background_color =\n'
+        '            (button_in_top_container ||\n'
+        '             helium::ShouldUseNativeFrameMaterials(GetBrowserView()))\n'
+        '                ? GetColorProvider()->GetColor(kColorToolbar)\n'
+        '                : frame_color;\n'
+        '        frame_caption_button->SetBackgroundColor(background_color);\n'
+        '      }\n',
     ),
     (
         OPAQUE_FRAME_CC,
@@ -717,7 +743,7 @@ EDITS = [
         '        ui::GlypheGlassTint(GetColorProvider()->GetColor(kColorToolbar));\n'
         '    const SkAlpha alpha = static_cast<SkAlpha>(std::lround(\n'
         '        255.f * std::min(1.f, ui::GlypheGlassTintAlpha(base) +\n'
-        '                                  (ShouldPaintAsActive() ? 0.f : 0.08f))));\n'
+        '                                  (ShouldPaintAsActive() ? 0.f : 0.06f))));\n'
         '    canvas->FillRect(GetLocalBounds(), SkColorSetA(base, alpha),\n'
         '                     SkBlendMode::kSrc);\n'
         '    return;\n'
@@ -782,7 +808,7 @@ EDITS = [
         '    const bool dark = color_utils::IsDark(base);\n'
         '    const SkAlpha alpha = static_cast<SkAlpha>(std::lround(\n'
         '        255.f * std::min(1.f, ui::GlypheGlassTintAlpha(base) +\n'
-        '                                  (ShouldPaintAsActive() ? 0.f : 0.08f))));\n'
+        '                                  (ShouldPaintAsActive() ? 0.f : 0.06f))));\n'
         '    canvas->Save();\n'
         '    canvas->sk_canvas()->clipRRect(clip_region, /*do_anti_alias=*/true);\n'
         '    cc::PaintFlags fill;\n'

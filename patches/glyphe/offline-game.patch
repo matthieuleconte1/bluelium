@@ -1,6 +1,6 @@
 --- /dev/null
 +++ b/components/neterror/resources/bluelium_game/packet_game.ts
-@@ -0,0 +1,600 @@
+@@ -0,0 +1,609 @@
 +// Copyright 2026 Bluelium. Use of this source code is governed by the
 +// GPL-3.0 license that can be found in the LICENSE file.
 +
@@ -70,7 +70,7 @@
 +        retryTouch: 'Touchez pour renvoyer',
 +        label: 'Jeu Paquet perdu. Espace pour sauter.',
 +        best: 'MAX',
-+        announce: 'Paquet perdu. Score : ',
++        announce: 'Paquet perdu. Score\u00a0: ',
 +      } :
 +      {
 +        lost: 'Packet lost',
@@ -190,6 +190,15 @@
 +    scheme.addEventListener('change', () => {
 +      this.readColors_();
 +      this.draw_();
++    });
++    // Suivre la couleur de fond injectée dynamiquement par Bluelium.
++    const themeObserver = new MutationObserver(() => {
++      this.readColors_();
++      this.draw_();
++    });
++    themeObserver.observe(document.documentElement, {
++      attributes: true,
++      attributeFilter: ['style'],
 +    });
 +    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 +    this.reducedMotion_ = motion.matches;
@@ -572,10 +581,10 @@
 +    ctx.save();
 +    ctx.textAlign = 'center';
 +    ctx.fillStyle = this.ink_;
-+    ctx.font = '600 15px system-ui, sans-serif';
++    ctx.font = '600 15px "Instrument Sans", system-ui, sans-serif';
 +    ctx.fillText(this.strings_.lost, this.width_ / 2, 58);
-+    ctx.globalAlpha = 0.6;
-+    ctx.font = '13px system-ui, sans-serif';
++    ctx.globalAlpha = 0.78;
++    ctx.font = '13px "Instrument Sans", system-ui, sans-serif';
 +    ctx.fillText(
 +        touch ? this.strings_.retryTouch : this.strings_.retryKeyboard,
 +        this.width_ / 2, 80);
@@ -593,7 +602,7 @@
 +    ctx.fillStyle = this.ink_;
 +    ctx.fillText(score, this.width_ - 4, 16);
 +    if (this.best_ > 0) {
-+      ctx.globalAlpha = 0.5;
++      ctx.globalAlpha = 0.72;
 +      const width = ctx.measureText(score).width;
 +      ctx.fillText(`${this.strings_.best} ${pad(this.best_)}`,
 +                   this.width_ - 16 - width, 16);
@@ -634,7 +643,7 @@
    }
 --- a/components/neterror/resources/neterror.css
 +++ b/components/neterror/resources/neterror.css
-@@ -401,6 +401,33 @@
+@@ -401,6 +401,39 @@
    z-index: 9;
  }
  
@@ -655,8 +664,14 @@
 +  outline: none;
 +}
 +
++@supports (corner-shape: superellipse(1.6)) {
++  .offline .bluelium-packet {
++    corner-shape: superellipse(1.6);
++  }
++}
++
 +.offline .bluelium-packet:focus-visible {
-+  outline: 2px solid var(--google-blue-300);
++  outline: 2px solid currentColor;
 +  outline-offset: 4px;
 +}
 +

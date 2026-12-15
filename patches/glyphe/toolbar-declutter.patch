@@ -51,6 +51,7 @@
      const auto* extension_model =
          static_cast<ExtensionActionViewModel*>(view_model_.get());
 -    SetText(extension_model->GetGlypheBadgeText(web_contents));
+-    label()->SetFontList(gfx::FontList("Instrument Sans, 12px"));
 +    const std::u16string badge =
 +        extension_model->GetGlypheBadgeText(web_contents);
 +    const bool has_badge = !badge.empty();
@@ -58,7 +59,7 @@
 +    // Bluelium : LabelButton::SetText écrase le nom accessible ; le restaurer.
 +    GetViewAccessibility().SetName(
 +        view_model_->GetAccessibleName(web_contents));
-     label()->SetFontList(gfx::FontList("Instrument Sans, 12px"));
++    label()->SetFontList(gfx::FontList("Instrument Sans, Medium 12px"));
      SetEnabledTextColors(kColorToolbarButtonIcon);
 -    SetImageLabelSpacing(4);
 +    SetImageLabelSpacing(has_badge ? 4 : 0);
@@ -74,7 +75,7 @@
      views::InstallRoundRectHighlightPathGenerator(this, gfx::Insets(), 15);
 --- a/chrome/browser/ui/views/extensions/BUILD.gn
 +++ b/chrome/browser/ui/views/extensions/BUILD.gn
-@@ -942,9 +942,12 @@
+@@ -940,9 +940,12 @@
      "//cc/paint",
      "//chrome/browser/ui/color:color_headers",
      "//chrome/browser/user_education",
@@ -104,7 +105,7 @@
    void AnchorAndShowWidgetImmediately(MayBeDangling<views::Widget> widget);
 --- a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
 +++ b/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
-@@ -60,7 +60,11 @@
+@@ -61,7 +61,11 @@
  #include "components/prefs/pref_service.h"
  #include "components/tabs/public/tab_interface.h"
  #include "components/user_education/common/feature_promo/feature_promo_controller.h"
@@ -116,7 +117,7 @@
  #include "extensions/browser/extension_util.h"
  #include "extensions/common/extension_features.h"
  #include "extensions/common/extension_id.h"
-@@ -83,6 +87,31 @@
+@@ -84,6 +88,31 @@
  
  // Bluelium : identifiant du composant uBlock fourni par Helium.
  constexpr char kBlueliumBlockerActionId[] = "blockjmkbacgjkknlgpkjjiijinjdanf";
@@ -148,7 +149,7 @@
  // Bluelium : géométrie de la pastille des extensions (rayon Prism 10 px).
  constexpr int kBlueliumGroupHorizontalPadding = 3;
  constexpr float kBlueliumGroupCornerRadius = 10.0f;
-@@ -371,6 +400,8 @@
+@@ -372,6 +401,8 @@
    for (const auto& icon : icons_) {
      icon.second->UpdateState();
    }
@@ -157,7 +158,7 @@
  
    if (close_side_panel_button_) {
      close_side_panel_button_->UpdateIcon();
-@@ -582,7 +613,7 @@
+@@ -583,7 +614,7 @@
        must_show || (ToolbarActionsModel::CanShowActionsInToolbar(*browser_) &&
                      model_->IsActionPinned(extension_id));
    if (action_view->parent() != this) {
@@ -166,7 +167,7 @@
    } else if (visible) {
      GetAnimatingLayoutManager()->FadeIn(action_view);
    } else {
-@@ -683,6 +714,32 @@
+@@ -684,6 +715,32 @@
    UpdateContainerVisibility();
  }
  
@@ -199,7 +200,7 @@
  // Bluelium : déplacer la vue existante, sans dupliquer l'action uBlock.
  void ExtensionsToolbarDesktop::SetBlueliumBlockerHost(
      views::View* host) {
-@@ -695,6 +752,9 @@
+@@ -696,6 +753,9 @@
      auto owned_blocker = blocker->parent()->RemoveChildViewT(blocker);
      views::View* target = host ? host : this;
      target->AddChildView(std::move(owned_blocker));
@@ -209,7 +210,7 @@
    }
    ReorderAllChildViews();
  }
-@@ -758,6 +818,10 @@
+@@ -760,6 +820,10 @@
            ? bluelium_blocker_host_.get()
            : this;
    icons_.insert({action_id, host->AddChildView(std::move(icon))});
@@ -220,7 +221,7 @@
  }
  
  content::WebContents* ExtensionsToolbarDesktop::GetCurrentWebContents() {
-@@ -922,6 +986,9 @@
+@@ -925,6 +989,9 @@
      // Bluelium : le bouclier peut appartenir à son hôte séparé.
      action_view->parent()->RemoveChildViewT(action_view);
      icons_.erase(action_id);
@@ -232,7 +233,7 @@
    UpdateContainerVisibilityAfterAnimation();
 --- a/chrome/browser/ui/views/toolbar/pinned_action_toolbar_button.cc
 +++ b/chrome/browser/ui/views/toolbar/pinned_action_toolbar_button.cc
-@@ -315,14 +315,17 @@
+@@ -309,14 +309,17 @@
        glyphe_active ? on_seed : colors->GetColor(kColorToolbarButtonIcon);
    const SkColor page_background =
        colors->GetColor(kColorGlyphePageColorButtonBackground);

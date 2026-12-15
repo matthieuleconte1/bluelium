@@ -22,7 +22,7 @@ EDITS = [
   ('chrome/common/chrome_paths_linux.cc',
    '  std::string data_dir_basename = "net.imput.helium";\n',
    '  std::string data_dir_basename = "bluelium";  // Bluelium : profil propre\n'),
-  ('chrome/common/channel_info_posix.cc',
+  ('base/version_info/nix/version_extra_utils.cc',
    '  return "helium.desktop";\n',
    '  return "bluelium.desktop";  // Bluelium : nom d\'application propre\n'),
   ('chrome/browser/shell_integration_linux.cc',
