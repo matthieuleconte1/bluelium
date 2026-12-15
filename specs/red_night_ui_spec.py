@@ -189,7 +189,8 @@ EDITS = [
    '  }\n'),
   ('chrome/browser/ui/color/chrome_color_mixers.cc',
    '#include "chrome/browser/ui/color/chrome_color_mixers.h"\n',
-   '#include "chrome/browser/ui/color/chrome_color_mixers.h"\n\n'
+   '#include "chrome/browser/ui/color/chrome_color_mixers.h"\n'
+   '#include "chrome/browser/ui/color/chrome_color_id.h"\n\n'
    '#include <initializer_list>\n\n#include "ui/color/color_mixer.h"\n#include "ui/color/color_provider.h"\n#include "ui/color/color_recipe.h"\n#include "ui/color/glyphe_red_night.h"\n'),
 
   ('chrome/browser/ui/views/frame/contents_web_view.cc',
