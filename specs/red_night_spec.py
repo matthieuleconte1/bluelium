@@ -5,11 +5,13 @@ WARM_FILTER = """void ContentsWebView::UpdateGlypheRedNight() {
   // Bluelium : point d'intégration OLED, indépendant du filtre des pages.
   ui::Layer* page_layer = layer();
 #if defined(USE_AURA)
-  // Bluelium : secours Linux si le flag de gestion des calques est désactivé.
-  if (!holder()->layer_managed_by_views()) {
-    content::WebContents* contents = web_contents();
-    gfx::NativeView native_view = contents ? contents->GetNativeView() : nullptr;
-    page_layer = native_view ? native_view->layer() : nullptr;
+  // Bluelium : sur Linux/Windows (Aura), le calque du contenu web est celui
+  // de la vue native ; repli sur layer() si la vue n'est pas encore attachée.
+  if (content::WebContents* contents = web_contents()) {
+    if (gfx::NativeView native_view = contents->GetNativeView();
+        native_view && native_view->layer()) {
+      page_layer = native_view->layer();
+    }
   }
 #endif
   if (!page_layer) {
