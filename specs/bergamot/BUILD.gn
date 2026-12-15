@@ -1,0 +1,30 @@
+# Bluelium : page du moteur de traduction hors ligne (Bergamot).
+# bergamot-translator.js vient de Firefox (MPL-2.0), voir README.chromium.
+import("//tools/grit/grit_rule.gni")
+import("//ui/webui/resources/tools/generate_grd.gni")
+
+generate_grd("bergamot_grd") {
+  out_grd = "$target_gen_dir/bergamot_resources.grd"
+  grd_prefix = "bergamot"
+  resource_path_prefix = "bergamot"
+  input_files = [
+    "bergamot-translator.js",
+    "index.html",
+    "moteur.js",
+  ]
+  input_files_base_dir = rebase_path(".", "//")
+}
+
+grit("bergamot") {
+  source = "$target_gen_dir/bergamot_resources.grd"
+  enable_input_discovery_for_gn_analyze = false
+  use_brotli = true
+  output_dir = "$target_gen_dir/resources"
+  outputs = [
+    "grit/bergamot_resources.h",
+    "grit/bergamot_resources_map.cc",
+    "grit/bergamot_resources_map.h",
+    "bergamot_resources.pak",
+  ]
+  deps = [ ":bergamot_grd" ]
+}
