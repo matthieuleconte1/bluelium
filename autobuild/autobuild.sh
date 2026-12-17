@@ -312,15 +312,20 @@ elif [ -n "${GH_TOKEN:-}" ]; then
     gh release upload "v$VERSION" "${ASSETS[@]}" --repo "$REPO" --clobber \
       || fail "mise à jour de la release GitHub échouée pour $VERSION"
     # Une pré-version de test de la même série devient la release normale.
-    gh release edit "v$VERSION" --repo "$REPO" --prerelease=false --latest >/dev/null \
+    BODY=$(python3 "$B/tools/release-body.py" "$VERSION" "$B" \
+           --serie "$SERIE" --nom "$(python3 "$B/tools/couleur.py" "$B" --nom)" \
+           --plateforme "Linux x86_64 & arm64")
+    gh release edit "v$VERSION" --repo "$REPO" --prerelease=false --latest \
+       --title "Bluelium $VERSION" --notes "$BODY" >/dev/null \
       || echo "release v$VERSION : statut pré-version non retiré"
   else
+    BODY=$(python3 "$B/tools/release-body.py" "$VERSION" "$B" \
+           --serie "$SERIE" --nom "$(python3 "$B/tools/couleur.py" "$B" --nom)" \
+           --plateforme "Linux x86_64 & arm64")
     gh release create "v$VERSION" "${ASSETS[@]}" \
        --repo "$REPO" \
        --title "Bluelium $VERSION" \
-       --notes "Construit automatiquement sur Helium $TAG (Chromium $(cat "$W/chromium_version.txt" 2>/dev/null || echo '?')), série $SERIE ($(python3 "$B/tools/couleur.py" "$B" --nom)), paquet $PATCH_ID. Linux x86_64 ; arm64 (aarch64) ajouté quelques heures après.
-
-Installation et mise à jour automatique : voir le README." \
+       --notes "$BODY" \
       || fail "publication de la release GitHub échouée pour $VERSION"
   fi
 else

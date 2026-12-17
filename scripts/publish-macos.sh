@@ -48,13 +48,12 @@ elif gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
   gh release upload "$TAG" "$DMG" "$DMG.sha256" --repo "$REPO" --clobber
   echo "Release $TAG mise à jour"
 else
+  BODY=$(python3 "$B/tools/release-body.py" "$VERSION" "$B" \
+         --serie "$SERIE" --nom "$NOM" \
+         --plateforme "macOS $ARCH (signé, mises à jour Sparkle)")
   gh release create "$TAG" "$DMG" "$DMG.sha256" --repo "$REPO" \
     --latest=false --title "Bluelium $VERSION (macOS)" \
-    --notes "Construit sur Helium macOS ${VERSION%%-*}, série $SERIE ($NOM). macOS $ARCH, signé avec le certificat auto-signé Bluelium.
-
-Notes de version : docs/patch-notes/$VERSION.html
-
-Installation : voir le README. Les versions suivantes s'installent ensuite toutes seules (Sparkle)."
+    --notes "$BODY"
   echo "Release $TAG publiée"
 fi
 

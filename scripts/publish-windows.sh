@@ -50,13 +50,12 @@ elif gh release view "v$VERSION-windows" --repo "$REPO" >/dev/null 2>&1; then
   echo "Release $TAG mise à jour"
 else
   TAG="v$VERSION-windows"
+  BODY=$(python3 "$B/tools/release-body.py" "$VERSION" "$B" \
+         --serie "$SERIE" --nom "$NOM" \
+         --plateforme "Windows x64 (installateur + mises à jour signées EdDSA)")
   gh release create "$TAG" "${ASSETS[@]}" --repo "$REPO" \
     --latest=false ${PRERELEASE:+--prerelease} --title "Bluelium $VERSION (Windows)" \
-    --notes "Construit sur Helium Windows ${VERSION%%-*}, série $SERIE ($NOM). Windows x64, non signé : SmartScreen demande une confirmation au premier lancement.
-
-Notes de version : docs/patch-notes/$VERSION.html
-
-Installation : voir le README. Mise à jour automatique intégrée (vérifiée par la signature EdDSA de Bluelium)."
+    --notes "$BODY"
   echo "Release $TAG publiée"
 fi
 
