@@ -73,9 +73,11 @@ Helium a ajouté une traduction complète sans moteur, dans les patches de
 4. **Animation** des passages traduits, dans `helium_translate.js`, au
    moment où une traduction est posée (`segment.set` à la réception, pas à
    la restauration de l'original) :
-   - l'élément parent du texte reçoit un léger surlignage, dans la teinte
-     d'accent de la page, sinon le bleu Bluelium ; il s'estompe en 900 ms
-     environ, avec un court fondu du texte (opacité 0,4 → 1) ;
+   - l'élément parent du texte se révèle de gauche à droite en sortant du
+     flou (balayage : masque en dégradé animé et flou 5 px → 0, 820 ms), avec
+     un halo dans la teinte d'accent de la page, sinon le bleu Bluelium ; un
+     élément plus haut que deux écrans n'a qu'un fondu (variante choisie sur
+     prototype le 19 décembre 2026) ;
    - un élément n'est animé qu'une fois par traduction, même s'il reçoit
      plusieurs segments ;
    - l'animation passe par l'API Web Animations (`element.animate`), sans

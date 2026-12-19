@@ -1,13 +1,15 @@
-"""Bluelium : animation discrète des passages traduits dans helium_translate.js.
+"""Bluelium : balayage des passages traduits dans helium_translate.js.
 
 Lorsqu'un segment de texte traduit est appliqué sur la page (`applySegment`),
-son élément parent reçoit un léger surlignage (teinte d'accent de la page ou
-bleu Bluelium `#3b82f6`) qui s'estompe en 900 ms avec un court fondu du texte
-(opacité 0,4 -> 1).
+son élément parent se révèle de gauche à droite en sortant du flou, avec un
+halo dans la teinte d'accent de la page (sinon le bleu Bluelium `#3b82f6`) qui
+s'éteint en 820 ms. Le balayage passe par un masque en dégradé animé
+(`mask-position`) et un flou `blur(5px) -> 0`. Un élément plus haut que deux
+écrans n'a qu'un fondu d'opacité (flou trop coûteux).
 
 Respecte strictement :
 - Web Animations API uniquement (`element.animate`), sans toucher au CSS ni aux
-  classes de la page ;
+  classes de la page ; rien ne reste une fois l'animation finie ;
 - un élément n'est animé qu'une fois par session de traduction (`WeakSet`) ;
 - aucune animation si `prefers-reduced-motion: reduce` ;
 - aucune animation lors du retour à l'original (`restoreOriginal`) ;
@@ -86,12 +88,6 @@ EDITS = [
         '    highlightRgb = isUsefulAccent(candidate) ? candidate : [59, 130, 246];\n'
         '    return highlightRgb;\n'
         '  }\n\n'
-        '  function blendColor(base, tint, alpha) {\n'
-        '    const r = Math.round(tint[0] * alpha + base[0] * (1 - alpha));\n'
-        '    const g = Math.round(tint[1] * alpha + base[1] * (1 - alpha));\n'
-        '    const b = Math.round(tint[2] * alpha + base[2] * (1 - alpha));\n'
-        '    return \'rgb(\' + r + \', \' + g + \', \' + b + \')\';\n'
-        '  }\n\n'
         '  function animateTranslatedSegment(segment) {\n'
         '    if (!(segment.key instanceof Node)) {\n'
         '      return;\n'
@@ -107,39 +103,43 @@ EDITS = [
         '    }\n'
         '    const tag = element.tagName ? element.tagName.toUpperCase() : \'\';\n'
         '    if (tag === \'TITLE\' || tag === \'HEAD\' || tag === \'HTML\' ||\n'
-        '        tag === \'OPTION\') {\n'
+        '        tag === \'BODY\' || tag === \'OPTION\') {\n'
         '      return;\n'
         '    }\n'
         '    animatedElements.add(element);\n'
         '    try {\n'
         '      const tint = getHighlightRgb();\n'
-        '      const baseStyle = getComputedStyle(element).backgroundColor;\n'
-        '      const baseAlphaMatch =\n'
-        '          /^rgba\\(\\s*\\d+\\s*,\\s*\\d+\\s*,\\s*\\d+\\s*,\\s*([0-9.]+)\\s*\\)$/i\n'
-        '              .exec(baseStyle);\n'
-        '      const isTransparent = !baseStyle || baseStyle === \'transparent\' ||\n'
-        '          (baseAlphaMatch && Number(baseAlphaMatch[1]) === 0);\n'
-        '      let startBg = \'rgba(\' + tint[0] + \', \' + tint[1] + \', \' +\n'
-        '          tint[2] + \', 0.22)\';\n'
-        '      let endBg = \'rgba(\' + tint[0] + \', \' + tint[1] + \', \' +\n'
-        '          tint[2] + \', 0)\';\n'
-        '      if (!isTransparent) {\n'
-        '        const baseRgb = parseRgbColor(baseStyle);\n'
-        '        if (baseRgb) {\n'
-        '          startBg = blendColor(baseRgb, tint, 0.22);\n'
-        '          endBg = baseStyle;\n'
-        '        }\n'
+        '      const rgb = tint[0] + \', \' + tint[1] + \', \' + tint[2];\n'
+        '      const glow = \'0 0 14px rgba(\' + rgb + \', 0.55)\';\n'
+        '      const glowOff = \'0 0 0px rgba(\' + rgb + \', 0)\';\n'
+        '      const ease = \'cubic-bezier(0.33, 0, 0.2, 1)\';\n'
+        '      const rect = element.getBoundingClientRect();\n'
+        '      if (rect.height > window.innerHeight * 2) {\n'
+        '        // Too large to blur cheaply: a plain fade.\n'
+        '        element.animate([{opacity: 0.4}, {opacity: 1}],\n'
+        '                        {duration: 500, easing: ease});\n'
+        '        return;\n'
         '      }\n'
+        '      // Sweep: a gradient mask slides from right to left, so the\n'
+        '      // translated text appears left to right as it comes into focus.\n'
+        '      const mask = \'linear-gradient(90deg, #000 33%, \' +\n'
+        '          \'rgba(0, 0, 0, 0.25) 46%, transparent 62%)\';\n'
         '      element.animate([\n'
-        '        {opacity: 0.4, backgroundColor: startBg, offset: 0},\n'
-        '        {opacity: 1, backgroundColor: startBg, offset: 0.22},\n'
-        '        {opacity: 1, backgroundColor: endBg, offset: 1},\n'
-        '      ], {\n'
-        '        duration: 900,\n'
-        '        easing: \'cubic-bezier(0.22, 1, 0.36, 1)\',\n'
-        '      });\n'
+        '        {\n'
+        '          maskImage: mask, webkitMaskImage: mask,\n'
+        '          maskSize: \'300% 100%\', webkitMaskSize: \'300% 100%\',\n'
+        '          maskPosition: \'100% 0\', webkitMaskPosition: \'100% 0\',\n'
+        '          filter: \'blur(5px)\', textShadow: glow,\n'
+        '        },\n'
+        '        {\n'
+        '          maskImage: mask, webkitMaskImage: mask,\n'
+        '          maskSize: \'300% 100%\', webkitMaskSize: \'300% 100%\',\n'
+        '          maskPosition: \'0% 0\', webkitMaskPosition: \'0% 0\',\n'
+        '          filter: \'blur(0px)\', textShadow: glowOff,\n'
+        '        },\n'
+        '      ], {duration: 820, easing: ease});\n'
         '    } catch (_) {\n'
-        '      // Never let a highlight animation interfere with translation.\n'
+        '      // Never let an animation interfere with translation.\n'
         '    }\n'
         '  }\n',
     ),
