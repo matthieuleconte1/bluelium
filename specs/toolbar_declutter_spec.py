@@ -179,13 +179,19 @@ EDITS = [
      '}\n'),
 
     (ETD_CC,
-     '  for (const auto& icon : icons_) {\n'
-     '    icon.second->UpdateState();\n'
+     '      action_view->UpdateState();\n'
+     '      if (was_invalidated()) {\n'
+     '        return;\n'
+     '      }\n'
+     '    }\n'
      '  }\n'
      '\n'
      '  if (close_side_panel_button_) {\n',
-     '  for (const auto& icon : icons_) {\n'
-     '    icon.second->UpdateState();\n'
+     '      action_view->UpdateState();\n'
+     '      if (was_invalidated()) {\n'
+     '        return;\n'
+     '      }\n'
+     '    }\n'
      '  }\n'
      '  // Bluelium : masquer le bouclier sur les pages internes et erreurs.\n'
      '  UpdateBlueliumBlockerVisibility();\n'
