@@ -1,0 +1,60 @@
+# Bluelium : publie les notes de version sur GitHub Pages.
+#
+# Sert docs/patch-notes/ à https://matthieuleconte1.github.io/bluelium/patch-notes/
+# (adresse utilisée par « Quoi de neuf » dans le navigateur, whats_new_spec.py,
+# et par le corps des releases, tools/release-body.py). Seules les notes de
+# version sont publiées, pas le reste de docs/. La racine du site renvoie vers
+# la page la plus récente.
+name: Notes de version (Pages)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/patch-notes/**'
+      - '.github/workflows/patch-notes-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Site
+        run: |
+          mkdir -p _site/patch-notes
+          cp docs/patch-notes/*.html _site/patch-notes/
+          rm -f _site/patch-notes/modele.html
+          # Page la plus récente : tri par numéro de version.
+          DERNIERE=$(ls _site/patch-notes | sort -V | tail -1)
+          for f in _site/index.html _site/patch-notes/index.html; do
+            cat > "$f" <<EOF
+          <!doctype html>
+          <meta charset="utf-8">
+          <title>Bluelium : notes de version</title>
+          <meta http-equiv="refresh" content="0; url=/bluelium/patch-notes/$DERNIERE">
+          <a href="/bluelium/patch-notes/$DERNIERE">Notes de version de Bluelium</a>
+          EOF
+          done
+          touch _site/.nojekyll
+          ls -R _site
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploiement
+        uses: actions/deploy-pages@v4
