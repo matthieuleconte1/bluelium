@@ -82,9 +82,11 @@ EDITS = [
   ('chrome/browser/ui/views/tabs/tab.cc',
    'void Tab::OnPaint(gfx::Canvas* canvas) {\n'
    '  tab_style_views()->PaintTab(canvas);\n'
+   '  container_accent_->Paint(canvas, *this, *tab_style_views(), IsActive());\n'
    '}\n',
    'void Tab::OnPaint(gfx::Canvas* canvas) {\n'
    '  tab_style_views()->PaintTab(canvas);\n'
+   '  container_accent_->Paint(canvas, *this, *tab_style_views(), IsActive());\n'
    '\n'
    '  // Glyphe : onglet combiné de la vue divisée (segment actif + icône).\n'
    '  if (!split().has_value() || !GetColorProvider()) {\n'
