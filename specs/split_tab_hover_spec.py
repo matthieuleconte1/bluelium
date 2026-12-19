@@ -236,10 +236,12 @@ EDITS = [
   (TABS + 'tab.cc',
    'void Tab::OnPaint(gfx::Canvas* canvas) {\n'
    '  tab_style_views()->PaintTab(canvas);\n'
+   '  container_accent_->Paint(canvas, *this, *tab_style_views(), IsActive());\n'
    '\n'
    '  // Glyphe : onglet combiné de la vue divisée (segment actif + icône).\n',
    'void Tab::OnPaint(gfx::Canvas* canvas) {\n'
    '  tab_style_views()->PaintTab(canvas);\n'
+   '  container_accent_->Paint(canvas, *this, *tab_style_views(), IsActive());\n'
    '\n'
    '  // Bluelium : indicateur de cible pour diviser en superposant deux onglets.\n'
    '  if (bluelium_split_hover_highlight_ && GetColorProvider()) {\n'
