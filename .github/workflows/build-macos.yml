@@ -382,6 +382,11 @@ jobs:
           set -euo pipefail
           . paquet/meta.env
           PAGE="docs/patch-notes/$VERSION.html"
+          # Mise à jour Helium seule (même série) : la page de la série suffit,
+          # avec docs/helium/$VERSION.md pour les changements de Helium.
+          if [ ! -f "$PAGE" ] && [ -f "docs/helium/$VERSION.md" ]; then
+            PAGE=$(python3 tools/page-notes.py "$VERSION" . || echo "$PAGE")
+          fi
           if [ ! -f "$PAGE" ]; then
             # Règle d'AGENTS.md : pas de publication sans la page validée.
             echo "Page $PAGE absente de main : paquet gardé dans le run, pas publié." | tee -a "$GITHUB_STEP_SUMMARY"

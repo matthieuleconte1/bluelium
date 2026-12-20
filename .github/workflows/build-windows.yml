@@ -204,6 +204,11 @@ jobs:
           . paquet/meta.env
           PAGE="docs/patch-notes/$VERSION.html"
           git fetch --quiet origin main
+          # Mise à jour Helium seule (même série) : page de la série, avec
+          # docs/helium/$VERSION.md pour les changements de Helium.
+          if git cat-file -e "origin/main:docs/helium/$VERSION.md" 2>/dev/null; then
+            PAGE=$(python3 tools/page-notes.py "$VERSION" . --ref origin/main || echo "$PAGE")
+          fi
           git show "origin/main:$PAGE" > "$RUNNER_TEMP/page.html" 2>/dev/null \
             || { echo "::error::$PAGE absente de main (règle d'AGENTS.md)"; exit 1; }
           grep -qi windows "$RUNNER_TEMP/page.html" \

@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'docs/patch-notes/**'
+      - 'docs/helium/**'
       - '.github/workflows/patch-notes-pages.yml'
   workflow_dispatch:
 
@@ -38,6 +39,22 @@ jobs:
           mkdir -p _site/patch-notes
           cp docs/patch-notes/*.html _site/patch-notes/
           rm -f _site/patch-notes/modele.html
+          # Mise à jour Helium seule (docs/helium/<version>.md, même série) :
+          # pas de page à elle ; « Quoi de neuf » ouvre <version>.html, qui
+          # renvoie vers la page de la série.
+          for n in docs/helium/*.md; do
+            [ -f "$n" ] || continue
+            v=$(basename "$n" .md)
+            [ -f "_site/patch-notes/$v.html" ] && continue
+            serie=$(python3 tools/page-notes.py "$v" .) || continue
+            cat > "_site/patch-notes/$v.html" <<EOF
+          <!doctype html>
+          <meta charset="utf-8">
+          <title>Bluelium $v</title>
+          <meta http-equiv="refresh" content="0; url=/bluelium/patch-notes/$(basename "$serie")">
+          <a href="/bluelium/patch-notes/$(basename "$serie")">Nouveautés de Bluelium</a>
+          EOF
+          done
           # Page la plus récente : tri par numéro de version.
           DERNIERE=$(ls _site/patch-notes | sort -V | tail -1)
           for f in _site/index.html _site/patch-notes/index.html; do

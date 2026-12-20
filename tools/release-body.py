@@ -2,6 +2,10 @@
 """Bluelium : génère le corps Markdown d'une release GitHub à partir de sa page
 de notes de version (docs/patch-notes/<version>.html).
 
+Mise à jour Helium seule (même série, même couleur) : pas de nouvelle page.
+La page de la série est reprise (tools/page-notes.py) et les changements
+notables de Helium, écrits dans docs/helium/<version>.md, viennent en tête.
+
 Usage :
   tools/release-body.py <version> [dépôt] [--serie <sha>] [--nom <nom>] [--plateforme <texte>]
 
@@ -96,10 +100,31 @@ def main() -> None:
   plateforme = opts.get("--plateforme", "")
   helium_tag = version.split("-", 1)[0]
 
-  page = repo / "docs" / "patch-notes" / f"{version}.html"
+  sys.path.insert(0, str(repo / "tools"))
+  page_notes = __import__("page-notes")
+  rel = page_notes.page_pour(version, repo)
+  page = repo / rel if rel else repo / "docs" / "patch-notes" / f"{version}.html"
+  page_version = page.stem
   lines = []
 
-  if page.is_file():
+  if page_version != version:
+    # Mise à jour Helium seule : changements de Helium, puis rappel de la série.
+    lines.append(f"Mise à jour de la base vers Helium {helium_tag}. Les fonctions Bluelium sont celles de la {page_version}.")
+    lines.append("")
+    notes = repo / "docs" / "helium" / f"{version}.md"
+    if notes.is_file():
+      lines.append(f"## Helium {helium_tag}")
+      lines.append("")
+      lines.append(notes.read_text(encoding="utf-8").strip())
+      lines.append("")
+
+  if page.is_file() and page_version != version:
+    lines.append(
+        f"📖 **[Nouveautés de la série ({page_version})]({PAGES_PREFIX}{page_version}.html)**"
+    )
+    lines.append("")
+    base_txt = f"Basé sur Helium {helium_tag}"
+  elif page.is_file():
     info = extract_page(page)
     if info["lede"]:
       lines.append(info["lede"])

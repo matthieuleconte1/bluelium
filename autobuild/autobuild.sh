@@ -157,7 +157,10 @@ fi
 # Règle d'AGENTS.md : pas de release sans sa page de patch note validée.
 # Tant qu'elle n'est pas dans la branche, rien n'est construit ni publié ;
 # le passage suivant construit dès qu'elle y est.
-if [ "${PUBLISH:-1}" = 1 ] && [ ! -f "$B/docs/patch-notes/$VERSION.html" ]; then
+# Mise à jour Helium seule (même série) : la page de la série suffit, avec
+# docs/helium/$VERSION.md pour les changements de Helium.
+if [ "${PUBLISH:-1}" = 1 ] && [ ! -f "$B/docs/patch-notes/$VERSION.html" ] \
+   && ! { [ -f "$B/docs/helium/$VERSION.md" ] && python3 "$B/tools/page-notes.py" "$VERSION" "$B" >/dev/null; }; then
   echo "En attente : docs/patch-notes/$VERSION.html absente de $BRANCH ($VERSION ni construit ni publié)."
   status idle "$VERSION en attente de sa page de patch note"
   exit 0
