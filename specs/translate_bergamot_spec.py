@@ -4,7 +4,7 @@ Ajoute le moteur « Sur l'appareil » au fournisseur de translate_provider_spec,
 et en fait le moteur par défaut :
 - le moteur Bergamot (WebAssembly, celui de Firefox) tourne dans une page
   cachée chrome://bluelium-traduction/ ; le texte des pages ne quitte pas la
-  machine, donc Helium propose la traduction automatiquement (IsOnDevice) ;
+  machine, donc Helium propose la traduction automatiquement (SendsTextOffDevice faux) ;
 - à la première traduction d'une langue, le moteur (5 Mo) et le modèle de la
   paire (~40 Mo) sont téléchargés depuis Mozilla (Remote Settings) et vérifiés
   par SHA-256, dans <profil utilisateur>/Bluelium Traduction/ ;
@@ -50,12 +50,12 @@ EDITS = [
      '    return true;\n'
      '  }\n'),
     (PROVIDER,
-     'bool BlueliumTranslationProvider::IsOnDevice() const {\n'
-     '  return false;\n'
+     'bool BlueliumTranslationProvider::SendsTextOffDevice() const {\n'
+     '  return true;\n'
      '}\n',
-     'bool BlueliumTranslationProvider::IsOnDevice() const {\n'
+     'bool BlueliumTranslationProvider::SendsTextOffDevice() const {\n'
      '  // Bergamot : le texte reste sur la machine.\n'
-     '  return ReadConfig().provider == "bergamot";\n'
+     '  return ReadConfig().provider != "bergamot";\n'
      '}\n'),
     (PROVIDER,
      'TranslationBatchLimits BlueliumTranslationProvider::GetBatchLimits() const {\n'

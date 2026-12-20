@@ -44,7 +44,7 @@ class BlueliumTranslationProvider : public TranslationProvider {
 
   // TranslationProvider:
   bool IsAvailable() const override;
-  bool IsOnDevice() const override;
+  bool SendsTextOffDevice() const override;
   TranslationBatchLimits GetBatchLimits() const override;
   std::unique_ptr<TranslationSession> StartSession(const GURL& url) override;
 };
@@ -682,8 +682,8 @@ bool BlueliumTranslationProvider::IsAvailable() const {
   return false;
 }
 
-bool BlueliumTranslationProvider::IsOnDevice() const {
-  return false;
+bool BlueliumTranslationProvider::SendsTextOffDevice() const {
+  return true;
 }
 
 TranslationBatchLimits BlueliumTranslationProvider::GetBatchLimits() const {
