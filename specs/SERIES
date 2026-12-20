@@ -94,3 +94,4 @@ surfaces.patch                surfaces_spec.py
 segmented.patch               segmented_spec.py
 pages.patch                   pages_spec.py
 shimmer-entrance.patch        shimmer_entrance_spec.py
+startup-haptics.patch         startup_haptics_spec.py
