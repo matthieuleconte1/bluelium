@@ -129,8 +129,8 @@ EDITS = [('chrome/browser/ui/cocoa/history_overlay_controller_unittest.mm',
   '    "animation_export.h",',
   '    "animation_export.h",\n    "bluelium_motion.h",'),
  ('chrome/browser/ui/views/frame/BUILD.gn',
-  '  sources = [ "browser_view.cc" ]',
-  '  sources = [ "browser_view.cc" ]\n'
+  '    "browser_view.cc",\n  ]\n  public_deps = [ ":browser_view_header" ]',
+  '    "browser_view.cc",\n  ]\n  public_deps = [ ":browser_view_header" ]\n'
   '  # Bluelium : le contenu Cocoa reste hors des blocs Linux/Aura.\n'
   '  if (is_mac) {\n'
   '    sources += [ "bluelium_motion_mac.h", "bluelium_motion_mac.mm" ]\n'
