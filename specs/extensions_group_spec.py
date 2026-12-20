@@ -57,7 +57,7 @@ EDITS = [
      '// Bluelium : identifiant du composant uBlock fourni par Helium.\n'
      'constexpr char kBlueliumBlockerActionId[] = "blockjmkbacgjkknlgpkjjiijinjdanf";\n'
      '// Bluelium : géométrie de la pastille des extensions (rayon Prism 10 px).\n'
-     'constexpr int kBlueliumGroupHorizontalPadding = 3;\n'
+     'constexpr int kBlueliumGroupHorizontalPadding = 4;\n'
      'constexpr float kBlueliumGroupCornerRadius = 10.0f;\n'),
     (E,
      '  GetTargetLayoutManager()->SetDefault(views::kMarginsKey,\n'

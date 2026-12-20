@@ -6,8 +6,9 @@ pastille :
 - coins intérieurs carrés, l'espace de 7 px entre elles comblé ;
 - icône « vertical_split » de 14 px à la jonction, dessinée pour moitié par
   chaque onglet (chacun est découpé à ses bornes) ;
-- côté actif : segment teinté (couleur primaire à 10 %), 3 px dans la
-  pastille, rayon 6, arrêté à 3 px de l'icône ;
+- dans la paire active : côté actif en carte avec ombre fine, autre côté
+  teinté à 8 % (sélecteur segmenté unifié), 2 px dans la pastille, rayon 6,
+  arrêté à 3 px de l'icône ;
 - contenu des deux moitiés décalé pour rester dans son segment
   (favicon à 5 px du bord du segment, titre arrêté à 9 px).
 """
@@ -77,7 +78,9 @@ EDITS = [
    '#include "cc/paint/paint_flags.h"\n'
    '#include "components/vector_icons/vector_icons.h"\n'
    '#include "ui/color/color_id.h"\n'
-   '#include "ui/color/color_provider.h"\n'),
+   '#include "ui/color/color_provider.h"\n'
+   '#include "ui/gfx/shadow_value.h"\n'
+   '#include "ui/gfx/skia_paint_util.h"\n'),
 
   ('chrome/browser/ui/views/tabs/tab.cc',
    'void Tab::OnPaint(gfx::Canvas* canvas) {\n'
@@ -108,7 +111,10 @@ EDITS = [
    '  constexpr float kIconGap = 4.0f;\n'
    '  const float half_zone = kIconSize / 2 + kIconGap;\n'
    '\n'
-   '  if (IsActive() && controller_->IsActiveTab(this)) {\n'
+   '  // Bluelium : dans la paire active, le côté actif est une carte avec une\n'
+   '  // ombre fine, l\'autre côté est teinté (sélecteur segmenté unifié).\n'
+   '  if (IsActive()) {\n'
+   '    const bool focused = controller_->IsActiveTab(this);\n'
    '    gfx::RectF segment = pill;\n'
    '    segment.Inset(kInset);\n'
    '    if (is_left) {\n'
@@ -119,10 +125,17 @@ EDITS = [
    '      segment.set_width(right - segment.x());\n'
    '    }\n'
    '    if (!segment.IsEmpty()) {\n'
+   '      const TabStyle::TabColors colors =\n'
+   '          tab_style_views()->CalculateTargetColors();\n'
    '      cc::PaintFlags flags;\n'
    '      flags.setAntiAlias(true);\n'
-   '      flags.setColor(SkColorSetA(\n'
-   '          GetColorProvider()->GetColor(ui::kColorSysPrimary), 0x1A));\n'
+   '      if (focused) {\n'
+   '        flags.setLooper(gfx::CreateShadowDrawLooper({gfx::ShadowValue(\n'
+   '            gfx::Vector2d(0, 1), 2, SkColorSetA(SK_ColorBLACK, 0x24))}));\n'
+   '        flags.setColor(colors.background_color);\n'
+   '      } else {\n'
+   '        flags.setColor(SkColorSetA(colors.foreground_color, 0x14));\n'
+   '      }\n'
    '      canvas->DrawRoundRect(segment, 6.0f, flags);\n'
    '    }\n'
    '  }\n'
