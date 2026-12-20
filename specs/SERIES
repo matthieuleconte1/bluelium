@@ -90,3 +90,4 @@ assistant-picker.patch        assistant_picker_spec.py
 whats-new.patch               whats_new_spec.py
 auto-pip.patch                auto_pip_spec.py
 toggle.patch                  toggle_spec.py
+surfaces.patch                surfaces_spec.py
