@@ -231,6 +231,18 @@ EDITS = [
    '      ui::NativeTheme::GetInstanceForNativeUi()->NotifyOnNativeThemeUpdated();\n'
    '      UpdateGlyphePageColor();\n'
    '    }\n'),
+  # browser_view.h inclut (via organizer_panel_controller.h) un en-tête mojom
+  # généré : sans cette dépendance, contents_web_view.o peut être compilé avant.
+  ('chrome/browser/ui/views/frame/BUILD.gn',
+   '    "//chrome/browser/ui/views:status_bubble",\n'
+   '    "//chrome/browser/ui/views/animations",\n'
+   '    "//components/tabs:public",\n'
+   '    "//components/web_modal",\n',
+   '    "//chrome/browser/ui/views:status_bubble",\n'
+   '    "//chrome/browser/ui/views/animations",\n'
+   '    "//components/site_engagement/core/mojom:mojo_bindings",\n'
+   '    "//components/tabs:public",\n'
+   '    "//components/web_modal",\n'),
   (CWV + '.cc',
    '#include "chrome/browser/ui/views/frame/contents_web_view.h"\n',
    '#include "chrome/browser/ui/views/frame/contents_web_view.h"\n\n'
