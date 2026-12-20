@@ -88,3 +88,4 @@ omnibox-click.patch           omnibox_click_spec.py
 page-color-tab-only.patch     page_color_tab_only_spec.py
 assistant-picker.patch        assistant_picker_spec.py
 whats-new.patch               whats_new_spec.py
+auto-pip.patch                auto_pip_spec.py
