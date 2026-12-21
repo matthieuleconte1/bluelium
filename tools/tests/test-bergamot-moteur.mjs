@@ -130,7 +130,16 @@ function loadMoteurContext(extra = {}) {
   loadMoteurContext({
     window: windowObj,
     chrome: { send: (msg, args) => sent.push([msg, args]) },
-    fetch: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(16) }),
+    // Comme Chromium sur chrome:// : fetch() refusé, XMLHttpRequest accepté.
+    fetch: async () => { throw new TypeError('Failed to fetch'); },
+    XMLHttpRequest: class {
+      open() {}
+      send() {
+        this.status = 200;
+        this.response = new ArrayBuffer(16);
+        queueMicrotask(() => this.onload());
+      }
+    },
     loadBergamot: (cfg) => {
       queueMicrotask(() => cfg.onRuntimeInitialized());
       return fakeBergamot;
