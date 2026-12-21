@@ -69,16 +69,14 @@ namespace {
 
 using translate::TranslateErrors;
 
-// Catalogue des modèles de Firefox (Remote Settings) et pièces jointes.
-constexpr char kCatalogueUrl[] =
-    "https://firefox.settings.services.mozilla.com/v1/buckets/main/"
-    "collections/translations-models/records";
-constexpr char kPiecesJointesUrl[] =
-    "https://firefox-settings-attachments.cdn.mozilla.net/";
+// Copie des modèles de Firefox (le CDN de Mozilla refuse les navigateurs
+// Chromium), dans la release du dépôt bluelium-modeles : catalogue.json, et
+// chaque fichier sous son empreinte SHA-256.
+constexpr char kModelesUrl[] =
+    "https://github.com/matthieuleconte1/bluelium-modeles/releases/download/"
+    "modeles/";
 
 // Moteur bergamot-translator 3.0, accordé au bergamot-translator.js embarqué.
-constexpr char kMoteurEmplacement[] =
-    "main-workspace/translations-wasm/05082c31-aee8-4249-9e01-c1865afd7520.wasm";
 constexpr char kMoteurHash[] =
     "a3a89d9ad0a4ed8f27bf3e403701b23f5709816f6376438503f2fa5b0182c2dc";
 constexpr int64_t kMoteurTaille = 4960506;
@@ -106,7 +104,7 @@ constexpr net::NetworkTrafficAnnotationTag kTrafficAnnotation =
           "files are not cached yet."
         data: "None. Only the names of the files to download."
         destination: OTHER
-        destination_other: "Mozilla Remote Settings and its CDN."
+        destination_other: "Bluelium's copy of the models, on GitHub."
       }
       policy {
         cookies_allowed: NO
@@ -218,7 +216,6 @@ void EnFond(base::OnceCallback<R()> tache,
 struct Fichier {
   std::string nom;
   std::string hash;
-  std::string emplacement;
   int64_t taille = 0;
 };
 
@@ -281,18 +278,17 @@ std::optional<Catalogue> AnalyserCatalogue(std::string_view texte) {
       continue;
     }
     const std::string* hash = pj->FindString("hash");
-    const std::string* emplacement = pj->FindString("location");
     const std::optional<double> taille = pj->FindDouble("size");
     const std::optional<std::array<int, 2>> version =
         LireVersion(*version_texte);
-    if (!hash || !EstHash(*hash) || !emplacement || !version) {
+    if (!hash || !EstHash(*hash) || !version) {
       continue;
     }
     Paire& paire = versions[{*de, *vers}][*version];
     paire.source = *de;
     paire.cible = *vers;
     paire.version = *version;
-    paire.fichiers[*type] = {*nom, *hash, *emplacement,
+    paire.fichiers[*type] = {*nom, *hash,
                              static_cast<int64_t>(taille.value_or(0))};
   }
 
@@ -476,7 +472,7 @@ class Moteur : public content::WebContentsObserver, public ProfileObserver {
       a_verifier_.clear();
       if (!verifies_.contains(kMoteurHash)) {
         a_verifier_.push_back({"bergamot-translator.wasm", kMoteurHash,
-                               kMoteurEmplacement, kMoteurTaille});
+                               kMoteurTaille});
       }
       for (const Paire* paire : paires) {
         d.paires.Append(PaireVersPage(*paire));
@@ -568,7 +564,7 @@ class Moteur : public content::WebContentsObserver, public ProfileObserver {
     }
     dernier_essai_ = maintenant;
     auto requete = std::make_unique<network::ResourceRequest>();
-    requete->url = GURL(kCatalogueUrl);
+    requete->url = GURL(std::string(kModelesUrl) + kCatalogueFichier);
     requete->credentials_mode = network::mojom::CredentialsMode::kOmit;
     chargement_ =
         network::SimpleURLLoader::Create(std::move(requete), kTrafficAnnotation);
@@ -634,7 +630,7 @@ class Moteur : public content::WebContentsObserver, public ProfileObserver {
     }
     const Fichier& f = a_verifier_.front();
     auto requete = std::make_unique<network::ResourceRequest>();
-    requete->url = GURL(std::string(kPiecesJointesUrl) + f.emplacement);
+    requete->url = GURL(std::string(kModelesUrl) + f.hash);
     requete->credentials_mode = network::mojom::CredentialsMode::kOmit;
     scoped_refptr<network::SharedURLLoaderFactory> usine = Usine();
     if (!requete->url.is_valid() || !usine) {

@@ -12,7 +12,7 @@ Description:
 JavaScript glue of the Bergamot WebAssembly translation engine, as shipped in
 Firefox (toolkit/components/translations/bergamot-translator). The WebAssembly
 engine (bergamot-translator 3.0) and the translation models are downloaded on
-demand from Mozilla's Remote Settings CDN and checked against their SHA-256.
+demand from the bluelium-modeles GitHub repository (a copy of Mozilla's) and checked against their SHA-256.
 
 Local Modifications:
 None to bergamot-translator.js. index.html and moteur.js are Bluelium code

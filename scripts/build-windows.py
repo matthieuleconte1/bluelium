@@ -19,7 +19,8 @@ Usage (depuis n'importe où) :
       À la reprise d'un état : réécrit les fichiers créés par la série
       (NEW_FILES des specs, avec les éditions qui les visent) qui ont changé
       depuis, et met meta.env à la version demandée. Les éditions des
-      fichiers de Chromium ne sont pas rejouées.
+      fichiers de Chromium ne sont pas rejouées, sauf retouches REPRISE d'une
+      spec (chemin, ancien texte, nouveau texte).
   build-windows.py package  <helium-windows> <dossier de sortie>
       Installateur non signé bluelium-<version>-windows-x64-installer.exe
       (+ .sha256), à partir du script NSIS de Helium renommé, et paquet de
@@ -206,6 +207,15 @@ def refresh(root, repo, version):
     target.write_text(content, encoding='utf-8', newline='\n')
     changed += 1
     print(f'réécrit : {path}')
+  # Retouches d'éditions déjà appliquées à des fichiers de Chromium.
+  for s in specs:
+    for path, old, new in s.get('REPRISE', []):
+      target = SOURCE_TREE / path
+      text = target.read_text(encoding='utf-8')
+      if old in text:
+        target.write_text(text.replace(old, new), encoding='utf-8', newline='\n')
+        changed += 1
+        print(f'retouché : {path}')
   # Fichiers binaires (icônes) : la dernière spec qui les donne l'emporte.
   binaries = {}
   for s in specs:

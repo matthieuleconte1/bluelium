@@ -6,7 +6,8 @@ et en fait le moteur par défaut :
   cachée chrome://bluelium-traduction/ ; le texte des pages ne quitte pas la
   machine, donc Helium propose la traduction automatiquement (SendsTextOffDevice faux) ;
 - à la première traduction d'une langue, le moteur (5 Mo) et le modèle de la
-  paire (~40 Mo) sont téléchargés depuis Mozilla (Remote Settings) et vérifiés
+  paire (~40 Mo) sont téléchargés depuis le dépôt GitHub bluelium-modeles
+  (copie de ceux de Firefox) et vérifiés
   par SHA-256, dans <profil utilisateur>/Bluelium Traduction/ ;
 - sans modèle direct, la traduction passe par l'anglais (de → en → fr) ;
 - chaque segment part en un seul texte HTML : la phrase garde son contexte et
@@ -34,6 +35,14 @@ NEW_FILES = {
 }
 
 PROVIDER = 'chrome/browser/translate/bluelium_translation_provider.cc'
+
+# Reprise d'un build d'avant le changement (build-windows.py refresh).
+REPRISE = [
+    ('chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc',
+     '(environ 40 Mo, depuis Mozilla)', '(environ 40 Mo)'),
+    ('chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc',
+     '(about 40 MB, from Mozilla)', '(about 40 MB)'),
+]
 
 EDITS = [
     # --- Fournisseur : le moteur « bergamot » ---------------------------------
@@ -225,9 +234,9 @@ EDITS = [
      '    html_source->AddString(\n'
      '        "blueliumTranslateProviderOfflineNote",\n'
      '        fr ? "Le texte des pages reste sur cet appareil. Chaque langue "\n'
-     '             "se télécharge une fois (environ 40 Mo, depuis Mozilla)."\n'
+     '             "se télécharge une fois (environ 40 Mo)."\n'
      '           : "Page text stays on this device. Each language is "\n'
-     '             "downloaded once (about 40 MB, from Mozilla).");\n'
+     '             "downloaded once (about 40 MB).");\n'
      '    html_source->AddString(\n'
      '        "blueliumTranslateModelsTitle",\n'
      '        fr ? "Modèles hors ligne" : "Offline models");\n'
