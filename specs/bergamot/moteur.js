@@ -206,20 +206,21 @@ function blueliumRepartir(html, runs) {
 // Le navigateur appelle blueliumTraduire(id, paires, segments) ; la page
 // répond par chrome.send('traduit', [id, traductions | null, erreur]).
 if (typeof chrome !== 'undefined' && chrome.send) {
-  const lireFichier = async cle => {
-    const reponse = await fetch('fichiers/' + cle);
-    if (!reponse.ok) {
-      throw new Error('fichier ' + cle + ' : ' + reponse.status);
-    }
-    return reponse.arrayBuffer();
-  };
+  // XMLHttpRequest : Chromium refuse fetch() sur les adresses chrome://.
+  const lire = chemin => new Promise((resoudre, rejeter) => {
+    const requete = new XMLHttpRequest();
+    requete.open('GET', chemin);
+    requete.responseType = 'arraybuffer';
+    requete.onload = () => requete.status === 200 && requete.response ?
+        resoudre(requete.response) :
+        rejeter(new Error(chemin + ' : ' + requete.status));
+    requete.onerror = () => rejeter(new Error(chemin + ' : illisible'));
+    requete.send();
+  });
+  const lireFichier = cle => lire('fichiers/' + cle);
 
   const demarrage = (async () => {
-    const reponse = await fetch('moteur.wasm');
-    if (!reponse.ok) {
-      throw new Error('moteur.wasm : ' + reponse.status);
-    }
-    const wasmBinary = await reponse.arrayBuffer();
+    const wasmBinary = await lire('moteur.wasm');
     const bergamot = await new Promise((resoudre, rejeter) => {
       let module;
       module = loadBergamot({
