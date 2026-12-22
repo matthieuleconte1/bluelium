@@ -43,6 +43,15 @@ See specs/pdfjs_spec.py and specs/pdfjs/ in the Bluelium source repository.
 for name in ('bluelium_pdf_stream.h', 'bluelium_pdf_stream.cc'):
     NEW_FILES[API + name] = (PARTS / name).read_text()
 
+# Arbres préparés avant ce correctif (reprise d'un build incrémental).
+REPRISE = [
+    ('chrome/browser/resources/pdf/manifest.json',
+     "'wasm-unsafe-eval' blob: chrome://resources",
+     "'wasm-unsafe-eval' chrome://resources"),
+    ('chrome/browser/resources/pdf/manifest.json',
+     "worker-src 'self' blob:;", "worker-src 'self';"),
+]
+
 EDITS = [
     # Bluelium : les PDF téléchargés gardent le réglage de Chromium (pas
     # d'ouverture automatique dans le lecteur du système).
