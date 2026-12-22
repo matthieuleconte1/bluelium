@@ -88,3 +88,7 @@ omnibox-click.patch           omnibox_click_spec.py
 page-color-tab-only.patch     page_color_tab_only_spec.py
 assistant-picker.patch        assistant_picker_spec.py
 whats-new.patch               whats_new_spec.py
+translate-provider.patch      translate_provider_spec.py
+translate-sentences.patch     translate_sentences_spec.py
+translate-animation.patch     translate_animation_spec.py
+translate-bergamot.patch      translate_bergamot_spec.py

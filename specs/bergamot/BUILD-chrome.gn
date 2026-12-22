@@ -1,0 +1,27 @@
+# Bluelium : traduction hors ligne (Bergamot), voir bluelium_bergamot.h.
+source_set("bergamot") {
+  public = [ "bluelium_bergamot.h" ]
+  sources = [ "bluelium_bergamot.cc" ]
+  public_deps = [
+    "//content/public/browser",
+    "//content/public/common",
+  ]
+  deps = [
+    "//base",
+    "//chrome/browser:browser_process",
+    "//chrome/browser/net",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/profiles:profile_manager",
+    "//chrome/common",
+    "//components/translate/core/browser",
+    "//components/translate/core/common",
+    "//crypto",
+    "//net",
+    "//services/network/public/cpp",
+    "//services/network/public/mojom",
+    "//third_party/bergamot",
+    "//ui/base",
+    "//ui/gfx/geometry",
+    "//url",
+  ]
+}
