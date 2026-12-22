@@ -93,34 +93,51 @@ function blueliumCreerMoteur(bergamot, lireFichier) {
     return sortie;
   }
 
-  // segments : [[{texte, traduire}]] (morceaux d'une phrase, cf. Helium).
-  // Chaque segment part en un seul texte HTML pour garder le contexte ;
-  // les morceaux à traduire y sont des <span id>, les autres des <code>.
-  // Renvoie [[texte]] ; une chaîne vide garde l'original.
+  // segments : [[{texte, traduire}]] (morceaux d'une phrase ou d'un
+  // paragraphe, cf. translate_sentences_spec). Chaque segment part en un seul
+  // texte HTML pour garder le contexte, un <span id> par morceau. Ceux à ne pas
+  // traduire aussi : <code> couperait la phrase en deux pour Bergamot.
+  // Renvoie [[texte]] ; une chaîne vide garde l'original. Un segment de
+  // plusieurs morceaux a une chaîne de plus : ses fragments dans l'ordre de la
+  // traduction, [[morceau, texte]] en JSON (morceau -1 : hors des balises).
   async function traduireSegments(paires, segments) {
-    if (!segments.length) {
-      return [];
-    }
     const actifs = [];
     const html = [];
     const resultat = segments.map(runs => runs.map(() => ''));
-    for (let i = 0; i < segments.length; i++) {
-      const runs = segments[i];
+    segments.forEach((runs, i) => {
       if (!runs.some(r => r.traduire && r.texte.length > 0)) {
-        continue;
+        return;
       }
       actifs.push(i);
-      html.push(runs.map((r, j) => r.traduire ?
-          `<span id="${j}">${blueliumEchapper(r.texte)}</span>` :
-          `<code>${blueliumEchapper(r.texte)}</code>`).join(''));
-    }
+      html.push(blueliumEnHtml(runs));
+    });
     if (!html.length) {
       return resultat;
     }
     const traduits = await traduire(paires, html, true);
-    for (let k = 0; k < actifs.length; k++) {
-      const idx = actifs[k];
-      resultat[idx] = blueliumRepartir(traduits[k], segments[idx]);
+    const perdus = [];
+    actifs.forEach((i, k) => {
+      const runs = segments[i];
+      const fragments = blueliumFragments(traduits[k], runs);
+      resultat[i] = blueliumRepartir(traduits[k], runs);
+      if (runs.length > 1) {
+        resultat[i].push(JSON.stringify(fragments));
+        runs.forEach((r, j) => {
+          if (r.traduire && !resultat[i][j].trim() && /\p{L}/u.test(r.texte)) {
+            perdus.push([i, j]);
+          }
+        });
+      }
+    });
+    // Un morceau sans mot dans la traduction (souvent un article) : traduit
+    // seul, pour le cas où c'est un lien que la page doit garder.
+    if (perdus.length) {
+      const seuls = await traduire(
+          paires,
+          perdus.map(([i, j]) => blueliumEnHtml([segments[i][j]])), true);
+      perdus.forEach(([i, j], k) => {
+        resultat[i][j] = blueliumDecoder(seuls[k]).trim();
+      });
     }
     return resultat;
   }
@@ -138,6 +155,83 @@ function blueliumCreerMoteur(bergamot, lireFichier) {
 function blueliumEchapper(texte) {
   return texte.replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
+}
+
+function blueliumEnHtml(runs) {
+  // Dans une phrase de plusieurs morceaux, un retour à la ligne du code source
+  // couperait la phrase en deux.
+  if (runs.length > 1) {
+    runs = runs.map(
+        r => ({
+          // Un seul mot pour du code : ses morceaux ne se dispersent pas.
+          texte: r.traduire ? r.texte.replace(/\s+/g, ' ') :
+                              r.texte.trim().replace(/\s+/g, '_'),
+          traduire: r.traduire,
+        }));
+  }
+  return runs.map((r, j) => `<span id="${j}">${blueliumEchapper(r.texte)}</span>`)
+      .join('');
+}
+
+// Traduction HTML -> [[morceau, texte]] dans l'ordre de lecture ; le texte
+// d'un morceau à ne pas traduire est vide.
+function blueliumFragments(html, runs) {
+  const fragments = [];
+  const re = /<span id="(\d+)">([\s\S]*?)<\/span>/g;
+  let fin = 0, m;
+  const hors = texte => {
+    if (texte) fragments.push([-1, blueliumDecoder(texte)]);
+  };
+  while ((m = re.exec(html))) {
+    hors(html.slice(fin, m.index));
+    fin = re.lastIndex;
+    const j = Number(m[1]);
+    if (!runs[j]) continue;
+    fragments.push([j, runs[j].traduire ? blueliumDecoder(m[2]) : '']);
+  }
+  hors(html.slice(fin));
+  return blueliumRecoller(fragments, runs);
+}
+
+// Un appel de note collé au mot d'avant le reste : « 1433.[6] Louis » et non
+// « 1433. [6]Louis ».
+function blueliumRecoller(fragments, runs) {
+  const colle = [];  // morceau intraduisible sans espace avant lui
+  runs.forEach((r, j) => {
+    colle[j] = !r.traduire && j > 0 &&
+        (runs[j - 1].traduire ? /\S$/.test(runs[j - 1].texte) : colle[j - 1]);
+  });
+  const sortie = [];
+  let espace = '';  // retirée avant un morceau collé, à remettre après
+  fragments.forEach(([j, texte]) => {
+    if (j >= 0 && colle[j]) {
+      while (sortie.length && runs[sortie[sortie.length - 1][0]]?.traduire !== false) {
+        const dernier = sortie[sortie.length - 1];
+        const net = dernier[1].trimEnd();
+        if (net !== dernier[1]) espace = ' ';
+        dernier[1] = net;
+        if (net || dernier[0] >= 0) break;
+        sortie.pop();
+      }
+      sortie.push([j, '']);
+      return;
+    }
+    if (texte) {
+      if (espace && !/^[\s,.;:!?)\]]/.test(texte)) sortie.push([-1, espace]);
+      espace = '';
+    }
+    sortie.push([j, texte]);
+    if (j >= 0 && !runs[j].traduire && /^\s/.test(runs[j + 1]?.texte ?? '')) {
+      espace = ' ';  // « Cliquez [image] pour » : l'espace d'après se garde.
+    }
+  });
+  // Pas d'espace double entre deux morceaux.
+  let precedent = '';
+  for (const f of sortie) {
+    if (/\s$/.test(precedent)) f[1] = f[1].trimStart();
+    precedent = f[1] || (f[0] >= 0 && !runs[f[0]].traduire ? '' : precedent);
+  }
+  return sortie;
 }
 
 function blueliumDecoder(html) {
@@ -158,19 +252,19 @@ function blueliumDecoder(html) {
 // précédent, ou le suivant en tête de segment.
 function blueliumRepartir(html, runs) {
   const sortie = runs.map(() => '');
-  const re = /<span id="(\d+)">([\s\S]*?)<\/span>|<code>[\s\S]*?<\/code>/g;
+  const re = /<span id="(\d+)">([\s\S]*?)<\/span>/g;
   let dernier = -1, attente = '', fin = 0, m;
   while ((m = re.exec(html))) {
     const entre = blueliumDecoder(html.slice(fin, m.index));
     fin = re.lastIndex;
-    if (m[1] === undefined) {  // morceau à ne pas traduire : il coupe.
+    const i = Number(m[1]);
+    if (i >= runs.length) continue;
+    if (!runs[i].traduire) {  // morceau à ne pas traduire : il coupe.
       if (dernier >= 0) sortie[dernier] += entre;
       dernier = -1;
       attente = '';
       continue;
     }
-    const i = Number(m[1]);
-    if (i >= runs.length || !runs[i].traduire) continue;
     if (dernier >= 0) {
       sortie[dernier] += entre;
     } else {
@@ -202,6 +296,129 @@ function blueliumRepartir(html, runs) {
   return sortie;
 }
 
+function blueliumChargerBergamot(wasmBinary) {
+  return new Promise((resoudre, rejeter) => {
+    let module;
+    module = loadBergamot({
+      INITIAL_MEMORY: 41943040,
+      print: () => {},
+      printErr: texte => console.warn(texte),
+      onAbort: rejeter,
+      onRuntimeInitialized: () => resoudre(module),
+      wasmBinary,
+    });
+  });
+}
+
+// --- Équipe d'ouvriers -------------------------------------------------------
+
+// ~200 Mo par moteur : moins d'ouvriers sur une petite machine.
+function blueliumTailleEquipe() {
+  const coeurs = navigator.hardwareConcurrency || 2;
+  const memoire = navigator.deviceMemory || 4;
+  return Math.max(1, Math.min(4, coeurs - 1, memoire >= 8 ? 4 : 2));
+}
+
+// Paquets de segments à répartir : assez petits pour occuper tout le monde.
+const BLUELIUM_PAQUET = 700;
+
+function blueliumPaquets(segments) {
+  const paquets = [];
+  let courant = [], taille = 0;
+  segments.forEach((runs, i) => {
+    const n = runs.reduce((total, r) => total + r.texte.length, 0);
+    if (courant.length && taille + n > BLUELIUM_PAQUET) {
+      paquets.push(courant);
+      courant = [];
+      taille = 0;
+    }
+    courant.push(i);
+    taille += n;
+  });
+  if (courant.length) paquets.push(courant);
+  return paquets;
+}
+
+// Même interface que blueliumCreerMoteur().traduireSegments.
+async function blueliumEquipe(nombre, wasmBinary, lireFichier) {
+  const attentes = new Map();  // id de tâche -> {resoudre, rejeter}
+  const fichiers = new Map();  // clé -> Promise<ArrayBuffer>
+  let prochain = 1;
+
+  function demander(ouvrier, message) {
+    return new Promise((resoudre, rejeter) => {
+      const id = prochain++;
+      attentes.set(id, {ouvrier, resoudre, rejeter});
+      ouvrier.postMessage({id, ...message});
+    });
+  }
+
+  function tomber(ouvrier, raison) {
+    for (const [id, a] of attentes) {
+      if (a.ouvrier === ouvrier) {
+        attentes.delete(id);
+        a.rejeter(new Error(raison));
+      }
+    }
+  }
+
+  function recevoir(ouvrier, {id, resultat, erreur, fichier}) {
+    if (fichier) {  // L'ouvrier demande un fichier de modèle.
+      if (!fichiers.has(fichier)) {
+        const p = lireFichier(fichier);
+        p.catch(() => fichiers.delete(fichier));
+        fichiers.set(fichier, p);
+      }
+      fichiers.get(fichier).then(
+          octets => ouvrier.postMessage({fichier, octets}),
+          e => ouvrier.postMessage({fichier, erreur: String(e.message || e)}));
+      return;
+    }
+    const a = attentes.get(id);
+    if (!a) return;
+    attentes.delete(id);
+    if (erreur) {
+      a.rejeter(new Error(erreur));
+    } else {
+      a.resoudre(resultat);
+    }
+  }
+
+  const equipe = [];
+  for (let i = 0; i < nombre; i++) {
+    const ouvrier = new Worker('ouvrier.js');
+    ouvrier.onmessage = e => recevoir(ouvrier, e.data);
+    ouvrier.onerror = e => tomber(ouvrier, e.message || 'ouvrier.js');
+    equipe.push(ouvrier);
+  }
+  try {
+    await Promise.all(equipe.map(o => demander(o, {wasmBinary})));
+  } catch (e) {
+    equipe.forEach(o => o.terminate());
+    throw e;
+  }
+
+  async function traduireSegments(paires, segments) {
+    const paquets = blueliumPaquets(segments);
+    const resultat = [];
+    let suivant = 0;
+    await Promise.all(equipe.map(async ouvrier => {
+      while (suivant < paquets.length) {
+        const paquet = paquets[suivant++];
+        const traduits = await demander(
+            ouvrier, {paires, segments: paquet.map(i => segments[i])});
+        paquet.forEach((i, k) => {
+          resultat[i] = traduits[k];
+        });
+      }
+    }));
+    fichiers.clear();  // Chaque ouvrier a sa copie dans son moteur.
+    return resultat;
+  }
+
+  return {traduireSegments};
+}
+
 // --- Pont avec le navigateur (page chrome://bluelium-traduction/) ----------
 // Le navigateur appelle blueliumTraduire(id, paires, segments) ; la page
 // répond par chrome.send('traduit', [id, traductions | null, erreur]).
@@ -219,20 +436,17 @@ if (typeof chrome !== 'undefined' && chrome.send) {
   });
   const lireFichier = cle => lire('fichiers/' + cle);
 
+  // Un moteur par ouvrier (Worker) : la page se traduit sur plusieurs cœurs.
+  // Si les ouvriers ne démarrent pas, un seul moteur tourne ici.
   const demarrage = (async () => {
     const wasmBinary = await lire('moteur.wasm');
-    const bergamot = await new Promise((resoudre, rejeter) => {
-      let module;
-      module = loadBergamot({
-        INITIAL_MEMORY: 41943040,
-        print: () => {},
-        printErr: texte => console.warn(texte),
-        onAbort: rejeter,
-        onRuntimeInitialized: () => resoudre(module),
-        wasmBinary,
-      });
-    });
-    return blueliumCreerMoteur(bergamot, lireFichier);
+    try {
+      return await blueliumEquipe(blueliumTailleEquipe(), wasmBinary, lireFichier);
+    } catch (e) {
+      console.warn('Ouvriers indisponibles : ' + (e && e.message || e));
+      return blueliumCreerMoteur(
+          await blueliumChargerBergamot(wasmBinary), lireFichier);
+    }
   })();
 
   window.blueliumTraduire = async (id, paires, segments) => {

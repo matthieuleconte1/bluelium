@@ -20,7 +20,8 @@ Usage (depuis n'importe où) :
       (NEW_FILES des specs, avec les éditions qui les visent) qui ont changé
       depuis, et met meta.env à la version demandée. Les éditions des
       fichiers de Chromium ne sont pas rejouées, sauf retouches REPRISE d'une
-      spec (chemin, ancien texte, nouveau texte).
+      spec (chemin, ancien texte, nouveau texte), et fichiers propres à Helium
+      cités dans FICHIERS_HELIUM, refaits depuis sa copie.
   build-windows.py package  <helium-windows> <dossier de sortie>
       Installateur non signé bluelium-<version>-windows-x64-installer.exe
       (+ .sha256), à partir du script NSIS de Helium renommé, et paquet de
@@ -187,6 +188,10 @@ def refresh(root, repo, version):
   # comprises (même ordre et mêmes règles que apply_spec.py : une spec
   # applique ses éditions, puis écrit ses fichiers neufs).
   expected = {}
+  for s in specs:
+    for path in s.get('FICHIERS_HELIUM', []):
+      expected[path] = (root / 'helium-chromium' / 'chromium' / path).read_text(
+          encoding='utf-8')
   for s in specs:
     for e in s.get('EDITS', []):
       path, old, new = e[0], e[1], e[2]

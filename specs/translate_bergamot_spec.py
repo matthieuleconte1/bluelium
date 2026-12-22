@@ -11,7 +11,11 @@ et en fait le moteur par défaut :
   par SHA-256, dans <profil utilisateur>/Bluelium Traduction/ ;
 - sans modèle direct, la traduction passe par l'anglais (de → en → fr) ;
 - chaque segment part en un seul texte HTML : la phrase garde son contexte et
-  ses liens ou mises en forme restent à leur place.
+  ses liens ou mises en forme (translate_sentences_spec) ;
+- jusqu'à 4 moteurs en parallèle, un par ouvrier (ouvrier.js) ;
+- les traductions restent en mémoire (8 Mo, 30 min sans usage, jamais sur
+  disque) : retour en arrière, rechargement ou page du même site n'en refont
+  que le texte nouveau.
 
 Sources voisines : specs/bergamot/ (bergamot-translator.js de Firefox, MPL-2.0,
 inchangé). Plateformes : Linux, macOS, Windows.
@@ -31,6 +35,7 @@ NEW_FILES = {
     TP + 'LICENSE': (HERE / 'LICENSE-MPL').read_text(),
     TP + 'index.html': (HERE / 'index.html').read_text(),
     TP + 'moteur.js': (HERE / 'moteur.js').read_text(),
+    TP + 'ouvrier.js': (HERE / 'ouvrier.js').read_text(),
     TP + 'bergamot-translator.js': (HERE / 'bergamot-translator.js').read_text(),
 }
 
@@ -72,8 +77,11 @@ EDITS = [
      'TranslationBatchLimits BlueliumTranslationProvider::GetBatchLimits() const {\n'
      '  const ProviderConfig config = ReadConfig();\n'
      '  if (config.provider == "bergamot") {\n'
-     '    // ~1 s de calcul par lot : la page se traduit au fil de l\'eau.\n'
-     '    return {.max_segments = 40, .max_characters = 4000};\n'
+     '    // Phrases entières ; l\'écran visible part seul, puis des lots\n'
+     '    // d\'environ 1 s de calcul sur plusieurs cœurs.\n'
+     '    return {.max_segments = 400,\n'
+     '            .max_characters = 6000,\n'
+     '            .whole_sentences = true};\n'
      '  }\n'),
     (PROVIDER,
      '    const GURL& url) {\n'

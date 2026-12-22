@@ -15,6 +15,8 @@
 #include <utility>
 #include <vector>
 
+#include "base/containers/lru_cache.h"
+#include "base/files/file.h"
 #include "base/files/file_enumerator.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
@@ -30,6 +32,7 @@
 #include "base/path_service.h"
 #include "base/scoped_observation.h"
 #include "base/strings/string_number_conversions.h"
+#include "base/strings/strcat.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
@@ -87,7 +90,12 @@ constexpr size_t kCatalogueMax = 8 * 1024 * 1024;
 constexpr base::TimeDelta kDelaiPage = base::Seconds(30);
 constexpr base::TimeDelta kDelaiTraduction = base::Seconds(90);
 constexpr base::TimeDelta kDelaiTelechargement = base::Minutes(5);
-// La mémoire du moteur (~150 Mo par modèle) est rendue après ce délai.
+// Au-delà, le catalogue du disque est retéléchargé avant d'être utilisé.
+constexpr base::TimeDelta kCatalogueAge = base::Days(1);
+// Traductions gardées en mémoire (jamais sur disque).
+constexpr size_t kMemoireMax = 8 * 1024 * 1024;
+constexpr base::TimeDelta kMemoireDuree = base::Minutes(30);
+// La mémoire des moteurs (~200 Mo par ouvrier) est rendue après ce délai.
 constexpr base::TimeDelta kInactivite = base::Minutes(3);
 
 constexpr net::NetworkTrafficAnnotationTag kTrafficAnnotation =
@@ -191,6 +199,16 @@ std::optional<std::string> LireCatalogue() {
     return std::nullopt;
   }
   return texte;
+}
+
+// Le catalogue du disque s'il date de moins de kCatalogueAge.
+std::optional<std::string> LireCatalogueRecent() {
+  base::File::Info info;
+  if (!base::GetFileInfo(Dossier().AppendASCII(kCatalogueFichier), &info) ||
+      (base::Time::Now() - info.last_modified).magnitude() > kCatalogueAge) {
+    return std::nullopt;
+  }
+  return LireCatalogue();
 }
 
 void EcrireCatalogue(std::string texte) {
@@ -554,7 +572,25 @@ class Moteur : public content::WebContentsObserver, public ProfileObserver {
   }
 
   // --- Catalogue ---
+  // La copie du disque évite d'attendre le réseau à chaque démarrage.
   void ChargerCatalogue() {
+    EnFond(base::BindOnce(&LireCatalogueRecent),
+           base::BindOnce(&Moteur::CatalogueRecentLu,
+                          io_weak_factory_.GetWeakPtr()));
+  }
+
+  void CatalogueRecentLu(std::optional<std::string> texte) {
+    if (texte) {
+      catalogue_ = AnalyserCatalogue(*texte);
+    }
+    if (catalogue_) {
+      Etape();
+    } else {
+      TelechargerCatalogue();
+    }
+  }
+
+  void TelechargerCatalogue() {
     // Sans réseau, pas de nouvelle requête à chaque page : une par minute.
     const base::TimeTicks maintenant = base::TimeTicks::Now();
     if (!dernier_essai_.is_null() &&
@@ -697,9 +733,10 @@ class Moteur : public content::WebContentsObserver, public ProfileObserver {
     profil = profil->GetOriginalProfile();
     web_contents_ =
         content::WebContents::Create(content::WebContents::CreateParams(profil));
-    // Pas de mise en veille des pages cachées : la traduction garde sa vitesse.
+    // Comptée comme visible : sinon le système bride son processus, et la
+    // traduction est six fois plus lente (mesuré sur macOS).
     capture_ = web_contents_->IncrementCapturerCount(
-        gfx::Size(), /*stay_hidden=*/true, /*stay_awake=*/false,
+        gfx::Size(), /*stay_hidden=*/false, /*stay_awake=*/false,
         /*is_activity=*/false);
     Observe(web_contents_.get());
     profil_.Observe(profil);
@@ -828,6 +865,75 @@ void Moteur::Envoyer(Demande& d) {
   page_->Envoyer(d.id, d.paires, d.segments);
 }
 
+// --- Traductions en mémoire --------------------------------------------------
+
+// Les segments déjà traduits, les moins récents oubliés d'abord.
+class Memoire {
+ public:
+  using Textes = std::vector<std::u16string>;
+
+  static Memoire& Get() {
+    static base::NoDestructor<Memoire> memoire;
+    return *memoire;
+  }
+
+  static std::string Cle(const translate::TranslationRequest& request,
+                         const translate::TranslationSegment& segment) {
+    std::string cle = request.source_lang + '>' + request.target_lang;
+    for (const translate::TranslationRun& run : segment.runs) {
+      const std::string texte = base::UTF16ToUTF8(run.text);
+      // La longueur sépare les morceaux sans ambiguïté.
+      base::StrAppend(&cle, {run.translate ? "|" : "!",
+                             base::NumberToString(texte.size()), ":", texte});
+    }
+    return cle;
+  }
+
+  const Textes* Lire(const std::string& cle) {
+    oubli_.Start(FROM_HERE, kMemoireDuree,
+                 base::BindOnce(&Memoire::Vider, base::Unretained(this)));
+    auto it = textes_.Get(cle);
+    return it == textes_.end() ? nullptr : &it->second;
+  }
+
+  void Garder(const std::string& cle, const Textes& textes) {
+    if (auto it = textes_.Peek(cle); it != textes_.end()) {
+      taille_ -= Taille(*it);
+      textes_.Erase(it);
+    }
+    taille_ += Taille(*textes_.Put(cle, textes));
+    while (taille_ > kMemoireMax && !textes_.empty()) {
+      taille_ -= Taille(*textes_.rbegin());
+      textes_.Erase(textes_.rbegin());
+    }
+  }
+
+  void Vider() {
+    oubli_.Stop();
+    textes_.Clear();
+    taille_ = 0;
+  }
+
+ private:
+  friend class base::NoDestructor<Memoire>;
+  using Cache = base::LRUCache<std::string, Textes>;
+
+  Memoire() : textes_(Cache::NO_AUTO_EVICT) {}
+  ~Memoire() = default;
+
+  static size_t Taille(const Cache::value_type& entree) {
+    size_t taille = 128 + 2 * entree.first.size();  // Clé aussi dans l'index.
+    for (const std::u16string& texte : entree.second) {
+      taille += sizeof(texte) + 2 * texte.size();
+    }
+    return taille;
+  }
+
+  Cache textes_;
+  size_t taille_ = 0;
+  base::OneShotTimer oubli_;
+};
+
 // --- Session -----------------------------------------------------------------
 
 class BergamotSession : public translate::TranslationSession {
@@ -837,55 +943,88 @@ class BergamotSession : public translate::TranslationSession {
 
   void Translate(const translate::TranslationRequest& request,
                  TranslateCallback callback) override {
+    Demande demande;
+    demande.source = request.source_lang;
+    demande.resultat.resize(request.segments.size());
     base::ListValue segments;
-    std::vector<std::vector<bool>> forme;
-    for (const translate::TranslationSegment& segment : request.segments) {
+    for (size_t i = 0; i < request.segments.size(); ++i) {
+      const translate::TranslationSegment& segment = request.segments[i];
+      std::string cle = Memoire::Cle(request, segment);
+      if (const Memoire::Textes* textes = Memoire::Get().Lire(cle)) {
+        demande.resultat[i] = *textes;
+        continue;
+      }
       base::ListValue runs;
-      std::vector<bool>& f = forme.emplace_back();
+      std::vector<bool> forme;
       for (const translate::TranslationRun& run : segment.runs) {
         runs.Append(base::DictValue()
                         .Set("texte", std::u16string_view(run.text))
                         .Set("traduire", run.translate));
-        f.push_back(run.translate);
+        forme.push_back(run.translate);
       }
       segments.Append(std::move(runs));
+      demande.manquants.push_back({i, std::move(cle), std::move(forme)});
+    }
+    if (demande.manquants.empty()) {
+      // Asynchrone, comme une vraie traduction.
+      base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+          FROM_HERE,
+          base::BindOnce(&BergamotSession::Fini, weak_factory_.GetWeakPtr(),
+                         std::move(demande), std::move(callback),
+                         base::ListValue(), TranslateErrors::NONE));
+      return;
     }
     Moteur::Get().Traduire(
         request.source_lang, request.target_lang, std::move(segments),
         base::BindOnce(&BergamotSession::Fini, weak_factory_.GetWeakPtr(),
-                       std::move(forme), request.source_lang,
-                       std::move(callback)));
+                       std::move(demande), std::move(callback)));
   }
 
  private:
-  void Fini(std::vector<std::vector<bool>> forme,
-            std::string source,
+  struct Manquant {
+    size_t place;
+    std::string cle;
+    std::vector<bool> forme;  // Un booléen par morceau : à traduire ou non.
+  };
+  struct Demande {
+    std::string source;
+    translate::TranslationResult resultat;  // Rempli par la mémoire.
+    std::vector<Manquant> manquants;        // Le reste, dans l'ordre envoyé.
+  };
+
+  void Fini(Demande demande,
             TranslateCallback callback,
             std::optional<base::ListValue> traductions,
             TranslateErrors erreur) {
-    if (!traductions || traductions->size() != forme.size()) {
-      std::move(callback).Run(std::nullopt, source,
+    if (!traductions || traductions->size() != demande.manquants.size()) {
+      std::move(callback).Run(std::nullopt, demande.source,
                               erreur == TranslateErrors::NONE
                                   ? TranslateErrors::TRANSLATION_ERROR
                                   : erreur);
       return;
     }
-    translate::TranslationResult resultat;
-    for (size_t i = 0; i < forme.size(); ++i) {
+    for (size_t i = 0; i < demande.manquants.size(); ++i) {
+      const Manquant& manquant = demande.manquants[i];
+      const size_t morceaux = manquant.forme.size();
       const base::ListValue* runs = (*traductions)[i].GetIfList();
-      if (!runs || runs->size() != forme[i].size()) {
-        std::move(callback).Run(std::nullopt, source,
+      // Une chaîne de plus : l'ordre des morceaux, pour le script de la page.
+      if (!runs || (runs->size() != morceaux &&
+                    (morceaux < 2 || runs->size() != morceaux + 1))) {
+        std::move(callback).Run(std::nullopt, demande.source,
                                 TranslateErrors::TRANSLATION_ERROR);
         return;
       }
-      std::vector<std::u16string>& segment = resultat.emplace_back();
+      std::vector<std::u16string>& segment = demande.resultat[manquant.place];
       for (size_t j = 0; j < runs->size(); ++j) {
         const std::string* texte = (*runs)[j].GetIfString();
-        segment.push_back(forme[i][j] && texte ? base::UTF8ToUTF16(*texte)
-                                               : std::u16string());
+        segment.push_back((j == morceaux || manquant.forme[j]) && texte
+                              ? base::UTF8ToUTF16(*texte)
+                              : std::u16string());
       }
+      Memoire::Get().Garder(manquant.cle, segment);
     }
-    std::move(callback).Run(resultat, source, TranslateErrors::NONE);
+    std::move(callback).Run(std::move(demande.resultat), demande.source,
+                            TranslateErrors::NONE);
   }
 
   base::WeakPtrFactory<BergamotSession> weak_factory_{this};
@@ -956,6 +1095,7 @@ void GetBlueliumBergamotCacheStatus(
 
 void ClearBlueliumBergamotCache(
     base::OnceCallback<void(BlueliumBergamotCacheStatus)> callback) {
+  Memoire::Get().Vider();
   Moteur::Get().ViderCache(std::move(callback));
 }
 
@@ -982,6 +1122,8 @@ BlueliumTraductionUI::BlueliumTraductionUI(content::WebUI* web_ui)
       Directive::ScriptSrc, "script-src 'self' 'wasm-unsafe-eval';");
   source->OverrideContentSecurityPolicy(Directive::ConnectSrc,
                                         "connect-src 'self';");
+  source->OverrideContentSecurityPolicy(Directive::WorkerSrc,
+                                        "worker-src 'self';");
   source->DisableTrustedTypesCSP();
 
   web_ui->AddMessageHandler(std::make_unique<BlueliumTraductionHandler>());

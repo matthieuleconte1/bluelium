@@ -63,7 +63,7 @@ function loadMoteurContext(extra = {}) {
 
   assert.deepEqual(
     plain(ctx.blueliumRepartir(
-      '<span id="0">Exécutez</span> <code>git status</code> <span id="2">maintenant.</span>',
+      '<span id="0">Exécutez</span> <span id="1">git status</span> <span id="2">maintenant.</span>',
       [
         { texte: 'Run ', traduire: true },
         { texte: 'git status', traduire: false },
@@ -81,6 +81,32 @@ function loadMoteurContext(extra = {}) {
       { texte: 'me', traduire: true },
     ])),
     ['Gardez ', ''],
+  );
+
+  // Fragments : ordre de la traduction, note collée au mot, espace gardée.
+  const run = (texte, traduire = true) => ({ texte, traduire });
+  assert.deepEqual(
+    plain(ctx.blueliumFragments(
+      '<span id="0">Fin.</span> <span id="1"></span><span id="3">Louis</span> <span id="2">XI</span>',
+      [run('End.'), run('', false), run(' '), run('Louis')],
+    )),
+    [[0, 'Fin.'], [1, ''], [-1, ' '], [3, 'Louis'], [-1, ' '], [2, 'XI']],
+  );
+  assert.deepEqual(
+    plain(ctx.blueliumFragments(
+      '<span id="0">Cliquez</span> <span id="1"></span><span id="2">pour ouvrir</span>',
+      [run('Click '), run('', false), run(' to open')],
+    )),
+    [[0, 'Cliquez'], [-1, ' '], [1, ''], [-1, ' '], [2, 'pour ouvrir']],
+  );
+  assert.equal(
+    ctx.blueliumEnHtml([run('a\nb '), run('git status', false)]),
+    '<span id="0">a b </span><span id="1">git_status</span>',
+  );
+  assert.equal(ctx.blueliumEnHtml([run('a\nb')]), '<span id="0">a\nb</span>');
+  assert.deepEqual(
+    plain(ctx.blueliumPaquets([[run('x'.repeat(400))], [run('y'.repeat(400))], [run('z')]])),
+    [[0], [1, 2]],
   );
 
   console.log('OK unitaires (échappement, décodage, répartition HTML)');
