@@ -306,7 +306,7 @@ EDITS = [
    '}\n\n'
    '#glyphePicker {\n'
    '  border: 1px solid var(--cr-separator-color);\n'
-   '  border-radius: 14px;\n'
+   '  border-radius: 16px;\n'
    '  display: flex;\n'
    '  flex-direction: column;\n'
    '  gap: 8px;\n'

@@ -689,7 +689,7 @@ EDITS = [
      '  delegate->SetShowCloseButton(false);\n'
      '  delegate->SetCanActivate(false);\n'
      '  delegate->set_margins(gfx::Insets(0));\n'
-     '  delegate->set_corner_radius(14);\n'
+     '  delegate->set_corner_radius(16);\n'
      '  delegate->SetContentsView(std::make_unique<AssistantPickerContents>(\n'
      '      picker.browser, profile, CurrentAssistant(profile)));\n'
      '  const int generation = picker.generation;\n'

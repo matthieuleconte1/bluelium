@@ -7,7 +7,7 @@ pages et des cartes venait d'autres variables (gris de Chromium, blanc).
 
 - Fond de page : couleur de base du thème (kColorSysHeader, celle du cadre),
   donc la page se fond dans la fenêtre. Repli : Canvas (clair/sombre).
-- Cartes : surface Prism (kColorSysSurface), coins de 12 px.
+- Cartes : surface Prism (kColorSysSurface), coins de 16 px.
 - Accent : déjà fourni par --color-sys-primary (prism_ui).
 - Entrée : fondu et glissement de 8 px vers le haut, 280 ms, courbe Bluelium.
   Les sections des Réglages et les cartes d'extensions arrivent l'une après
@@ -65,7 +65,7 @@ EDITS = [
    '  --bluelium-radius-md: 8px;\n'
    '  --bluelium-radius-lg: 12px;\n'
    '  --bluelium-radius-xl: 16px;\n'
-   '  --cr-card-border-radius: var(--bluelium-radius-lg) !important;\n'
+   '  --cr-card-border-radius: var(--bluelium-radius-xl) !important;\n'
    '  --cr-card-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0 / 5%), rgb(255 255 255 / 7%)),\n'
    '      0 1px 2px light-dark(rgb(0 0 0 / 5%), rgb(0 0 0 / 28%)),\n'
    '      0 6px 16px -4px light-dark(rgb(0 0 0 / 8%), rgb(0 0 0 / 40%)) !important;\n'

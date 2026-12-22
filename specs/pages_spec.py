@@ -1,6 +1,6 @@
 """Bluelium : cartes et curseurs des pages internes aux règles unifiées.
 
-- Cartes (Paramètres et autres pages internes) : rayon 14 (Chromium : 8).
+- Cartes (Paramètres et autres pages internes) : rayon 16 (Chromium : 8).
 - Curseur : poignée en pilule blanche 26 × 18 avec une ombre fine (au lieu
   d'un petit rond de couleur), piste de 4 px aux bouts arrondis.
 """
@@ -13,7 +13,7 @@ EDITS = [
     (
         E + 'cr_shared_vars.css',
         '  --cr-card-border-radius: 8px;\n',
-        '  --cr-card-border-radius: 14px;  /* Bluelium : surfaces à 14 */\n',
+        '  --cr-card-border-radius: 16px;  /* Bluelium : surfaces à 16 */\n',
     ),
     (
         E + 'cr_slider/cr_slider.css',
