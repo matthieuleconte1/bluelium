@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bluelium 0.23.4.1 Rouge sang de bœuf</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Mise en page : notes de version sobres. Une colonne ; chaque nouveauté
+   majeure a sa démo interactive à côté du texte, le reste tient en une ligne. */
+:root {
+  --bg: #f6f7fa;
+  --surface: #ffffff;
+  --ink: #171b2e;
+  --muted: #5f6579;
+  --line: #e3e6ee;
+  --accent: #4c5fe8;
+  --accent-soft: #eceeff;
+  --stage: #eef0f6;
+  --mini-ink: #d3d8e5;
+  --page-a: #fbf1e6;
+  --page-b: #eef1fb;
+  --on-accent: #ffffff;
+  --font-body: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --spring: cubic-bezier(.2, .8, .2, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f111a; --surface: #171a26; --ink: #e8eaf3; --muted: #9a9fb5; --line: #262a3a;
+    --accent: #8f9cff; --accent-soft: #1f2447; --stage: #12141f; --mini-ink: #343a52;
+    --page-a: #2a2430; --page-b: #1f2436; --on-accent: #0f111a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f111a; --surface: #171a26; --ink: #e8eaf3; --muted: #9a9fb5; --line: #262a3a;
+  --accent: #8f9cff; --accent-soft: #1f2447; --stage: #12141f; --mini-ink: #343a52;
+  --page-a: #2a2430; --page-b: #1f2436; --on-accent: #0f111a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--font-body); -webkit-font-smoothing: antialiased; }
+p { margin: 0; }
+a { color: var(--accent); }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+.wrap {
+  max-width: 920px; margin: 0 auto; display: grid; gap: 64px;
+  padding-block: 64px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* En-tête */
+header { display: grid; gap: 14px; max-width: 640px; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 15px; }
+.brand svg { width: 20px; height: 20px; color: var(--accent); }
+h1 { margin: 0; font: 600 clamp(34px, 6vw, 48px)/1.08 var(--font-body); letter-spacing: -0.025em; text-wrap: balance; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; color: var(--muted); font-size: 14px; }
+.ver { font: 500 12.5px/1 var(--font-mono); padding: 6px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.lede { font-size: 18px; color: var(--muted); }
+
+/* Nouveautés */
+.feature {
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: center;
+}
+.feature.flip .demo { order: 2; }
+.feature-text { display: grid; gap: 12px; align-content: center; min-width: 0; }
+.label { font: 500 12px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+h2 { margin: 0; font: 600 26px/1.2 var(--font-body); letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 0; font: 600 18px/1.3 var(--font-body); }
+.feature-text p { color: var(--muted); }
+.hint { font-size: 13.5px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.kbd { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+
+.demo {
+  background: var(--stage); border: 1px solid var(--line); border-radius: 22px;
+  padding: 28px; display: grid; gap: 18px; justify-items: center; min-width: 0;
+}
+
+/* Fenêtre des démos */
+.win {
+  width: 100%; max-width: 460px; aspect-ratio: 16 / 10;
+  border-radius: 14px; background: var(--surface); border: 1px solid var(--line);
+  box-shadow: 0 30px 60px -34px rgba(20, 30, 80, .45), 0 2px 6px -2px rgba(20, 30, 80, .12);
+  overflow: hidden; display: grid; grid-template-rows: 34px 1fr; position: relative;
+}
+.bar { display: flex; align-items: center; gap: 6px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--mini-ink); }
+.url {
+  margin-left: 10px; flex: 1; min-width: 0; height: 20px; border-radius: 10px; background: var(--stage);
+  font: 500 11px/20px var(--font-mono); color: var(--muted); padding: 0 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  transition: color .2s;
+}
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; justify-self: center; background: var(--surface); }
+.seg button {
+  border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500;
+  padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 160ms var(--ease-out);
+}
+.seg button:active { transform: scale(0.97); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+
+/* Également */
+.also { display: grid; gap: 18px; }
+.also-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.also-list li { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 6px; align-content: start; }
+.also-list h3 { font-size: 16px; }
+.also-list p { color: var(--muted); font-size: 14.5px; }
+.plat { font: 500 11px/1 var(--font-mono); color: var(--muted); }
+
+/* Historique */
+.history { display: grid; gap: 14px; }
+details { border-top: 1px solid var(--line); }
+details:last-of-type { border-bottom: 1px solid var(--line); }
+summary { list-style: none; cursor: pointer; padding: 14px 2px; display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
+summary::-webkit-details-marker { display: none; }
+summary .v { font: 500 13px/1 var(--font-mono); }
+summary .d { color: var(--muted); font-size: 14px; }
+summary .w { flex: 1 1 200px; min-width: 0; }
+summary::after { content: "+"; color: var(--muted); margin-left: auto; font-size: 20px; line-height: 1; transition: transform .25s var(--spring); }
+details[open] summary::after { transform: rotate(45deg); }
+details ul { margin: 0 0 16px; padding-left: 20px; color: var(--muted); display: grid; gap: 4px; font-size: 15px; }
+@supports (interpolate-size: allow-keywords) {
+  details {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    transition:
+      block-size 220ms var(--ease-out),
+      opacity 180ms ease,
+      content-visibility 220ms allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
+
+footer { display: flex; flex-wrap: wrap; gap: 12px 20px; justify-content: space-between; align-items: center; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 22px; }
+.btn { font-weight: 600; font-size: 14.5px; color: var(--on-accent); background: var(--accent); border-radius: 999px; padding: 11px 18px; text-decoration: none; }
+
+.ver .sw { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--sw); box-shadow: 0 0 0 1px rgba(255, 255, 255, .28); margin-right: 7px; vertical-align: -1px; }
+
+/* Démos de traduction */
+.win.haut { aspect-ratio: auto; height: 380px; }
+.defile { overflow-y: auto; overscroll-behavior: contain; padding: 20px 22px 28px; outline: none; }
+.defile:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.defile h3 { margin: 0 0 12px; font-size: 19px; }
+.defile p { margin: 0 0 14px; font-size: 14.5px; line-height: 1.6; color: var(--ink); }
+.article { padding: 22px; display: grid; gap: 12px; align-content: start; font-size: 15.5px; line-height: 1.65; }
+.article h3 { font-size: 19px; }
+.article a { text-decoration: underline; text-underline-offset: 3px; }
+.article b { font-weight: 600; }
+.win.article-win { aspect-ratio: auto; min-height: 290px; }
+
+@media (max-width: 760px) {
+  .feature { grid-template-columns: 1fr; gap: 22px; }
+  .feature.flip .demo { order: 0; }
+  .demo { padding: 18px; }
+  .wrap { gap: 52px; padding-block: 40px 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .seg button { transition: background-color 160ms ease, color 160ms ease !important; }
+  .seg button:active { transform: none !important; }
+  details::details-content { transition: opacity 160ms ease, content-visibility 160ms allow-discrete !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M152.62 237.85L128 256L103.38 237.85L114.568 151.248L45.05 204.22L17 192L20.425 161.635L101.128 128L20.425 94.365L17 64L45.05 51.78L114.568 104.752L103.38 18.15L128 0L152.62 18.15L141.432 104.752L210.95 51.78L239 64L235.575 94.365L154.872 128L235.575 161.635L239 192L210.95 204.22L141.432 151.248L152.62 237.85Z"/></svg>
+      Bluelium
+    </div>
+    <h1>Quoi de neuf dans Bluelium</h1>
+    <div class="meta">
+      <span class="ver"><i class="sw" style="--sw:#730800"></i>0.23.4.1-rouge-sang-de-boeuf</span>
+      <span>22 décembre 2026</span>
+      <span>Basé sur Helium 0.23.4.1 · Chromium 159</span>
+    </div>
+    <p class="lede">Bluelium traduit les pages directement sur votre ordinateur, et le texte devient net dans votre langue au fil du défilement.</p>
+  </header>
+
+  <section class="feature" aria-labelledby="f1">
+    <div class="demo">
+      <div class="win article-win">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">example.com/lighthouse</span></div>
+        <div class="article" id="article" aria-live="polite"></div>
+      </div>
+      <div class="seg" role="group" aria-label="Langue de la page">
+        <button type="button" data-l="en" aria-pressed="true">Original</button>
+        <button type="button" data-l="fr" aria-pressed="false">Traduit</button>
+      </div>
+    </div>
+    <div class="feature-text">
+      <span class="label">macOS · Windows · Linux</span>
+      <h2 id="f1">Vos pages traduites sur l’ordinateur</h2>
+      <p>La traduction se fait sur votre machine : le texte des pages n’est envoyé à aucun service. Seul le modèle de la langue, environ 40 Mo, est téléchargé à la première utilisation.</p>
+      <p>Les phrases sont traduites en entier, avec leur contexte. Les liens et la mise en forme restent à leur place.</p>
+      <p class="hint">Essayez : passez de l’original à la traduction.</p>
+    </div>
+  </section>
+
+  <section class="feature flip" aria-labelledby="f2">
+    <div class="demo">
+      <div class="win haut">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">example.com/lighthouse</span></div>
+        <div class="defile" id="defile" tabindex="0" role="region" aria-label="Page de démonstration à faire défiler">
+          <h3>Le phare au bout de la jetée</h3>
+          <p>Le phare se dresse au bout de la jetée depuis 1874. Sa lanterne guide encore les bateaux qui rentrent au port par gros temps.</p>
+          <p>Pendant près d’un siècle, un gardien y a vécu toute l’année avec sa famille. Il montait les 212 marches chaque soir pour allumer la lampe.</p>
+          <p>L’hiver, les vagues passaient par-dessus la jetée. Le ravitaillement pouvait attendre deux semaines, parfois trois.</p>
+          <p>La lampe a été automatisée en 1968. Le dernier gardien a tenu à l’éteindre lui-même avant de rendre les clés.</p>
+          <p>Le bâtiment a ensuite été laissé à l’abandon, jusqu’à ce que des habitants du village s’associent pour le sauver.</p>
+          <p>Les travaux ont duré six ans. Chaque pierre de la façade a été numérotée, démontée, puis remise à sa place.</p>
+          <p>Aujourd’hui, on visite la chambre du gardien, l’atelier et la salle des machines, restée telle quelle.</p>
+          <p>Du sommet, la vue porte jusqu’aux îles par temps clair. Le meilleur moment reste la fin de journée, quand la lumière baisse.</p>
+          <p>Une petite exposition raconte les sauvetages en mer, avec les carnets tenus par les gardiens successifs.</p>
+          <p>Le phare est ouvert d’avril à octobre. L’entrée finance l’entretien de la lanterne.</p>
+        </div>
+      </div>
+    </div>
+    <div class="feature-text">
+      <span class="label">macOS · Windows · Linux</span>
+      <h2 id="f2">Du flou au net en défilant</h2>
+      <p>Sur une page traduite, le texte entre flou à l’écran et devient net en un instant, déjà dans votre langue. Plus vous défilez vite, plus la zone floue s’étend, sans jamais dépasser la moitié de l’écran.</p>
+      <p class="hint">Essayez : défilez dans la page, doucement puis vite.</p>
+    </div>
+  </section>
+
+  <section class="also" aria-labelledby="also">
+    <h2 id="also">Également</h2>
+    <ul class="also-list">
+      <li><span class="plat">macOS · Windows · Linux</span><h3>Traductions gardées en mémoire</h3><p>Recharger une page ou y revenir ne refait que le texte nouveau. Rien n’est écrit sur le disque.</p></li>
+      <li><span class="plat">macOS · Windows · Linux</span><h3>Helium 0.23.4.1 · Chromium 159</h3><p>Base mise à jour avec les derniers correctifs de sécurité.</p></li>
+    </ul>
+  </section>
+
+  <section class="history" aria-labelledby="hist">
+    <h2 id="hist">Versions précédentes</h2>
+    <div>
+      <details>
+        <summary><span class="v">0.23.1.1-marron-cafe</span><span class="d">15 déc.</span><span class="w">Menu d’IA au survol, barre d’adresse qui suit le clic</span></summary>
+        <ul><li>Claude, ChatGPT, Gemini ou Le Chat depuis un menu au survol du bouton IA.</li><li>Lueur sous le curseur et logo du moteur dans la barre d’adresse.</li><li>Couleur de la page sur l’onglet actif seulement, au choix.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.7.1-vert-pistache</span><span class="d">7 déc.</span><span class="w">Cadre en verre sur Mac et KDE, Windows, icône par système</span></summary>
+        <ul><li>Cadre en verre à votre teinte sur macOS 26 (Liquid Glass) et KDE Plasma Wayland.</li><li>Arrivée de Bluelium sur Windows x64 avec mises à jour automatiques signées.</li><li>Icône adaptée au style de chaque système et Shimmer Tab 1.4.1.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.5.1-marron-acajou</span><span class="d">30 nov.</span><span class="w">Pré-version Windows</span></summary>
+        <ul><li>Première pré-version pour Windows x64, à tester.</li><li>Mise à jour automatique depuis GitHub.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.5.1-vert-avocat</span><span class="d">29 nov.</span><span class="w">Icône bleue, extension de l’assistant, bulle ⌘Q en verre</span></summary>
+        <ul><li>L’extension Claude ou ChatGPT depuis l’onglet IA.</li><li>Icône bleue « Électrique », bulle ⌘Q en verre sur Mac.</li><li>HDR de retour sous Wayland.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.5.1-vert-celadon</span><span class="d">26 nov.</span><span class="w">Vue divisée au glisser, barre épurée (Linux)</span></summary>
+        <ul><li>Diviser en superposant deux onglets.</li><li>Noirs fidèles sous Wayland, barre d’outils épurée.</li><li>Versions nommées d’après une couleur.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.1.1-g40cee60</span><span class="d">20 nov.</span><span class="w">Helium 22, Shimmer en français (Linux)</span></summary>
+        <ul><li>Nouvel onglet en français, jeu Paquet perdu, pages internes à vos couleurs.</li><li>Mise à jour annoncée dans le navigateur, identité propre à côté de Helium.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.1.1-gd0116bd</span><span class="d">20 nov.</span><span class="w">Helium 22, Shimmer en français (macOS)</span></summary>
+        <ul><li>Nouvel onglet en français, jeu Paquet perdu, pages internes à vos couleurs.</li><li>Barre d’adresse lisible, police Instrument Sans.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.2.1-gc03092a</span><span class="d">16 nov.</span><span class="w">Lecteur PDF, couleurs en dégradé</span></summary>
+        <ul><li>Nouveau lecteur PDF aux couleurs de Bluelium.</li><li>Changements de couleur de l’interface en dégradé fluide.</li><li>Mises à jour automatiques sur Mac.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.2.1-g655a096</span><span class="d">15 nov.</span><span class="w">Geste retour plus calme, nom Bluelium</span></summary>
+        <ul><li>Geste retour « pastille et fondu » sur Mac.</li><li>Icônes de la barre d’adresse lisibles sur toutes les couleurs.</li><li>Le nom Bluelium dans toute l’interface, nouveau .dmg.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.3.1-gc9c926d</span><span class="d">14 nov.</span><span class="w">Mise à jour automatique sous Linux</span></summary>
+        <ul><li>L’AppImage se met à jour d’elle-même depuis GitHub.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.2.1-g6fc51da</span><span class="d">13 nov.</span><span class="w">Première version macOS, mode Nuit rouge</span></summary>
+        <ul><li>Version macOS pour Apple Silicon.</li><li>Mode Nuit rouge et filtre chaud.</li></ul>
+      </details>
+    </div>
+  </section>
+
+  <footer>
+    <span>Bluelium est un projet personnel basé sur Helium.</span>
+    <a class="btn" href="https://github.com/matthieuleconte1/bluelium/releases" target="_blank" rel="noopener">Toutes les versions</a>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- Démo 1 : original / traduit ---------- */
+  var article = document.getElementById('article');
+  var TEXTES = {
+    en: '<h3>The lighthouse at the end of the pier</h3><p>The lighthouse has guided ships home <a href="#f1">since 1874</a>. Its keeper climbed <b>212 steps</b> every evening to light the lamp.</p><p>It was <a href="#f1">automated in 1968</a>, and the last keeper insisted on switching it off himself.</p>',
+    fr: '<h3>Le phare au bout de la jetée</h3><p>Le phare guide les bateaux vers le port <a href="#f1">depuis 1874</a>. Son gardien montait <b>212 marches</b> chaque soir pour allumer la lampe.</p><p>Il a été <a href="#f1">automatisé en 1968</a>, et le dernier gardien a tenu à l’éteindre lui-même.</p>'
+  };
+  var boutons = document.querySelectorAll('[data-l]');
+  function langue(l, anime) {
+    article.lang = l; article.innerHTML = TEXTES[l];
+    boutons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.l === l)); });
+    if (!anime || reduce || l === 'en') return;
+    Array.prototype.forEach.call(article.children, function (e, i) {
+      e.animate([{ filter: 'blur(7px)', opacity: .35 }, { filter: 'blur(0)', opacity: 1 }],
+                { duration: 420, delay: i * 90, easing: 'ease-out', fill: 'backwards' });
+    });
+  }
+  boutons.forEach(function (b) { b.addEventListener('click', function () { langue(b.dataset.l, true); }); });
+  article.addEventListener('click', function (e) { if (e.target.closest('a')) e.preventDefault(); });
+  langue('en');
+
+  /* ---------- Démo 2 : flou au défilement ---------- */
+  // Même principe que dans Bluelium : la zone floue part du bord d'arrivée,
+  // suit la vitesse et s'arrête à la moitié de la page.
+  var boite = document.getElementById('defile'), blocs = [].slice.call(boite.children);
+  var pos = 0, avant = 0, zone = 0, bas = true, raf = 0;
+  if (reduce) return;
+  var etat = blocs.map(function (b) { return b.offsetTop < boite.offsetTop + boite.clientHeight ? 0 : 1; });
+  function image(t) {
+    var dt = Math.max(1, Math.min(64, t - (avant || t - 16))); avant = t;
+    var d = boite.scrollTop - pos; pos = boite.scrollTop;
+    if (d) bas = d > 0;
+    var h = boite.clientHeight, cadre = boite.getBoundingClientRect();
+    var vise = Math.min(h / 2, Math.abs(d) / dt * 200);
+    zone = vise > zone ? vise : Math.max(vise, zone - dt / 260 * h / 2);
+    var reste = zone > 0;
+    blocs.forEach(function (b, i) {
+      var r = b.getBoundingClientRect(), haut = r.top - cadre.top, fin = r.bottom - cadre.top;
+      if (fin < 0 || haut > h) etat[i] = 1;            // hors de l'écran : prêt à réapparaître flou
+      else {
+        var loin = bas ? h - haut : fin;               // distance au bord d'arrivée
+        var voulu = zone > 0 ? Math.max(0, Math.min(1, 1 - (loin - zone * .5) / (zone * .5 + 1))) : 0;
+        etat[i] = Math.min(etat[i], Math.max(voulu, etat[i] - dt / 260));
+      }
+      b.style.filter = etat[i] > .01 ? 'blur(' + (7 * etat[i]).toFixed(2) + 'px)' : '';
+      b.style.opacity = etat[i] > .01 ? (1 - .65 * etat[i]).toFixed(3) : '';
+      if (etat[i] > 0 && fin >= 0 && haut <= h) reste = true;
+    });
+    raf = reste || d ? requestAnimationFrame(image) : 0;
+    if (!raf) avant = 0;
+  }
+  boite.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(image); }, { passive: true });
+})();
+</script>
+</body>
+</html>
