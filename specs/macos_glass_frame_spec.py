@@ -16,6 +16,10 @@ Optimisations WindowServer (sans changer le rendu) :
   de focus ou notification redondante ;
 Pas de vue d'occlusion opaque sous la page : sur macOS, une sous-vue de
 `contentView` est dessinée au-dessus du rendu Chromium et masquait la page.
+
+Plein écran de la fenêtre : seul le verre est coupé. Le cadre arrondi suit son
+réglage, comme dans Helium ; il ne disparaît que si une page (vidéo) prend tout
+l'écran.
 """
 
 BUILD_GN = 'chrome/browser/ui/views/helium/BUILD.gn'
@@ -25,7 +29,6 @@ MAC_MM = 'chrome/browser/ui/views/helium/native_frame_materials_mac.mm'
 NFM_CC = 'chrome/browser/ui/views/helium/native_frame_materials.cc'
 WIDGET_H = 'chrome/browser/ui/views/frame/browser_native_widget_mac.h'
 WIDGET_MM = 'chrome/browser/ui/views/frame/browser_native_widget_mac.mm'
-MCV_CC = 'chrome/browser/ui/views/frame/multi_contents_view.cc'
 BV_CC = 'chrome/browser/ui/views/frame/browser_view.cc'
 
 NEW_FILES = {}
@@ -261,7 +264,7 @@ EDITS = [
         '                                                  theme_color);\n'
         '}\n',
     ),
-    # --- Plein écran macOS : désactiver Liquid Glass et la bordure de fenêtre --
+    # --- Plein écran macOS : désactiver Liquid Glass, garder le cadre arrondi --
     (
         NFM_CC,
         '  // Bluelium : le mode Nuit garde son cadre noir et rouge opaque ;\n'
@@ -313,30 +316,6 @@ EDITS = [
         '      browser_view_->GetWidget()->ThemeChanged();\n'
         '    }\n'
         '  }\n'
-        '}\n',
-    ),
-    (
-        MCV_CC,
-        'bool MultiContentsView::ShouldUseRoundedFrame() const {\n'
-        '#if BUILDFLAG(IS_MAC)\n'
-        '  const bool is_fullscreen =\n'
-        '      fullscreen_utils::IsInContentFullscreen(browser_view_->browser());\n'
-        '#else\n'
-        '  const views::Widget* widget = browser_view_->GetWidget();\n'
-        '  const bool is_fullscreen = widget && widget->IsFullscreen();\n'
-        '#endif\n'
-        '  return browser_view_->GetIsNormalType() && is_rounded_frame_pref_enabled_ &&\n'
-        '         !is_fullscreen;\n'
-        '}\n',
-        'bool MultiContentsView::ShouldUseRoundedFrame() const {\n'
-        '  // Bluelium : pas de cadre arrondi ni de bordure de fenêtre en plein\n'
-        '  // écran sur macOS (plein écran fenêtre comme plein écran contenu).\n'
-        '  const views::Widget* widget = browser_view_->GetWidget();\n'
-        '  const bool is_fullscreen =\n'
-        '      (widget && widget->IsFullscreen()) ||\n'
-        '      fullscreen_utils::IsInContentFullscreen(browser_view_->browser());\n'
-        '  return browser_view_->GetIsNormalType() && is_rounded_frame_pref_enabled_ &&\n'
-        '         !is_fullscreen;\n'
         '}\n',
     ),
     (
