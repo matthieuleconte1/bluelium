@@ -99,6 +99,18 @@ function loadMoteurContext(extra = {}) {
     )),
     [[0, 'Cliquez'], [-1, ' '], [1, ''], [-1, ' '], [2, 'pour ouvrir']],
   );
+  // Un mot intraduisible glissé dans le voisin n'est pas doublé.
+  assert.deepEqual(
+    plain(ctx.blueliumFragments(
+      '<span id="0">Breton :</span> <span id="1"></span><span id="2">Kouenon) est</span>',
+      [run('Breton: '), run('Kouenon', false), run(') is')],
+    )),
+    [[0, 'Breton :'], [-1, ' '], [1, ''], [2, ') est']],
+  );
+  assert.equal(
+    ctx.blueliumEnHtml([run('a '), run('[kwenɔ̃]', false)]),
+    '<span id="0">a </span><span id="1"></span>',
+  );
   assert.equal(
     ctx.blueliumEnHtml([run('a\nb '), run('git status', false)]),
     '<span id="0">a b </span><span id="1">git_status</span>',

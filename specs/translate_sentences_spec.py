@@ -11,6 +11,7 @@ le script fait comme Firefox :
   leur place dans la phrase ;
 - la réponse dit dans quel ordre viennent les morceaux : les liens sont
   déplacés dans leur bloc si la langue change l'ordre des mots ;
+- un mot marqué d'une autre langue (`lang`) reste tel quel ;
 - « Afficher l'original » remet les textes et l'ordre de départ.
 Les moteurs en ligne (DeepL, LibreTranslate) gardent le découpage de Helium.
 
@@ -107,12 +108,20 @@ GROUPES = r'''
           (kind === 'text' && !!child.nodeValue.trim());
     }
 
-    if (isNoteMark(element) ||
+    if (isNoteMark(element) || hasForeignLang(element) ||
         (!hasText && (element.firstElementChild || !element.firstChild))) {
       return 'opaque';
     }
 
     return 'inline';
+  }
+
+  // A word marked as being in another language, like a name or its
+  // pronunciation, stays as it is.
+  function hasForeignLang(element) {
+    const base = lang => lang.toLowerCase().split(/[-_]/)[0];
+    const lang = element.getAttribute('lang');
+    return !!lang && !!sourceLang && base(lang) !== base(sourceLang);
   }
 
   // Footnote marks like [1] or [a] aren't part of the sentence.
@@ -132,7 +141,8 @@ GROUPES = r'''
         runs.push({node, unit, text: node.nodeValue, translate: true});
       }
     } else if (kind === 'opaque') {
-      const isCode = /^(CODE|KBD|SAMP)$/i.test(node.tagName);
+      const isCode =
+          /^(CODE|KBD|SAMP)$/i.test(node.tagName) || hasForeignLang(node);
       runs.push({
         node: null,
         unit,
@@ -378,6 +388,10 @@ GROUPES = r'''
       containers.push([element.shadowRoot, translates]);
     }
 
+    if (kindOf(element) === 'opaque' && hasForeignLang(element)) {
+      return containers;
+    }
+
     if (kindOf(element) !== 'inline') {
       containers.push([element, translates]);
       return containers;
@@ -473,6 +487,12 @@ GROUPES = r'''
     });
   }
 
+  function hasWords(text, words) {
+    const at = text.toLowerCase().indexOf(words.toLowerCase());
+    return at >= 0 && !HAS_LETTER.test(text[at - 1] || '') &&
+        !HAS_LETTER.test(text[at + words.length] || '');
+  }
+
   // Turns the ordered pieces of a translation into the order of the element
   // units, the text around them (one more than units) and the text of runs.
   function arrange(segment, fragments, fallbacks) {
@@ -549,10 +569,22 @@ GROUPES = r'''
       }
 
       segment.runs.forEach((run, index) => {
-        if (run.unit === unit && run.translate) {
-          texts.set(index, withSpacesOf(run.text, fallbacks[index] || ''));
+        if (run.unit !== unit || !run.translate || !run.text.trim()) {
+          return;
         }
+
+        const text = withSpacesOf(run.text, fallbacks[index] || '');
+        const words = text.replace(/^\P{L}+|\P{L}+$/gu, '') || text.trim();
+        const isNextToIt = [-3, -2, -1, 1, 2, 3].some(
+            step => hasWords(texts.get(index + step) || '', words));
+        texts.set(index, isNextToIt ? '' : text);
       });
+      const empty = order.indexOf(unit);
+      if (empty >= 0) {
+        order.splice(empty, 1);
+        gaps.splice(empty, 2, gaps[empty] + gaps[empty + 1]);
+      }
+
       if (!order.includes(unit)) {
         // Its words may be in the text next to it.
         const own = segment.runs.flatMap(

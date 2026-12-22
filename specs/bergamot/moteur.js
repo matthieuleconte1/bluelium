@@ -164,8 +164,9 @@ function blueliumEnHtml(runs) {
     runs = runs.map(
         r => ({
           // Un seul mot pour du code : ses morceaux ne se dispersent pas.
-          texte: r.traduire ? r.texte.replace(/\s+/g, ' ') :
-                              r.texte.trim().replace(/\s+/g, '_'),
+          // Rien pour les signes rares (phonétique) : ils décalent les
+          // balises de toute la phrase.
+          texte: r.traduire ? r.texte.replace(/\s+/g, ' ') : blueliumMot(r),
           traduire: r.traduire,
         }));
   }
@@ -173,10 +174,16 @@ function blueliumEnHtml(runs) {
       .join('');
 }
 
+function blueliumMot(run) {
+  const mot = run.texte.trim().replace(/\s+/g, '_');
+  return /^[ -~]*$/.test(mot) ? mot : '';
+}
+
 // Traduction HTML -> [[morceau, texte]] dans l'ordre de lecture ; le texte
 // d'un morceau à ne pas traduire est vide.
 function blueliumFragments(html, runs) {
   const fragments = [];
+  const egares = [];
   const re = /<span id="(\d+)">([\s\S]*?)<\/span>/g;
   let fin = 0, m;
   const hors = texte => {
@@ -187,9 +194,20 @@ function blueliumFragments(html, runs) {
     fin = re.lastIndex;
     const j = Number(m[1]);
     if (!runs[j]) continue;
-    fragments.push([j, runs[j].traduire ? blueliumDecoder(m[2]) : '']);
+    const texte = blueliumDecoder(m[2]);
+    fragments.push([j, runs[j].traduire ? texte : '']);
+    if (!runs[j].traduire && blueliumMot(runs[j]) && !texte.trim()) {
+      egares.push([fragments.length - 1, blueliumMot(runs[j])]);
+    }
   }
   hors(html.slice(fin));
+  // Le mot d'un morceau intraduisible a glissé dans le voisin : la page a déjà
+  // l'original, il ferait double.
+  for (const [k, mot] of egares) {
+    const voisin = [k + 1, k + 2, k - 1, k - 2].map(i => fragments[i])
+        .find(f => f && f[1].includes(mot));
+    if (voisin) voisin[1] = voisin[1].replace(mot, () => '');
+  }
   return blueliumRecoller(fragments, runs);
 }
 
