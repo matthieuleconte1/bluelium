@@ -1089,7 +1089,7 @@
    ],
    "content_security_policy": {
 -    "extension_pages": "script-src 'self' chrome://resources; object-src 'self'"
-+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval' blob: chrome://resources; object-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
++    "extension_pages": "script-src 'self' 'wasm-unsafe-eval' chrome://resources; object-src 'self'; connect-src 'self' blob: data:; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
    },
 -  "mime_types_handler": "index.html"
 +  "mime_types_handler": "pdfjs/web/viewer.html"
