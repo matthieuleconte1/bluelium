@@ -6,8 +6,10 @@ toujours de la même taille (Chromium faisait grossir un petit rond).
 
 Animation (planche « Animations et vibrations ») :
 - bascule en 500 ms sur une courbe à léger rebond (cubic-bezier .34 1.56 .64 1) ;
-- le bouton s'étire pendant le trajet (+6 px au milieu), puis reprend sa forme ;
-- appui : le bouton s'allonge à 22 px vers l'intérieur de la piste.
+- appui : le rond s'allonge en pilule de 24 px vers l'intérieur de la piste,
+  comme sur macOS ;
+- la pilule (jusqu'à 26 px) traverse la piste, puis redevient un rond. Sa
+  hauteur ne change jamais.
 « Réduire les animations » : pages internes sans animation ; fenêtres natives
 avec la durée réduite par Chromium.
 """
@@ -30,8 +32,8 @@ EDITS = [
         'constexpr int kThumbInset = -2;\n'
         'constexpr int kThumbInsetSelected = -2;\n'
         '// Bluelium : allongement du bouton à l\'appui et étirement en trajet.\n'
-        'constexpr int kThumbPressedStretch = 6;\n'
-        'constexpr double kThumbTravelStretch = 6.0;\n',
+        'constexpr int kThumbPressedStretch = 8;\n'
+        'constexpr double kThumbTravelStretch = 4.0;\n',
     ),
     (
         TB,
@@ -119,10 +121,14 @@ EDITS = [
         '    position = slide_animation_.IsShowing()\n'
         '                   ? kSpring.Solve(value)\n'
         '                   : 1.0 - kSpring.Solve(1.0 - value);\n'
-        '    stretch = kThumbTravelStretch * std::sin(std::numbers::pi * value);\n'
-        '  }\n'
-        '  if (GetState() == STATE_PRESSED) {\n'
-        '    stretch += kThumbPressedStretch;\n'
+        '    // La pilule de l\'appui traverse la piste, puis redevient un rond.\n'
+        '    const double progress =\n'
+        '        slide_animation_.IsShowing() ? value : 1.0 - value;\n'
+        '    stretch =\n'
+        '        kThumbPressedStretch * std::cos(std::numbers::pi / 2 * progress) +\n'
+        '        kThumbTravelStretch * std::sin(std::numbers::pi * progress);\n'
+        '  } else if (GetState() == STATE_PRESSED) {\n'
+        '    stretch = kThumbPressedStretch;\n'
         '  }\n'
         '  const double travel = track.width() - diameter;\n'
         '  const double clamped = std::clamp(position, 0.0, 1.0);\n'
@@ -165,7 +171,7 @@ EDITS = [
         '}\n',
         '/* Bluelium : à l\'appui, le bouton s\'allonge vers l\'intérieur. */\n'
         ':host(:active) {\n'
-        '  --bluelium-toggle-knob-width: 22px;\n'
+        '  --bluelium-toggle-knob-width: 24px;\n'
         '}\n'
         '\n'
         ':host([checked]) {\n'
@@ -199,11 +205,10 @@ EDITS = [
         '      width linear 80ms, height linear 80ms;\n'
         '  width: var(--cr-toggle-knob-diameter);\n',
         '  transform: translate(var(--cr-toggle-knob-position-start_), -50%);\n'
-        '  /* Bluelium : bascule élastique et étirement pendant le trajet. */\n'
+        '  /* Bluelium : rond au repos, pilule à l\'appui et en trajet. */\n'
         '  border-radius: 8px;\n'
-        '  transition: transform 500ms cubic-bezier(.34, 1.56, .64, 1),\n'
-        '      width 200ms cubic-bezier(.34, 1.56, .64, 1);\n'
-        '  animation: bluelium-toggle-off 500ms cubic-bezier(.3, 1.4, .6, 1);\n'
+        '  transition: transform 160ms ease-out, width 160ms ease-out;\n'
+        '  animation: bluelium-toggle-off 420ms ease-out;\n'
         '  width: var(--bluelium-toggle-knob-width);\n',
     ),
     (
@@ -218,19 +223,35 @@ EDITS = [
         '  animation-name: bluelium-toggle-on;\n'
         '}\n'
         '\n'
-        '/* Deux noms identiques : changer d\'état relance l\'étirement. */\n'
+        '/* Bluelium : la pilule traverse la piste, puis redevient un rond. */\n'
         '@keyframes bluelium-toggle-on {\n'
-        '  0% { scale: 1; }\n'
-        '  28% { scale: 1.4 .9; }\n'
-        '  62% { scale: .94 1.04; }\n'
-        '  100% { scale: 1; }\n'
+        '  0% {\n'
+        '    transform: translate(\n'
+        '        calc(var(--cr-toggle-knob-position-center_) - 4px *\n'
+        '            var(--cr-toggle-knob-direction_)), -50%);\n'
+        '    width: 24px;\n'
+        '  }\n'
+        '  45% {\n'
+        '    transform: translate(\n'
+        '        calc(var(--cr-toggle-knob-position-center_) + 1px *\n'
+        '            var(--cr-toggle-knob-direction_)), -50%);\n'
+        '    width: 26px;\n'
+        '  }\n'
         '}\n'
         '\n'
         '@keyframes bluelium-toggle-off {\n'
-        '  0% { scale: 1; }\n'
-        '  28% { scale: 1.4 .9; }\n'
-        '  62% { scale: .94 1.04; }\n'
-        '  100% { scale: 1; }\n'
+        '  0% {\n'
+        '    transform: translate(\n'
+        '        calc(var(--cr-toggle-knob-position-center_) + 4px *\n'
+        '            var(--cr-toggle-knob-direction_)), -50%);\n'
+        '    width: 24px;\n'
+        '  }\n'
+        '  45% {\n'
+        '    transform: translate(\n'
+        '        calc(var(--cr-toggle-knob-position-center_) - 1px *\n'
+        '            var(--cr-toggle-knob-direction_)), -50%);\n'
+        '    width: 26px;\n'
+        '  }\n'
         '}\n'
         '\n'
         '/* Pas d\'étirement au premier affichage de la page. */\n'
