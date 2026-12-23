@@ -104,3 +104,21 @@ test('le blocage JavaScript du site est applique aux scripts du PDF', async () =
   assert.equal(f.settings.enableScripting, false);
   assert.ok(f.opened);
 });
+
+// Extension en manifest V3 : une source interdite et Chromium refuse toute
+// l'extension (chaque PDF s'ouvre alors sur une page vide).
+test('la CSP du lecteur est acceptee par Chromium (manifest V3)', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { fileURLToPath } = await import('node:url');
+  const csp = execFileSync('python3', ['-c',
+    "import sys; sys.path.insert(0, 'specs'); import pdfjs_spec\n" +
+    "print([e[2] for e in pdfjs_spec.EDITS if e[2].startswith('\"script-src')][0].strip('\"'))"],
+    { cwd: fileURLToPath(new URL('../../', import.meta.url)), encoding: 'utf8' }).trim();
+  const permises = new Set(["'self'", "'none'", "'wasm-unsafe-eval'", 'chrome://resources']);
+  const strictes = csp.split(';').map(d => d.trim().split(/\s+/))
+    .filter(([nom]) => ['script-src', 'object-src', 'worker-src', 'default-src'].includes(nom));
+  assert.ok(strictes.some(([nom]) => nom === 'script-src'));
+  for (const [nom, ...sources] of strictes) {
+    for (const source of sources) assert.ok(permises.has(source), `${nom} : ${source}`);
+  }
+});

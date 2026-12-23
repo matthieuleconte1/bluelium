@@ -43,6 +43,15 @@ See specs/pdfjs_spec.py and specs/pdfjs/ in the Bluelium source repository.
 for name in ('bluelium_pdf_stream.h', 'bluelium_pdf_stream.cc'):
     NEW_FILES[API + name] = (PARTS / name).read_text()
 
+# Arbres préparés avant ce correctif (reprise d'un build incrémental).
+REPRISE = [
+    ('chrome/browser/resources/pdf/manifest.json',
+     "'wasm-unsafe-eval' blob: chrome://resources",
+     "'wasm-unsafe-eval' chrome://resources"),
+    ('chrome/browser/resources/pdf/manifest.json',
+     "worker-src 'self' blob:;", "worker-src 'self';"),
+]
+
 EDITS = [
     # Bluelium : les PDF téléchargés gardent le réglage de Chromium (pas
     # d'ouverture automatique dans le lecteur du système).
@@ -71,11 +80,14 @@ EDITS = [
      '  "mime_types_handler": "pdfjs/web/viewer.html"'),
     ('chrome/browser/resources/pdf/manifest.json',
      # Chromium 159 a resserré cette CSP ; on garde sa base et on ajoute ce
-     # dont pdf.js a besoin (WASM, worker et connexions blob:, styles, polices).
+     # dont pdf.js a besoin (WASM, connexions blob:, styles, polices).
+     # Jamais blob: dans script-src ni worker-src : l'extension est en
+     # manifest V3, Chromium la refuserait en entier et tout PDF resterait vide.
+     # Le worker de pdf.js vient de la même origine, 'self' suffit.
      '"script-src \'self\' chrome://resources; object-src \'self\'"',
-     '"script-src \'self\' \'wasm-unsafe-eval\' blob: chrome://resources; '
+     '"script-src \'self\' \'wasm-unsafe-eval\' chrome://resources; '
      'object-src \'self\'; connect-src \'self\' blob: data:; '
-     'worker-src \'self\' blob:; style-src \'self\' \'unsafe-inline\'; font-src \'self\' data:"'),
+     'worker-src \'self\'; style-src \'self\' \'unsafe-inline\'; font-src \'self\' data:"'),
     # Ressources distinctes pour ne pas augmenter la plage GRIT du lecteur natif.
     ('tools/gritsettings/resource_ids.spec',
      '  "<(SHARED_INTERMEDIATE_DIR)/THIS_IS_A_PLACEHOLDER.grd": {',
