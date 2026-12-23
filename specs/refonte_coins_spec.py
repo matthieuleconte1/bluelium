@@ -209,6 +209,25 @@ EDITS = [
      '  const int window_edge_radius = GetWindowEdgeRadius(side_panel->GetWidget());\n'
      '  const bool vertical_tabstrip_touches_window_edge =\n'),
   ('chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc',
+     '      bottom_left_corner_radius = 0;\n'
+     '    }\n'
+     '\n',
+     '      bottom_left_corner_radius = 0;\n'
+     '    }\n'
+     '\n'
+     '#if BUILDFLAG(IS_WIN)\n'
+     '    // Bluelium : le premier onglet touche le coin de la fenêtre, il le suit.\n'
+     '    const views::Widget* const widget = delegate_->GetView()->GetWidget();\n'
+     '    if (path_type != TabStyle::PathType::kHitTest && widget &&\n'
+     '        !widget->IsMaximized() && !widget->IsFullscreen() &&\n'
+     '        !delegate_->GetGroup().has_value() &&\n'
+     '        !delegate_->GetAdjacentTab(/*leading=*/true)) {\n'
+     '      top_left_corner_radius =\n'
+     '          std::min(top_left_corner_radius, 4.0f * scale);\n'
+     '    }\n'
+     '#endif\n'
+     '\n'),
+  ('chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc',
      '\n'
      '  const bool adjacent_to_header =\n',
      '\n'
