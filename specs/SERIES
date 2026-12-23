@@ -98,3 +98,6 @@ surfaces.patch                surfaces_spec.py
 segmented.patch               segmented_spec.py
 pages.patch                   pages_spec.py
 haptics.patch                 haptics_spec.py
+icons.patch                   icons_spec.py
+omnibox-list.patch            omnibox_list_spec.py
+app-menu-groups.patch         app_menu_groups_spec.py
