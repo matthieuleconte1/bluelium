@@ -99,6 +99,7 @@ def prepare(root, repo, version):
   source.apply_patches()
   source.substitute()
   source.set_version()
+  set_platform_number(SOURCE_TREE, repo, version)
   source.copy_resources()
 
   # Série Bluelium sur l'arbre final.
@@ -140,10 +141,8 @@ def prepare(root, repo, version):
   print(f'=== préparé : Bluelium {version} (Windows x64), compilation à lancer')
 
 
-def update_version(repo, version):
-  """Version comparée par WinSparkle : <Helium>.<AAAAMMJJ>.<hhmm> (UTC) de la
-  date du commit de la série. Même couleur, même numéro ; nouvelle couleur,
-  numéro plus grand. Deux segments : WinSparkle compare avec atoi (32 bits)."""
+def date_serie(repo):
+  """Date (UTC, AAAAMMJJ.hhmm) du commit de la série."""
   serie = subprocess.run([sys.executable, str(repo / 'tools' / 'couleur.py'), str(repo),
                           '--serie'], capture_output=True, text=True, check=True).stdout.strip()
   date = subprocess.run(['git', '-C', str(repo), 'log', '-1', '--format=%cd',
@@ -152,6 +151,43 @@ def update_version(repo, version):
                         env=dict(os.environ, TZ='UTC')).stdout.strip()
   if not re.fullmatch(r'\d{8}\.\d{4}', date):
     sys.exit(f'ÉCHEC : date de la série {serie} illisible : {date!r}')
+  return date
+
+
+def numero_plateforme(platform, date):
+  """Quatrième nombre de la version compilée : <plateforme Helium> x 10000 +
+  tranches de 6 h depuis le 2026-12-01. L'installateur de Chromium range
+  chaque version dans un dossier à son numéro : avec le même numéro, une
+  nouvelle série sur la même version de Helium doit écraser les fichiers du
+  navigateur ouvert, et la mise à jour intégrée échoue (« the installer
+  callback reported a failure »). Un nombre de version Windows tient sur
+  16 bits."""
+  import datetime
+  jour = datetime.datetime.strptime(date, '%Y%m%d.%H%M')
+  tranche = int((jour - datetime.datetime(2026, 12, 1)).total_seconds() // (6 * 3600))
+  numero = platform * 10000 + tranche
+  if not 0 <= tranche < 10000 or numero > 65535:
+    sys.exit(f'ÉCHEC : numéro de version Windows hors limites ({platform}, {date})')
+  return numero
+
+
+def set_platform_number(source_tree, repo, version):
+  path = source_tree / 'chrome' / 'VERSION'
+  text = path.read_text(encoding='utf-8')
+  numero = numero_plateforme(int(version.split('-', 1)[0].split('.')[3]), date_serie(repo))
+  new_text, n = re.subn(r'^HELIUM_PLATFORM=\d+$', f'HELIUM_PLATFORM={numero}', text, flags=re.M)
+  if n != 1:
+    sys.exit('ÉCHEC : chrome/VERSION sans HELIUM_PLATFORM')
+  if new_text != text:
+    path.write_text(new_text, encoding='utf-8', newline='\n')
+  print(f'chrome/VERSION : HELIUM_PLATFORM={numero}')
+
+
+def update_version(repo, version):
+  """Version comparée par WinSparkle : <Helium>.<AAAAMMJJ>.<hhmm> (UTC) de la
+  date du commit de la série. Même couleur, même numéro ; nouvelle couleur,
+  numéro plus grand. Deux segments : WinSparkle compare avec atoi (32 bits)."""
+  date = date_serie(repo)
   return f'{version.split("-", 1)[0]}.{date}'
 
 
@@ -233,6 +269,7 @@ def refresh(root, repo, version):
     target.write_bytes(data)
     changed += 1
     print(f'réécrit : {path}')
+  set_platform_number(SOURCE_TREE, repo, version)
   # Version WinSparkle de la série actuelle (GN régénère build.ninja seul).
   from scripts import OUT_DIR
   args_gn = OUT_DIR / 'args.gn'
