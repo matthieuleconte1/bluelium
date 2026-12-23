@@ -74,7 +74,7 @@ EDITS = [
      '      views::InstallRoundRectHighlightPathGenerator(this, gfx::Insets(), 10);\n'),
     # --- Pastille des extensions ----------------------------------------------
     (E,
-     'constexpr int kBlueliumGroupHorizontalPadding = 3;\n'
+     'constexpr int kBlueliumGroupHorizontalPadding = 4;\n'
      'constexpr float kBlueliumGroupCornerRadius = 10.0f;\n',
      'constexpr int kBlueliumGroupHorizontalPadding = 4;\n'
      'constexpr float kBlueliumGroupCornerRadius = 10.0f;\n'
@@ -159,7 +159,7 @@ EDITS = [
      '      gfx::Insets::TLBR(0, horizontal_margin.left() - vector_button.left(), 0,\n'
      '                        horizontal_margin.right() - vector_button.right());\n'
      '  const auto toast_control_vertical_margin = gfx::Insets::VH(kBasePadding, 0);\n',
-     ''),
+     '  // Bluelium : marges des boutons fixées plus bas.\n'),
     (FIND,
      '  textfield_hover_padding.set_top_bottom(0, 0);\n',
      '  textfield_hover_padding = gfx::Insets::VH(5, 10);  // Bluelium\n'),
@@ -231,7 +231,7 @@ EDITS = [
      '  padding-top: calc(100% - 4px);\n'
      '  width: calc(100% - 4px);\n'
      '}\n',
-     '')
+     '/* Bluelium : l’anneau est autour de la tuile, qui garde sa taille. */\n')
     for fichier, selecteur in (
         ('themes.css', 'customize-chrome-check-mark-wrapper'),
         ('categories.css', 'customize-chrome-check-mark-wrapper'),
