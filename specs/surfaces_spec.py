@@ -50,6 +50,10 @@ EDITS = [
         '      bg_color =\n'
         '          color_provider->GetColor(ui::kColorButtonBackgroundTonalDisabled);\n'
         '    }\n'
+        '    // Bluelium : même teinte que les autres boutons secondaires.\n'
+        '    bg_color = SkColorSetA(\n'
+        '        color_provider->GetColor(ui::kColorButtonForegroundTonal),\n'
+        '        is_disabled ? 0x0A : 0x14);\n'
         '  } else if (style_ == ui::ButtonStyle::kDefault) {\n'
         '    // Bluelium : bouton secondaire teinté (8 % du texte), sans contour.\n'
         '    bg_color = SkColorSetA(\n'
@@ -69,7 +73,7 @@ EDITS = [
         '             style_ == ui::ButtonStyle::kDefault) {  // Bluelium\n'
         '    stroke_color = SK_ColorTRANSPARENT;\n',
     ),
-    # Seul le bouton principal reste en pilule.
+    # Principal et boutons de boîte de dialogue (tonal) en pilule.
     (
         'ui/views/controls/button/md_text_button.cc',
         '    return radii_.value();\n'
@@ -77,7 +81,8 @@ EDITS = [
         '    return radii_.value();\n'
         '  }\n'
         '  // Bluelium : boutons secondaires au rayon des contrôles.\n'
-        '  if (style_ != ui::ButtonStyle::kProminent) {\n'
+        '  if (style_ != ui::ButtonStyle::kProminent &&\n'
+        '      style_ != ui::ButtonStyle::kTonal) {\n'
         '    return gfx::RoundedCornersF(10.0f);\n'
         '  }\n',
     ),
@@ -89,7 +94,56 @@ EDITS = [
         '  separator_spacing_height = 4;\n'
         '  use_outer_border = false;\n'
         '  item_corner_radius = 10;  // Bluelium : survol arrondi\n'
-        '  rounded_menu_vertical_border_size = 6;  // Bluelium : comme les côtés\n',
+        '  rounded_menu_vertical_border_size = 6;  // Bluelium : comme les côtés\n'
+        '  minimum_text_item_height = 30;  // Bluelium\n'
+        '  separator_horizontal_border_padding = 16;  // Bluelium\n',
+    ),
+    (
+        'ui/views/controls/menu/menu_config.cc',
+        '  item_horizontal_border_padding = 12;\n',
+        '  item_horizontal_border_padding = 16;  // Bluelium : 6 + 10\n',
+    ),
+    (
+        'ui/views/controls/menu/menu_config.cc',
+        '  separator_height = 17;\n',
+        '  separator_height = 13;  // Bluelium : 6 px de chaque côté\n',
+    ),
+    # --- Boutons : 30 de haut, demi-gras, marges 14 (principal) et 12 --------
+    (
+        'ui/views/controls/button/md_text_button.cc',
+        '  int target_height = LayoutProvider::GetControlHeightForFont(\n'
+        '      label()->GetTextContext(), style::STYLE_PRIMARY, label()->font_list());\n'
+        '\n'
+        '  int label_height = label()->GetPreferredSize({}).height();\n',
+        '  int label_height = label()->GetPreferredSize({}).height();\n'
+        '  // Bluelium : contrôles de 30 (32 moins le bord retiré plus bas).\n'
+        '  int target_height = std::max(32, label_height);\n',
+    ),
+    (
+        'ui/views/controls/button/md_text_button.cc',
+        '      DISTANCE_BUTTON_HORIZONTAL_PADDING);\n'
+        '  int left_padding = right_padding;\n',
+        '      DISTANCE_BUTTON_HORIZONTAL_PADDING);\n'
+        '  // Bluelium : bouton secondaire un peu plus étroit.\n'
+        '  if (style_ != ui::ButtonStyle::kProminent) {\n'
+        '    right_padding = std::min(right_padding, 12);\n'
+        '  }\n'
+        '  int left_padding = right_padding;\n',
+    ),
+    (
+        'ui/views/controls/button/md_text_button.cc',
+        '              button_style == ui::ButtonStyle::kProminent);\n'
+        '  UpdateColors();\n',
+        '              button_style == ui::ButtonStyle::kProminent);\n'
+        '  UpdatePadding();  // Bluelium : la marge dépend du style\n'
+        '  UpdateColors();\n',
+    ),
+    (
+        'ui/views/style/typography_provider.cc',
+        '      details.size_delta = gfx::PlatformFont::GetFontSizeDelta(13);\n'
+        '      details.weight = MediumWeightForUI();\n',
+        '      details.size_delta = gfx::PlatformFont::GetFontSizeDelta(13);\n'
+        '      details.weight = gfx::Font::Weight::SEMIBOLD;  // Bluelium\n',
     ),
     (
         'ui/views/controls/menu/menu_item_view.cc',

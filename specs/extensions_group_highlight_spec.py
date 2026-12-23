@@ -4,7 +4,7 @@ Les boutons de la barre sont circulaires (Helium). Dans la pastille des
 extensions (rayon 10 px, extensions_group_spec.py), un surlignage rond (bouton
 « fermer le panneau latéral » quand le panneau est ouvert, survol des
 extensions et du puzzle) jurait avec la pastille : ces boutons prennent un
-rayon de 8 px, concentrique à la pastille.
+rayon de 6 px, concentrique à la pastille (10 − 4).
 
 Après extensions_group_spec.py.
 """
@@ -73,7 +73,7 @@ EDITS = [
      '  if (details.is_add && details.parent == this) {\n'
      '    if (auto* button = views::AsViewClass<ToolbarButton>(details.child)) {\n'
      '      // Concentrique à la pastille (rayon 10 px).\n'
-     '      button->SetBlueliumCornerRadius(8);\n'
+     '      button->SetBlueliumCornerRadius(6);\n'
      '    }\n'
      '  }\n'
      '}\n'),

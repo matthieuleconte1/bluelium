@@ -2,8 +2,8 @@
 
 - Onglet : rayon 10, comme tout contrôle.
 - Groupe : une seule pastille teintée à 16 % de sa couleur tient le nom et les
-  onglets ensemble, sans trait sous la barre. Dedans, nom et onglets font 24
-  (32 − 2 × 4) au rayon 6 (10 − 4).
+  onglets ensemble, sans trait sous la barre. Dedans, nom et onglets font 22
+  (30 − 2 × 4) au rayon 6 (10 − 4).
 - Chargement : un anneau fin de 12 remplace l'icône du site jusqu'à l'arrivée
   de la page.
 - Veille : un contour seul et une lune, la page a libéré sa mémoire.
@@ -41,7 +41,22 @@ EDITS = [
         '  // Bluelium : 10, ou 6 dans la pastille d’un groupe.\n'
         '  canvas->DrawRoundRect(bounds, bounds.height() < 28.f ? 6.f : 10.f, flags);\n',
     ),
-    # --- Groupe : onglets de 24 dans la pastille ------------------------------
+    # --- Onglet peint de 30, même centre ; la zone de clic garde 32 ----------
+    (
+        H,
+        '      // Glyphe: 30px painted height; top padding is outside this height.\n'
+        '      tab_height -=\n'
+        '          GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap) * scale;\n',
+        '      tab_height = 30 * scale;  // Bluelium : hauteur des contrôles\n',
+    ),
+    (
+        H,
+        '    float top = aligned_bounds.y() + 4.0f * scale;  // Glyphe : 4 px au-dessus, 4 px avant l’adresse\n',
+        '    // Bluelium : onglet peint de 30, centré sur la zone de clic de 32.\n'
+        '    float top = aligned_bounds.y() +\n'
+        '                (path_type == TabStyle::PathType::kHitTest ? 4.0f : 5.0f) * scale;\n',
+    ),
+    # --- Groupe : onglets de 22 dans la pastille ------------------------------
     (
         H,
         '    // Glyphe : vue divisée, les deux moitiés forment une seule pastille.\n'
@@ -52,8 +67,12 @@ EDITS = [
         '        !delegate_->IsInFocusedGroup()) {\n'
         '      top += 4.0f * scale;\n'
         '      bottom -= 4.0f * scale;\n'
-        '      left -= 2.0f * scale;\n'
-        '      right -= 2.0f * scale;\n'
+        '      // 2 px entre deux onglets du groupe, 4 px avant le bord de la pastille.\n'
+        '      const TabStyleViewDelegate* const next =\n'
+        '          delegate_->GetAdjacentTab(/*leading=*/false);\n'
+        '      const bool last = !next || next->GetGroup() != delegate_->GetGroup();\n'
+        '      left = aligned_bounds.x();\n'
+        '      right = aligned_bounds.right() - (last ? 5.0f : 3.0f) * scale;\n'
         '      top_left_corner_radius = top_right_corner_radius =\n'
         '          bottom_left_corner_radius = bottom_right_corner_radius =\n'
         '              std::min(content_corner_radius, 6.0f * scale);\n'
@@ -72,7 +91,7 @@ EDITS = [
     (
         G,
         'constexpr int kEmptyChipSize = 20;\n',
-        'constexpr int kEmptyChipSize = 24;  // Bluelium : 32 − 2 × 4\n',
+        'constexpr int kEmptyChipSize = 22;  // Bluelium : 30 − 2 × 4\n',
     ),
     (
         G,
@@ -85,6 +104,31 @@ EDITS = [
         G,
         '             ? gfx::Insets::VH(kHeaderChipVerticalInset, kCornerRadius)\n',
         '             ? gfx::Insets::VH(kHeaderChipVerticalInset, 9)  // Bluelium\n',
+    ),
+    (
+        G,
+        'constexpr int kHeaderChipVerticalInset = 2;\n',
+        'constexpr int kHeaderChipVerticalInset = 1;  // Bluelium : 20 + 2 × 1\n',
+    ),
+    (
+        T + 'tab_group_header.cc',
+        '  title_->SetLineHeight(20);\n',
+        '  title_->SetLineHeight(20);\n'
+        '  // Bluelium : nom du groupe en 12, demi-gras.\n'
+        '  title_->SetFontList(title_->font_list().Derive(\n'
+        '      12 - title_->font_list().GetFontSize(), gfx::Font::NORMAL,\n'
+        '      gfx::Font::Weight::SEMIBOLD));\n',
+    ),
+    # L’onglet peint commence 4 px plus à gauche dans un groupe.
+    (
+        H,
+        '    split_insets = gfx::Insets::TLBR(0, 2, 0, 2);\n'
+        '  }\n',
+        '    split_insets = gfx::Insets::TLBR(0, 2, 0, 2);\n'
+        '  } else if (delegate_->GetGroup().has_value() &&\n'
+        '             !delegate_->IsInFocusedGroup()) {\n'
+        '    split_insets = gfx::Insets::TLBR(0, -4, 0, 0);  // Bluelium\n'
+        '  }\n',
     ),
     # --- Groupe : la pastille, à la place du trait ----------------------------
     (
@@ -123,8 +167,8 @@ EDITS = [
         '  const int right_inset = TabGroupUnderline::GetStrokeInset() + right_offset;\n'
         '\n'
         '  return gfx::Insets::TLBR(0, left_inset, 0, right_inset);\n',
-        '  // Bluelium : 3 px après l’onglet peint (HorizontalTabStyleViews::GetPath).\n'
-        '  return gfx::Insets::TLBR(0, 0, 0, 3);\n',
+        '  // Bluelium : 4 px après l’onglet peint (HorizontalTabStyleViews::GetPath).\n'
+        '  return gfx::Insets::TLBR(0, 0, 0, 1);\n',
     ),
     (
         U,
@@ -133,9 +177,9 @@ EDITS = [
         '\n'
         '  return gfx::Rect(group_bounds.x(), y - kStrokeThickness, group_bounds.width(),\n'
         '                   kStrokeThickness);\n',
-        '  // Bluelium : mêmes 32 px que les onglets hors groupe, 4 px au-dessus.\n'
-        '  return gfx::Rect(group_bounds.x(), group_bounds.y() + 4,\n'
-        '                   group_bounds.width(), 32);\n',
+        '  // Bluelium : mêmes 30 px que les onglets hors groupe, 5 px au-dessus.\n'
+        '  return gfx::Rect(group_bounds.x(), group_bounds.y() + 5,\n'
+        '                   group_bounds.width(), 30);\n',
     ),
     (
         T + 'z_orderable_tab_container_element.cc',
@@ -169,10 +213,8 @@ EDITS = [
         '    flags.setAntiAlias(true);\n'
         '    flags.setStyle(cc::PaintFlags::kStroke_Style);\n'
         '    flags.setStrokeWidth(2 * image_scale);\n'
-        '    flags.setColor(SkColorSetA(\n'
-        '        widget->GetColorProvider()->GetColor(\n'
-        '            kColorTabForegroundInactiveFrameActive),\n'
-        '        0x33));\n'
+        '    flags.setColor(\n'
+        '        widget->GetColorProvider()->GetColor(kColorTabDividerFrameActive));\n'
         '    canvas->DrawPath(path, flags);\n'
         '  }\n'
         '\n'
@@ -243,9 +285,7 @@ EDITS = [
         '  flags.setAntiAlias(true);\n'
         '  flags.setStyle(cc::PaintFlags::kStroke_Style);\n'
         '  flags.setStrokeWidth(kLoadingAnimationStrokeWidthDp);\n'
-        '  flags.setColor(SkColorSetA(\n'
-        '      GetColorProvider()->GetColor(kColorTabForegroundInactiveFrameActive),\n'
-        '      0x33));\n'
+        '  flags.setColor(GetColorProvider()->GetColor(kColorTabDividerFrameActive));\n'
         '  canvas->DrawCircle(ring.CenterPoint(), ring.width() / 2.0f, flags);\n'
         '  constexpr base::TimeDelta kTurn = base::Milliseconds(900);\n'
         '  const base::TimeDelta elapsed =\n'

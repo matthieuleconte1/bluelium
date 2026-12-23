@@ -203,6 +203,12 @@ EDITS = [
     # --- Bouton : taille ----------------------------------------------------
     (
         BTN + '.cc',
+        '#include "ui/actions/action_id.h"\n',
+        '#include "skia/ext/image_operations.h"\n'
+        '#include "ui/actions/action_id.h"\n',
+    ),
+    (
+        BTN + '.cc',
         '#include "ui/color/bluelium_dark_outline.h"\n',
         '#include "ui/color/bluelium_dark_outline.h"\n'
         '#include <utility>\n'
@@ -344,7 +350,7 @@ EDITS = [
         '    SetBackground(views::CreateRoundedRectBackground(\n'
         '        has_page_background\n'
         '            ? page_background\n'
-        '            : SkColorSetA(colors->GetColor(kColorToolbarButtonIcon), 0x14),\n'
+        '            : colors->GetColor(kColorLocationBarBackground),\n'
         '        15));\n'
         '  } else if (has_page_background) {\n',
     ),
@@ -370,11 +376,18 @@ EDITS = [
         '                          : seed;\n'
         '  assistant_hover_ =\n'
         '      SkColorSetA(colors->GetColor(kColorToolbarButtonIcon), 0x14);\n'
-        '  assistant_active_logo_ = logo;\n'
+        '  // Bluelium : logos de 18 dans la barre.\n'
+        '  assistant_active_logo_ = gfx::ImageSkiaOperations::CreateResizedImage(\n'
+        '      logo, skia::ImageOperations::RESIZE_BEST, gfx::Size(18, 18));\n'
         '  for (int i = 0; i < glyphe::kAssistantCount; ++i) {\n'
         '    assistant_logos_[i] = gfx::ImageSkiaOperations::CreateColorMask(\n'
-        '        glyphe::AssistantIcon(i).Rasterize(colors),\n'
-        '        colors->GetColor(kColorToolbarButtonIcon));\n'
+        '        gfx::ImageSkiaOperations::CreateResizedImage(\n'
+        '            glyphe::AssistantIcon(i).Rasterize(colors),\n'
+        '            skia::ImageOperations::RESIZE_BEST, gfx::Size(18, 18)),\n'
+        '        colors->GetColor(\n'
+        '            i == glyphe::CurrentAssistant(browser_->GetProfile())\n'
+        '                ? kColorToolbarButtonIcon\n'
+        '                : kColorTabForegroundInactiveFrameActive));\n'
         '  }\n'
         '  const int current = glyphe::CurrentAssistant(browser_->GetProfile());\n'
         '  if (current != assistant_current_) {\n'
@@ -466,7 +479,7 @@ EDITS = [
         '    const gfx::ImageSkia& logo =\n'
         '        current && IsActive() ? assistant_active_logo_ : assistant_logos_[i];\n'
         '    cc::PaintFlags logo_flags;\n'
-        '    logo_flags.setAlphaf((current ? 1.0f : 0.72f * open) * dim);\n'
+        '    logo_flags.setAlphaf((current ? 1.0f : open) * dim);\n'
         '    const float x = i * cell;\n'
         '    canvas->DrawImageInt(logo,\n'
         '                         static_cast<int>(x + half - logo.width() / 2.0f),\n'

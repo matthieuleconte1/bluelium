@@ -103,3 +103,4 @@ omnibox-list.patch            omnibox_list_spec.py
 app-menu-groups.patch         app_menu_groups_spec.py
 tab-states.patch              tab_states_spec.py
 assistant-bar.patch           assistant_bar_spec.py
+finitions.patch               finitions_spec.py

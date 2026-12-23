@@ -1,11 +1,11 @@
-"""Bluelium : interrupteur unifié, fin et plat, à bascule élastique.
+"""Bluelium : interrupteur unifié, fin et plat.
 
 Même interrupteur dans les fenêtres natives (views::ToggleButton) et les pages
-internes (cr-toggle) : piste 36 × 20, bouton blanc de 16 sans ombre ni bord,
+internes (cr-toggle) : piste 36 × 20, bouton de 16 sans ombre ni bord,
 toujours de la même taille (Chromium faisait grossir un petit rond).
 
 Animation (planche « Animations et vibrations ») :
-- bascule en 500 ms sur une courbe à léger rebond (cubic-bezier .34 1.56 .64 1) ;
+- bascule en 420 ms, sans rebond, sur les mêmes étapes des deux côtés ;
 - appui : le rond s'allonge en pilule de 24 px vers l'intérieur de la piste,
   comme sur macOS ;
 - la pilule (jusqu'à 26 px) traverse la piste, puis redevient un rond. Sa
@@ -33,21 +33,19 @@ EDITS = [
         'constexpr int kThumbInsetSelected = -2;\n'
         '// Bluelium : allongement du bouton à l\'appui et étirement en trajet.\n'
         'constexpr int kThumbPressedStretch = 8;\n'
-        'constexpr double kThumbTravelStretch = 4.0;\n',
+        'constexpr double kThumbTravelStretch = 10;\n',
     ),
     (
         TB,
         '#include "ui/gfx/geometry/rect_conversions.h"\n',
-        '#include "ui/gfx/geometry/cubic_bezier.h"\n'
+        '#include "ui/gfx/animation/tween.h"\n'
         '#include "ui/gfx/geometry/rect_conversions.h"\n',
     ),
     (
         TB,
         '#include <memory>\n',
-        '#include <algorithm>\n'
         '#include <cmath>\n'
-        '#include <memory>\n'
-        '#include <numbers>\n',
+        '#include <memory>\n',
     ),
     # Bouton plat : jamais d'ombre.
     (
@@ -56,17 +54,28 @@ EDITS = [
         '  // Bluelium : bouton plat, sans ombre.\n'
         '  explicit ThumbView(bool has_shadow) : has_shadow_(false) {\n',
     ),
-    # Bouton blanc dans les deux états (activé).
+    # Couleurs : piste éteinte à 26 % du texte sur le cadre, bouton blanc.
+    # Allumé, le bouton prend la couleur posée sur l'accent (sombre quand
+    # l'accent est clair). Les pages internes lisent les mêmes jetons ; en
+    # Nuit, kColorSysWhite et kColorSysSurface5 suivent la palette rouge.
+    (
+        'ui/color/material_ui_color_mixer.cc',
+        '  mixer[kColorToggleButtonThumbOff] = {kColorSysOutline};\n',
+        '  mixer[kColorToggleButtonThumbOff] = {kColorSysWhite};  // Bluelium\n',
+    ),
+    (
+        'ui/color/material_ui_color_mixer.cc',
+        '  mixer[kColorToggleButtonTrackOff] = {kColorSysSurfaceVariant};\n',
+        '  // Bluelium : 26 % du texte sur le cadre.\n'
+        '  mixer[kColorToggleButtonTrackOff] =\n'
+        '      AlphaBlend(kColorSysOnSurface, kColorSysSurface5, SkAlpha{0x42});\n',
+    ),
+    # Piste plate, sans contour quand elle est éteinte.
     (
         TB,
-        '  ui::ColorVariant GetThumbColor(bool is_on) const {\n'
-        '    if (is_on) {\n',
-        '  ui::ColorVariant GetThumbColor(bool is_on) const {\n'
-        '    // Bluelium : bouton blanc, allumé comme éteint.\n'
-        '    if (GetEnabled() && !(is_on ? thumb_on_color_ : thumb_off_color_)) {\n'
-        '      return ui::ColorVariant(SK_ColorWHITE);\n'
-        '    }\n'
-        '    if (is_on) {\n',
+        '  if (!GetIsOn() && inner_border_enabled_) {\n',
+        '  // Bluelium : contour gardé seulement si l\'interrupteur est désactivé.\n'
+        '  if (!GetIsOn() && inner_border_enabled_ && !GetEnabled()) {\n',
     ),
     (
         TB,
@@ -86,9 +95,8 @@ EDITS = [
         TB,
         '  slide_animation_.SetSlideDuration(base::Milliseconds(80));\n'
         '  slide_animation_.SetTweenType(gfx::Tween::LINEAR);\n',
-        '  // Bluelium : bascule élastique, la courbe est appliquée dans\n'
-        '  // GetThumbBounds().\n'
-        '  slide_animation_.SetSlideDuration(base::Milliseconds(500));\n'
+        '  // Bluelium : les étapes sont dans GetThumbBounds().\n'
+        '  slide_animation_.SetSlideDuration(base::Milliseconds(420));\n'
         '  slide_animation_.SetTweenType(gfx::Tween::LINEAR);\n',
     ),
     (
@@ -108,35 +116,41 @@ EDITS = [
         '  return thumb_bounds;\n'
         '}\n',
         'gfx::Rect ToggleButton::GetThumbBounds() const {\n'
-        '  // Bluelium : position sur une courbe à léger rebond, étirement pendant\n'
-        '  // le trajet et allongement à l\'appui, toujours vers l\'intérieur.\n'
-        '  static const gfx::CubicBezier kSpring(0.34, 1.56, 0.64, 1.0);\n'
+        '  // Bluelium : le bouton s\'allonge à l\'appui, traverse en pilule, puis\n'
+        '  // redevient rond. Mêmes étapes que cr_toggle.css (0, 45 et 100 %).\n'
         '  gfx::Rect track(GetTrackBounds());\n'
         '  track.Inset(gfx::Insets(-GetThumbInset(GetIsOn())));\n'
         '  const int diameter = track.height();\n'
-        '  const double value = slide_animation_.GetCurrentValue();\n'
-        '  double position = value;\n'
-        '  double stretch = 0;\n'
-        '  if (slide_animation_.is_animating()) {\n'
-        '    position = slide_animation_.IsShowing()\n'
-        '                   ? kSpring.Solve(value)\n'
-        '                   : 1.0 - kSpring.Solve(1.0 - value);\n'
-        '    // La pilule de l\'appui traverse la piste, puis redevient un rond.\n'
-        '    const double progress =\n'
-        '        slide_animation_.IsShowing() ? value : 1.0 - value;\n'
-        '    stretch =\n'
-        '        kThumbPressedStretch * std::cos(std::numbers::pi / 2 * progress) +\n'
-        '        kThumbTravelStretch * std::sin(std::numbers::pi * progress);\n'
-        '  } else if (GetState() == STATE_PRESSED) {\n'
-        '    stretch = kThumbPressedStretch;\n'
-        '  }\n'
         '  const double travel = track.width() - diameter;\n'
-        '  const double clamped = std::clamp(position, 0.0, 1.0);\n'
-        '  const int x = static_cast<int>(std::round(\n'
-        '      track.x() + position * travel - stretch * clamped));\n'
-        '  gfx::Rect thumb_bounds(x, track.y(),\n'
-        '                         diameter + static_cast<int>(std::round(stretch)),\n'
-        '                         diameter);\n'
+        '  // Distance au bord de départ, et largeur en plus du rond.\n'
+        '  double from_start = GetIsOn() ? travel : 0;\n'
+        '  double stretch = 0;\n'
+        '  bool to_on = true;\n'
+        '  if (slide_animation_.is_animating()) {\n'
+        '    to_on = slide_animation_.IsShowing();\n'
+        '    const double value = slide_animation_.GetCurrentValue();\n'
+        '    const double progress = to_on ? value : 1.0 - value;\n'
+        '    constexpr double kMiddle = 0.45;\n'
+        '    const bool first = progress < kMiddle;\n'
+        '    const double step = gfx::Tween::CalculateValue(\n'
+        '        gfx::Tween::EASE_OUT,\n'
+        '        first ? progress / kMiddle : (progress - kMiddle) / (1 - kMiddle));\n'
+        '    from_start = first ? gfx::Tween::DoubleValueBetween(step, 0, 4)\n'
+        '                       : gfx::Tween::DoubleValueBetween(step, 4, travel);\n'
+        '    stretch = first ? gfx::Tween::DoubleValueBetween(\n'
+        '                          step, kThumbPressedStretch, kThumbTravelStretch)\n'
+        '                    : gfx::Tween::DoubleValueBetween(\n'
+        '                          step, kThumbTravelStretch, 0);\n'
+        '  } else if (GetState() == STATE_PRESSED) {\n'
+        '    // Toujours vers l\'intérieur de la piste.\n'
+        '    stretch = kThumbPressedStretch;\n'
+        '    from_start = GetIsOn() ? travel - stretch : 0;\n'
+        '  }\n'
+        '  const int width = diameter + static_cast<int>(std::round(stretch));\n'
+        '  const int offset = static_cast<int>(std::round(from_start));\n'
+        '  gfx::Rect thumb_bounds(\n'
+        '      to_on ? track.x() + offset : track.right() - offset - width, track.y(),\n'
+        '      width, diameter);\n'
         '  thumb_bounds.Inset(thumb_view_->GetShadowOutsets());\n'
         '  return thumb_bounds;\n'
         '}\n',
@@ -147,13 +161,12 @@ EDITS = [
         '  --cr-toggle-bar-border: 1px solid var(--cr-toggle-bar-border-color);\n'
         '  --cr-toggle-bar-width: 26px;\n'
         '  --cr-toggle-knob-diameter: 8px;\n',
-        '  /* Bluelium : interrupteur fin et plat, bouton blanc de 16. */\n'
+        '  /* Bluelium : interrupteur fin et plat, bouton de 16. */\n'
         '  --cr-toggle-bar-border: none;\n'
         '  --cr-toggle-bar-width: 36px;\n'
         '  --cr-toggle-knob-diameter: 16px;\n'
         '  --bluelium-toggle-knob-width: 16px;\n'
-        '  --cr-toggle-checked-button-color: #fff;\n'
-        '  --cr-toggle-unchecked-button-color: #fff;\n',
+        '  --bluelium-toggle-knob-inset: 2px;\n',
     ),
     (
         CT,
@@ -196,7 +209,8 @@ EDITS = [
         CT,
         '  --cr-toggle-knob-center-edge-distance_: 8px;\n',
         '  --cr-toggle-knob-center-edge-distance_: calc(\n'
-        '      2px + 0.5 * var(--bluelium-toggle-knob-width));\n',
+        '      var(--bluelium-toggle-knob-inset) +\n'
+        '      0.5 * var(--bluelium-toggle-knob-width));\n',
     ),
     (
         CT,

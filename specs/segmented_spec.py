@@ -33,7 +33,8 @@ EDITS = [
         'cr-radio-group {\n'
         '  background: color-mix(in srgb, var(--cr-primary-text-color) 8%,\n'
         '      transparent);\n'
-        '  border: 0;\n',
+        '  border: 0;\n'
+        '  --segmented-button-gap: 2px;\n',
     ),
     (
         D + 'segmented_button_option.css',
@@ -47,10 +48,30 @@ EDITS = [
         ':host([checked]) #button {\n'
         '  background-color: var(--cr-card-background-color,\n'
         '      var(--color-sys-base-container-elevated, #fff));\n'
-        '  box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 0 0 .5px rgba(0, 0, 0, .06);\n'
+        '  box-shadow: 0 1px 2px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .06);\n'
         '  color: var(--cr-primary-text-color);\n'
+        '  font-weight: 600;\n'
         '  transition: background-color 200ms ease, box-shadow 200ms ease;\n'
         '}\n',
+    ),
+    (
+        D + 'segmented_button.css',
+        '  gap: var(--segmented-button-padding);\n',
+        '  gap: var(--segmented-button-gap);  /* Bluelium : 2 px */\n',
+    ),
+    # Segments de 22 : la hauteur vient du conteneur, texte secondaire au repos.
+    (
+        D + 'segmented_button_option.css',
+        '  padding: 4px 8px;\n',
+        '  padding: 0 8px;  /* Bluelium : 22 de haut */\n',
+    ),
+    (
+        D + 'segmented_button_option.css',
+        '  color: var(--color-segmented-button-foreground-unchecked,\n'
+        '      var(--cr-fallback-color-on-surface-subtle));\n'
+        '  container-type: inline-size;\n',
+        '  color: var(--cr-secondary-text-color);  /* Bluelium */\n'
+        '  container-type: inline-size;\n',
     ),
     (
         D + 'segmented_button_option.css',

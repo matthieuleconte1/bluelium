@@ -12,6 +12,7 @@ Après reference_finishing_spec.py et blocker_toolbar_spec.py, qui avaient
 déjà remplacé star.icon et shield.icon.
 """
 import re
+from pathlib import Path
 
 TRAIT = 1.8
 SVG = {
@@ -29,8 +30,11 @@ SVG = {
     'telechargements': 'M12 4v10.5M7.5 10.5L12 15l4.5-4.5M5 19.5h14',
     'accessibilite': 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17zM12 7.5v.01M8 10.3c2.6.7 5.4.7 8 0M12 10.9v3l-1.9 3M12 13.9l1.9 3',
     'systeme': 'M6.5 5h11A1.5 1.5 0 0 1 19 6.5V15H5V6.5A1.5 1.5 0 0 1 6.5 5zM3 18.5h18',
-    'recherche': 'M10.8 4.3a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13zM15.5 15.5l4.2 4.2',
-    'langues': 'M4 6.5h9M8.5 4.5v2M11.3 6.5c-.7 3.6-3.2 6.4-6.8 8M6 9.5c1 2 2.8 3.7 5.2 4.7M12 19.5l3.9-9 3.9 9M13.3 16.5h5.2',
+    'recherche': 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13zM15.3 15.3L20 20',
+    'langues': 'M4 6h9M8.5 4v2M11 6c-1 4-3.5 6.5-7 8M6 9c1.5 2.5 3 4 5 5M12 20l4-10 4 10M13.5 17h5',
+    'apropos': 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17zM12 11v5M12 8v.01',
+    'externe': 'M13.5 5H19v5.5M19 5l-8 8M10 5.5H7A2 2 0 0 0 5 7.5V17a2 2 0 0 0 2 2h9.5a2 2 0 0 0 2-2v-3',
+    'accueil': 'M4.5 11.2L12 4.5l7.5 6.7V18a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18zM9.7 19.5v-5a1 1 0 0 1 1-1h2.6a1 1 0 0 1 1 1v5',
     'reinitialiser': 'M8.5 4.5L4 9l4.5 4.5M4 9h10.2a5.3 5.3 0 0 1 0 10.6H9',
 }
 
@@ -82,11 +86,30 @@ NEW_FILES = {
     VI + 'extension_chrome_refresh_old.icon': icone('extensions', 20),
     VI + 'globe.icon': icone('globe', 16),
     VI + 'globe_old.icon': icone('globe', 16),
+    'chrome/app/vector_icons/home.icon': icone('accueil', 24),
     OI + 'star.icon': icone('favori', 20),
     OI + 'star_chrome_refresh_old.icon': icone('favori', 20),
     OI + 'star_filled.icon': icone('favori', 20, plein=True),
     OI + 'star_active_chrome_refresh_old.icon': icone('favori', 20, plein=True),
 }
+
+# Lien externe : sert de masque ou d’image, même gris que l’original.
+for nom in ('open_in_new.svg', 'open_in_new_old.svg'):
+  NEW_FILES['ui/webui/resources/images/' + nom] = (
+      '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" '
+      f'stroke="#5F6368" stroke-width="{TRAIT}" stroke-linecap="round" '
+      f'stroke-linejoin="round"><path d="{SVG["externe"]}"/></svg>\n')
+
+# Site sans icône : le même globe en image (specs/branding/favicon/).
+ART = Path(__file__).resolve().parent / 'branding' / 'favicon'
+BINARY_FILES = {}
+for echelle in (1, 2, 3):
+  for sombre in ('', '_dark'):
+    for taille in (16, 32, 64):
+      suffixe = '' if taille == 16 else f'_{taille}'
+      BINARY_FILES[f'ui/resources/default_{echelle}00_percent/common/'
+                   f'default_favicon{sombre}{suffixe}.png'] = (
+          ART / f'globe{sombre}_{taille * echelle}.png').read_bytes()
 
 ICONS = 'chrome/browser/resources/settings/icons.html.ts'
 MENU = 'chrome/browser/resources/settings/settings_menu/settings_menu.html.ts'
@@ -95,11 +118,13 @@ JEU = ''.join(
     f'      <g id="{nom}"><path d="{SVG[nom]}"></path></g>\n'
     for nom in ('profils', 'apparence', 'confidentialite', 'performances',
                 'navigateur', 'demarrage', 'telechargements', 'accessibilite',
-                'systeme', 'reinitialiser', 'extensions', 'langues', 'recherche')).replace(
+                'systeme', 'reinitialiser', 'extensions', 'langues', 'recherche', 'apropos')).replace(
                     '"><path', '" fill="none" style="stroke:var(--iron-icon-fill-color,currentcolor)" '
                     f'stroke-width="{TRAIT}" stroke-linecap="round" stroke-linejoin="round"><path')
 
 EDITS = [
+    (MENU, '<cr-icon icon="cr:info"></cr-icon>',
+     '<cr-icon icon="bluelium:apropos"></cr-icon>'),
     (ICONS,
      "const iconsets = div.querySelectorAll('cr-iconset');\n",
      '// Bluelium : icônes redessinées du menu (specs/icons_spec.py).\n'
