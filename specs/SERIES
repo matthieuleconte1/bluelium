@@ -101,3 +101,4 @@ haptics.patch                 haptics_spec.py
 icons.patch                   icons_spec.py
 omnibox-list.patch            omnibox_list_spec.py
 app-menu-groups.patch         app_menu_groups_spec.py
+tab-states.patch              tab_states_spec.py
