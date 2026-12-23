@@ -11,6 +11,13 @@ NEW_FILES = {
 
 EDITS = [
   ('chrome/browser/ui/layout_constants.cc',
+     '    case LayoutConstant::kLocationBarTrailingIconSize:\n'
+     '      return spacious ? 20 : 18;\n'
+     '    case LayoutConstant::kNewTabButtonLeadingMargin:\n',
+     '    case LayoutConstant::kLocationBarTrailingIconSize:\n'
+     '      return spacious ? 20 : 16;  // Bluelium : 22 avec sa marge\n'
+     '    case LayoutConstant::kNewTabButtonLeadingMargin:\n'),
+  ('chrome/browser/ui/layout_constants.cc',
      '    case LayoutConstant::kPageInfoIconSize:\n'
      '      return 20;\n'
      '    case LayoutConstant::kDownloadIconSize:\n',
@@ -202,22 +209,13 @@ EDITS = [
      '  const int window_edge_radius = GetWindowEdgeRadius(side_panel->GetWidget());\n'
      '  const bool vertical_tabstrip_touches_window_edge =\n'),
   ('chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc',
-     '      bottom_left_corner_radius = 0;\n'
-     '    }\n'
-     '\n',
-     '      bottom_left_corner_radius = 0;\n'
-     '    }\n'
      '\n'
-     '#if BUILDFLAG(IS_WIN)\n'
-     '    // Bluelium : le premier onglet touche le coin de la fenêtre, il le suit.\n'
-     '    const views::Widget* const widget = delegate_->GetView()->GetWidget();\n'
-     '    if (path_type != TabStyle::PathType::kHitTest && widget &&\n'
-     '        !widget->IsMaximized() && !widget->IsFullscreen() &&\n'
-     '        !delegate_->GetGroup().has_value() &&\n'
-     '        !delegate_->GetAdjacentTab(/*leading=*/true)) {\n'
-     '      top_left_corner_radius =\n'
-     '          std::min(top_left_corner_radius, 4.0f * scale);\n'
-     '    }\n'
-     '#endif\n'
-     '\n'),
+     '  const bool adjacent_to_header =\n',
+     '\n'
+     "  // Bluelium : le fond d'un groupe le sépare déjà de ses voisins.\n"
+     '  if (left_tab->GetGroup() != right_tab->GetGroup()) {\n'
+     '    return 0.0f;\n'
+     '  }\n'
+     '\n'
+     '  const bool adjacent_to_header =\n'),
 ]

@@ -529,6 +529,17 @@ EDITS = [
      '  // The button that opens the "Connection" subpage.\n'
      '  raw_ptr<views::LabelButton> connection_button_ = nullptr;  // Bluelium\n'
      '\n'),
+  ('chrome/browser/ui/views/page_info/page_info_security_content_view.cc',
+     '\n'
+     '  security_view_ = AddChildView(std::make_unique<SecurityInformationView>(\n'
+     '      ChromeLayoutProvider::Get()\n'
+     '          ->GetInsetsMetric(views::INSETS_DIALOG)\n'
+     '          .left()));\n'
+     '\n',
+     '\n'
+     '  security_view_ = AddChildView(\n'
+     '      std::make_unique<SecurityInformationView>(/*side_margin=*/16));\n'
+     '\n'),
   ('chrome/browser/ui/views/page_info/page_info_view_factory.cc',
      '    int horizontal_inset) {\n'
      '  int separator_spacing = ChromeLayoutProvider::Get()->GetDistanceMetric(\n'
@@ -569,6 +580,27 @@ EDITS = [
      '  // Bubble width constraints.\n'
      '  static constexpr int kMinBubbleWidth = 310;  // Bluelium\n'
      '  static constexpr int kMaxBubbleWidth = 1000;\n'),
+  ('chrome/browser/ui/views/page_info/security_information_view.cc',
+     '  ChromeLayoutProvider* layout_provider = ChromeLayoutProvider::Get();\n'
+     '  const int icon_label_spacing = layout_provider->GetDistanceMetric(\n'
+     '      views::DISTANCE_RELATED_LABEL_HORIZONTAL);\n'
+     '  auto hover_button_insets = layout_provider->GetInsetsMetric(\n',
+     '  ChromeLayoutProvider* layout_provider = ChromeLayoutProvider::Get();\n'
+     '  const int icon_label_spacing = 8;  // Bluelium : aligné sur les lignes\n'
+     '  auto hover_button_insets = layout_provider->GetInsetsMetric(\n'),
+  ('chrome/browser/ui/views/page_info/security_information_view.cc',
+     '      .AddColumn(views::LayoutAlignment::kCenter,\n'
+     '                 views::LayoutAlignment::kCenter,\n'
+     '                 views::TableLayout::kFixedSize,\n',
+     '      .AddColumn(views::LayoutAlignment::kCenter,\n'
+     '                 views::LayoutAlignment::kStart,  // Bluelium : 1re ligne\n'
+     '                 views::TableLayout::kFixedSize,\n'),
+  ('chrome/browser/ui/views/page_info/security_information_view.cc',
+     '  icon_ = AddChildView(std::make_unique<NonAccessibleImageView>());\n'
+     '\n',
+     '  icon_ = AddChildView(std::make_unique<NonAccessibleImageView>());\n'
+     '  icon_->SetBorder(views::CreateEmptyBorder(gfx::Insets::TLBR(1, 0, 0, 0)));\n'
+     '\n'),
   ('chrome/browser/ui/views/profiles/BUILD.gn',
      '      "//chrome/browser/ui/views/frame:browser_view_header",\n'
      '      "//chrome/browser/ui/views/frame:toolbar_button_provider",\n'
@@ -843,6 +875,20 @@ EDITS = [
      '            views::BoxLayout::Orientation::kVertical));\n'
      '  }\n'),
   ('chrome/browser/ui/views/profiles/profile_menu_view_base.cc',
+     '  int available_space = screen_space.bottom() - anchor_rect.bottom();\n'
+     '#if BUILDFLAG(IS_WIN)\n'
+     '  // On Windows the bubble can also be show to the top of the anchor.\n'
+     '  available_space =\n'
+     '      std::max(available_space, anchor_rect.y() - screen_space.y());\n'
+     '#endif\n'
+     '  return std::max(kMinimumScrollableContentHeight, available_space);\n',
+     '  int available_space = screen_space.bottom() - anchor_rect.bottom();\n'
+     "  // Bluelium : depuis les onglets verticaux, le menu s'ouvre vers le haut sur\n"
+     '  // tous les systèmes.\n'
+     '  available_space =\n'
+     '      std::max(available_space, anchor_rect.y() - screen_space.y());\n'
+     '  return std::max(kMinimumScrollableContentHeight, available_space);\n'),
+  ('chrome/browser/ui/views/profiles/profile_menu_view_base.cc',
      '      ->SetOrientation(views::LayoutOrientation::kVertical);\n'
      '\n',
      '      ->SetOrientation(views::LayoutOrientation::kVertical);\n'
@@ -1006,9 +1052,16 @@ EDITS = [
   ('chrome/browser/ui/views/translate/translate_bubble_view.cc',
      '#include "ui/views/controls/styled_label.h"\n'
      '#include "ui/views/controls/tabbed_pane/tabbed_pane.h"\n'
-     '#include "ui/views/controls/throbber.h"\n',
+     '#include "ui/views/controls/throbber.h"\n'
+     '#include "ui/views/layout/box_layout.h"\n'
+     '#include "ui/views/layout/box_layout_view.h"\n'
+     '#include "ui/views/layout/flex_layout_types.h"\n',
      '#include "ui/views/controls/styled_label.h"\n'
-     '#include "ui/views/controls/throbber.h"\n'),
+     '#include "ui/views/controls/throbber.h"\n'
+     '#include "ui/views/layout/box_layout.h"\n'
+     '#include "ui/views/layout/box_layout_view.h"\n'
+     '#include "ui/views/layout/flex_layout.h"\n'
+     '#include "ui/views/layout/flex_layout_types.h"\n'),
   ('chrome/browser/ui/views/translate/translate_bubble_view.cc',
      '  }\n'
      '  if (auto* tabbed_pane = views::AsViewClass<views::TabbedPane>(view)) {\n'
@@ -1141,7 +1194,7 @@ EDITS = [
      '    SwitchView(TranslateBubbleModel::VIEW_STATE_AFTER_TRANSLATE);\n',
      '    std::u16string target_language_name;\n'
      '    UpdateLanguageNames(&source_language_name, &target_language_name);\n'
-     '    language_selector_->SetLabel(1, target_language_name);\n'
+     '    language_selector_->SetLabel(1, glyphe::Capitalized(target_language_name));\n'
      '    model_->Translate();\n'
      '    SwitchView(TranslateBubbleModel::VIEW_STATE_AFTER_TRANSLATE);\n'),
   ('chrome/browser/ui/views/translate/translate_bubble_view.cc',
@@ -1396,7 +1449,7 @@ EDITS = [
      '  language_selector_ =\n'
      '      header->AddChildView(std::make_unique<glyphe::SegmentedControl>(\n'
      '          std::vector<std::u16string>{glyphe::Text(u"Original", u"Original"),\n'
-     '                                      target_language_name},\n'
+     '                                      glyphe::Capitalized(target_language_name)},\n'
      '          base::BindRepeating(&TranslateBubbleView::OnLanguageSelected,\n'
      '                              base::Unretained(this))));\n'
      '  language_selector_->GetViewAccessibility().SetName(\n'

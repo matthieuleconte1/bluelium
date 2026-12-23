@@ -249,7 +249,7 @@ EDITS = [
         '        kBlueliumVeilleIcon, bounds.width(),\n'
         '        GetColorProvider()->GetColor(kColorTabForegroundInactiveFrameActive));\n'
         '    cc::PaintFlags moon_flags;\n'
-        '    moon_flags.setAlphaf(0.7f * discard_fraction);\n'
+        '    moon_flags.setAlphaf(static_cast<float>(0.7 * discard_fraction));\n'
         '    canvas->DrawImageInt(moon, bounds.x(), bounds.y(), moon_flags);\n'
         '  }\n',
     ),

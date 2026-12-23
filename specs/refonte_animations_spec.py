@@ -28,8 +28,10 @@ NEW_FILES = {
      '#include "ui/gfx/geometry/transform.h"\n'
      '#include "ui/gfx/geometry/transform_util.h"\n'
      '#include "ui/views/animation/animation_builder.h"\n'
+     '#include "ui/views/controls/label.h"\n'
      '#include "ui/views/view.h"\n'
      '#include "ui/views/view_tracker.h"\n'
+     '#include "ui/views/view_utils.h"\n'
      '#include "ui/views/widget/widget.h"\n'
      '#include "ui/views/widget/widget_observer.h"\n'
      '\n'
@@ -67,6 +69,7 @@ NEW_FILES = {
      '\n'
      '// Vrai si un calque a été ajouté.\n'
      'bool EnsureLayer(View* view) {\n'
+     '  BlueliumAllowText(view);\n'
      '  if (view->layer()) {\n'
      '    return false;\n'
      '  }\n'
@@ -118,6 +121,15 @@ NEW_FILES = {
      '#endif\n'
      '\n'
      '}  // namespace\n'
+     '\n'
+     'void BlueliumAllowText(View* view) {\n'
+     '  if (auto* const label = AsViewClass<Label>(view)) {\n'
+     '    label->SetSkipSubpixelRenderingOpacityCheck(true);\n'
+     '  }\n'
+     '  for (View* const child : view->children()) {\n'
+     '    BlueliumAllowText(child);\n'
+     '  }\n'
+     '}\n'
      '\n'
      'void BlueliumEnter(View* view,\n'
      '                   base::TimeDelta delay,\n'
@@ -196,6 +208,10 @@ NEW_FILES = {
      'class View;\n'
      'class Widget;\n'
      '\n'
+     "// Les textes de `view` se dessinent sur un calque transparent, le temps d'une\n"
+     '// animation.\n'
+     'VIEWS_EXPORT void BlueliumAllowText(View* view);\n'
+     '\n'
      '// `view` apparaît en venant de `from`. Sans effet si les animations sont\n'
      "// réduites. Le calque ajouté pour l'animation est retiré à la fin.\n"
      'VIEWS_EXPORT void BlueliumEnter(View* view,\n'
@@ -223,6 +239,32 @@ NEW_FILES = {
 }
 
 EDITS = [
+  ('chrome/browser/ui/tabs/tab_menu_model.cc',
+     '#include "chrome/browser/ui/ui_features.h"\n'
+     '#include "chrome/browser/ui/web_applications/app_browser_controller.h"\n',
+     '#include "chrome/browser/ui/ui_features.h"\n'
+     '#include "chrome/browser/ui/views/glyphe/glyphe_controls.h"\n'
+     '#include "chrome/browser/ui/web_applications/app_browser_controller.h"\n'),
+  ('chrome/browser/ui/tabs/tab_menu_model.cc',
+     '  AddItem(TabStripModel::CommandToggleTabMuted,\n'
+     '          l10n_util::GetPluralStringFUTF16(\n'
+     '              will_mute_tab ? IDS_TAB_CXMENU_SOUND_MUTE_TAB\n'
+     '                            : IDS_TAB_CXMENU_SOUND_UNMUTE_TAB,\n'
+     '              num_tabs));\n'
+     '\n',
+     '  AddItem(TabStripModel::CommandToggleTabMuted,\n'
+     "          // Bluelium : Helium n'a pas traduit ces deux libellés.\n"
+     '          glyphe::Text(\n'
+     '              will_mute_tab\n'
+     '                  ? (num_tabs == 1 ? u"Couper le son de l’onglet"\n'
+     '                                   : u"Couper le son des onglets")\n'
+     '                  : (num_tabs == 1 ? u"Réactiver le son de l’onglet"\n'
+     '                                   : u"Réactiver le son des onglets"),\n'
+     '              l10n_util::GetPluralStringFUTF16(\n'
+     '                  will_mute_tab ? IDS_TAB_CXMENU_SOUND_MUTE_TAB\n'
+     '                                : IDS_TAB_CXMENU_SOUND_UNMUTE_TAB,\n'
+     '                  num_tabs)));\n'
+     '\n'),
   ('chrome/browser/ui/views/frame/browser_view.cc',
      '#include <algorithm>\n'
      '#include <memory>\n',
@@ -340,6 +382,15 @@ EDITS = [
      '      }\n'
      '    }\n'
      '\n'),
+  ('chrome/browser/ui/views/page_action/page_action_view.cc',
+     'bool PageActionView::ShouldShowLabel() const {\n'
+     '  return text_only_ && IconLabelBubbleView::ShouldShowLabel();\n'
+     '}\n',
+     'bool PageActionView::ShouldShowLabel() const {\n'
+     '  // Bluelium : la traduction nomme la langue affichée.\n'
+     '  return (text_only_ || type_ == PageActionIconType::kTranslate) &&\n'
+     '         IconLabelBubbleView::ShouldShowLabel();\n'
+     '}\n'),
   ('chrome/browser/ui/views/tabs/common/dragged_tabs_container.cc',
      '#include "ui/gfx/geometry/vector2d.h"\n'
      '#include "ui/views/controls/scroll_view.h"\n',
@@ -409,6 +460,13 @@ EDITS = [
      '    animation_.SetSlideDuration(\n'
      '        gfx::Animation::RichAnimationDuration(base::Milliseconds(320)));\n'
      '    animation_.Show();\n'),
+  ('chrome/browser/ui/views/tabs/tab.cc',
+     '    if (showing_alert_indicator_) {\n'
+     '      title_left = alert_indicator_right + kIndicatorPadding;\n'
+     '    } else if (showing_icon_) {\n',
+     '    if (showing_alert_indicator_) {\n'
+     '      title_left = alert_indicator_right + 5;  // Bluelium\n'
+     '    } else if (showing_icon_) {\n'),
   ('chrome/browser/ui/views/tabs/tab_container.cc',
      '    std::unique_ptr<gfx::AnimationDelegate> delegate) {\n'
      '  bounds_animator_.SetAnimationDuration(\n'
