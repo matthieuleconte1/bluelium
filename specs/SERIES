@@ -104,3 +104,10 @@ app-menu-groups.patch         app_menu_groups_spec.py
 tab-states.patch              tab_states_spec.py
 assistant-bar.patch           assistant_bar_spec.py
 finitions.patch               finitions_spec.py
+refonte-coins.patch           refonte_coins_spec.py
+refonte-controles.patch       refonte_controles_spec.py
+refonte-bulles.patch          refonte_bulles_spec.py
+refonte-lecteur.patch         refonte_lecteur_spec.py
+refonte-historique.patch      refonte_historique_spec.py
+refonte-onglets-verticaux.patch refonte_onglets_verticaux_spec.py
+refonte-animations.patch      refonte_animations_spec.py
