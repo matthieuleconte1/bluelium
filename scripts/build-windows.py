@@ -253,7 +253,8 @@ def refresh(root, repo, version):
     for path, old, new in s.get('REPRISE', []):
       target = SOURCE_TREE / path
       text = target.read_text(encoding='utf-8')
-      if old in text:
+      # `old` peut rester dans `new` (ajout) : ne pas l'ajouter deux fois.
+      if old in text and not (old in new and new in text):
         target.write_text(text.replace(old, new), encoding='utf-8', newline='\n')
         changed += 1
         print(f'retouché : {path}')

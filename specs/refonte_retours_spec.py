@@ -1532,3 +1532,6 @@ EDITS = [
      '    }\n'
      '\n'),
 ]
+
+# Un build Windows repris depuis un arbre d'avant cette spec les rejoue.
+REPRISE = EDITS
