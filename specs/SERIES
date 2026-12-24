@@ -111,3 +111,4 @@ refonte-lecteur.patch         refonte_lecteur_spec.py
 refonte-historique.patch      refonte_historique_spec.py
 refonte-onglets-verticaux.patch refonte_onglets_verticaux_spec.py
 refonte-animations.patch      refonte_animations_spec.py
+refonte-retours.patch         refonte_retours_spec.py
