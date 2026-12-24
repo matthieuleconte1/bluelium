@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bluelium 0.23.4.1 Marron chocolat</title>
+<meta name="claude:search" content="Notes de version de Bluelium 0.23.4.1 Marron chocolat, un navigateur basé sur Helium. La page prend la forme du navigateur : ses sections sont des onglets, avec des démos à manipuler pour l’ouverture, les onglets, le bouton IA, la palette de commandes, les interrupteurs et les vibrations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Page d'exception (refonte) : la page a la forme de Bluelium. Les sections
+   sont des onglets, le haut de page est Shimmer. Une seule teinte, --h. */
+:root {
+  color-scheme: light dark; --h: 268;
+  --cadre: light-dark(oklch(92.6% .034 var(--h)), oklch(21% .035 var(--h)));
+  --champ: light-dark(oklch(88% .052 var(--h)), oklch(28% .045 var(--h)));
+  --page: light-dark(oklch(99.4% .003 var(--h)), oklch(16% .022 var(--h)));
+  --carte: light-dark(oklch(99.4% .003 var(--h)), oklch(25% .035 var(--h)));
+  --encre: light-dark(oklch(27% .12 var(--h)), oklch(94% .018 var(--h)));
+  --doux: light-dark(oklch(45% .07 var(--h)), oklch(76% .04 var(--h)));
+  --accent: light-dark(oklch(47% .19 var(--h)), oklch(76% .12 var(--h)));
+  --sur: light-dark(#fff, oklch(18% .05 var(--h)));
+  --teinte: color-mix(in oklab, var(--encre) 8%, transparent);
+  --trait: color-mix(in oklab, var(--encre) 13%, transparent);
+  --ombre: 0 1px 2px color-mix(in oklab, var(--encre) 14%, transparent);
+  --leve: 0 24px 60px -24px light-dark(oklch(35% .12 var(--h) / .45), #000a), 0 0 0 1px var(--trait);
+  --courbe: cubic-bezier(.16, 1, .3, 1);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 92px; scroll-behavior: smooth; }
+body { margin: 0; background: var(--cadre); color: var(--encre); font: 17px/1.6 "Instrument Sans", ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+svg { display: block; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+kbd { font: 600 14px/1 inherit; font-family: inherit; padding: 5px 9px; border-radius: 6px; background: var(--teinte); white-space: nowrap; }
+
+/* ---- Le navigateur : onglets et barre, collés en haut ---- */
+.chrome { position: sticky; top: 0; z-index: 5; background: var(--cadre); padding: 6px 6px 0; }
+.sections { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.sections::-webkit-scrollbar { display: none; }
+.sections a { flex: 0 1 150px; min-width: max-content; height: 32px; border-radius: 10px; padding: 0 14px; font-size: 14px; line-height: 32px; font-weight: 500; color: var(--doux); text-decoration: none; transition: background-color .16s; }
+.sections a:hover { background: var(--teinte); }
+.sections a[aria-current] { background: var(--carte); color: var(--encre); box-shadow: var(--ombre); }
+.outils { display: flex; align-items: center; gap: 6px; padding: 6px 4px; }
+.adresse { flex: 1; height: 34px; border-radius: 10px; background: var(--champ); display: flex; align-items: center; gap: 9px; padding: 0 12px; font-size: 14px; text-align: left; white-space: nowrap; overflow: hidden; }
+.adresse svg { width: 15px; height: 15px; flex: none; color: var(--accent); }
+.adresse span { overflow: hidden; text-overflow: ellipsis; }
+.icone { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+.icone:hover { background: var(--teinte); }
+.icone svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+main { margin: 0 6px 6px; background: var(--page); border-radius: 10px; overflow: clip; }
+
+/* ---- Shimmer ---- */
+.lames { position: absolute; inset: 0; display: flex; pointer-events: none; }
+.lames i { flex: 1; background: linear-gradient(90deg, color-mix(in oklab, var(--champ) var(--p), var(--page)), color-mix(in oklab, var(--champ) calc(var(--p) * .45), var(--page))); }
+.accueil { position: relative; min-height: min(860px, calc(100svh - 86px)); display: grid; place-content: center; justify-items: center; gap: 26px; padding: 56px 20px 72px; text-align: center; }
+.accueil .lames { -webkit-mask: linear-gradient(#000 60%, transparent); mask: linear-gradient(#000 60%, transparent); }
+.accueil > :not(.lames) { position: relative; }
+.date { font-size: 15px; font-weight: 500; color: var(--doux); }
+h1 { font-size: clamp(42px, 8.4vw, 104px); line-height: .98; letter-spacing: -.045em; font-weight: 600; text-wrap: balance; }
+.intro { max-width: 35em; font-size: clamp(17px, 1.6vw, 20px); color: var(--doux); text-wrap: pretty; }
+.recherche { width: min(100%, 560px); height: 54px; border-radius: 16px; background: color-mix(in oklab, var(--champ) 70%, transparent); display: flex; align-items: center; gap: 12px; padding: 0 18px; color: var(--doux); text-align: left; transition: background-color .16s; }
+.recherche:hover { background: var(--champ); }
+.recherche svg { width: 20px; height: 20px; flex: none; }
+.recherche span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tuiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
+.tuiles a { width: 104px; display: grid; justify-items: center; gap: 9px; color: inherit; text-decoration: none; font-size: 14px; font-weight: 500; padding: 8px 0; border-radius: 16px; }
+.tuiles b { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; color: #fff; background: oklch(56% .13 var(--t)); transition: transform .32s var(--courbe); }
+.tuiles a:hover b { transform: translateY(-4px); }
+.tuiles svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.couleurs { display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--doux); }
+.couleurs button { width: 36px; height: 44px; display: grid; place-items: center; }
+.couleurs i { width: 22px; height: 22px; border-radius: 50%; background: oklch(58% .17 var(--t)); }
+.couleurs [aria-pressed="true"] i { box-shadow: 0 0 0 3px var(--page), 0 0 0 5px var(--accent); }
+
+/* ---- Sections ---- */
+.s { max-width: 1240px; margin: 0 auto; padding: clamp(72px, 10vw, 136px) clamp(18px, 4vw, 56px); display: grid; gap: clamp(28px, 4vw, 48px); }
+.s + .s { padding-top: 0; }
+.tete { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px 56px; align-items: end; }
+h2 { font-size: clamp(32px, 4.6vw, 58px); line-height: 1.03; letter-spacing: -.035em; font-weight: 600; text-wrap: balance; }
+h3 { font-size: 20px; line-height: 1.3; letter-spacing: -.012em; font-weight: 600; }
+.tete p, .texte { color: var(--doux); max-width: 60ch; text-wrap: pretty; }
+.tete div { display: grid; gap: 10px; }
+.ou { font-size: 15px; font-weight: 600; color: var(--encre) !important; }
+.scene { position: relative; background: var(--cadre); border-radius: 26px; padding: clamp(14px, 3vw, 40px); display: grid; gap: 22px; }
+.reglages { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+.seg { display: inline-flex; background: var(--teinte); border-radius: 14px; padding: 4px; }
+.seg button { min-height: 40px; padding: 0 16px; border-radius: 10px; font-size: 15px; font-weight: 500; }
+.seg [aria-pressed="true"] { background: var(--carte); box-shadow: var(--ombre); }
+.bouton { min-height: 44px; padding: 0 20px; border-radius: 99px; background: var(--accent); color: var(--sur); font-size: 15px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; }
+.bouton.second { background: var(--teinte); color: var(--encre); border-radius: 12px; }
+.bouton:active, .seg button:active { transform: scale(.98); }
+
+/* Ouverture */
+.fen { position: relative; width: min(100%, 860px); margin: auto; aspect-ratio: 16/9.6; border-radius: 16px; background: var(--cadre); box-shadow: var(--leve); padding: 6px; display: grid; grid-template-rows: 26px 32px 1fr; overflow: hidden; }
+.fen .rang { display: flex; align-items: center; gap: 6px; padding: 0 6px; }
+.fen .on { height: 22px; border-radius: 8px; font-size: 12px; line-height: 22px; padding: 0 12px; background: var(--carte); box-shadow: var(--ombre); white-space: nowrap; overflow: hidden; }
+.fen .on.b { background: none; box-shadow: none; color: var(--doux); }
+.fen .p { width: 16px; height: 16px; border-radius: 5px; background: color-mix(in oklab, var(--encre) 26%, transparent); flex: none; }
+.fen .ad { flex: 1; height: 22px; border-radius: 8px; background: var(--champ); transform-origin: 0 50%; }
+.fen .vue { position: relative; border-radius: 10px; background: var(--page); overflow: hidden; display: grid; place-content: center; justify-items: center; gap: 14px; }
+.fen .vue > :not(.lames) { position: relative; }
+.fen .mot { font-size: clamp(16px, 2.6vw, 26px); font-weight: 600; letter-spacing: -.02em; display: flex; gap: 10px; align-items: center; }
+.fen .mot svg { width: 1.1em; height: 1.1em; }
+.fen .ch { width: min(300px, 52vw); height: 30px; border-radius: 10px; background: var(--champ); }
+.fen .ti { display: flex; gap: 12px; }
+.fen .ti i { width: 30px; height: 30px; border-radius: 10px; background: oklch(58% .12 var(--t)); }
+.temps { display: grid; gap: 14px; width: min(100%, 860px); margin: auto; }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: linear-gradient(var(--champ) 0 0) center/100% 6px no-repeat; border-radius: 6px; cursor: grab; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 20px; border-radius: 10px; background: #fff; box-shadow: 0 1px 5px #0005; }
+input[type="range"]::-moz-range-thumb { width: 30px; height: 20px; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 1px 5px #0005; }
+.etapes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; font-size: 15px; line-height: 1.45; color: var(--doux); }
+.etapes b { display: block; color: var(--encre); font-weight: 600; }
+.etapes li { opacity: .6; transition: opacity .2s; }
+.etapes li.la { opacity: 1; }
+
+/* Onglets */
+.nav { width: 100%; height: 400px; border-radius: 16px; background: var(--cadre); box-shadow: var(--leve); padding: 6px; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 6px; overflow: hidden; }
+.nav.vertical { grid-template: minmax(0, 1fr) / 210px minmax(0, 1fr); }
+.bande { display: flex; gap: 4px; align-items: center; }
+.vertical .bande { flex-direction: column; align-items: stretch; }
+.og { height: 34px; border-radius: 10px; display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 14px; font-weight: 500; flex: 0 1 180px; color: var(--doux); cursor: default; touch-action: none; user-select: none; -webkit-user-select: none; }
+.vertical .bande > * { flex: none; }
+.og:hover { background: var(--teinte); }
+.og.actif { background: var(--carte); color: var(--encre); box-shadow: var(--ombre); }
+.og > span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.og svg, .og .rond { width: 16px; height: 16px; flex: none; }
+.og > svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.og button { width: 24px; height: 24px; border-radius: 6px; font-size: 17px; line-height: 1; flex: none; }
+.og button:hover { background: var(--teinte); }
+.og.veille { box-shadow: inset 0 0 0 1px var(--trait); }
+.og.prise { position: relative; z-index: 2; cursor: grabbing; }
+.rond { border-radius: 50%; border: 2px solid var(--trait); border-top-color: var(--accent); animation: tourne .8s linear infinite; }
+@keyframes tourne { to { transform: rotate(1turn); } }
+.gr { display: flex; gap: 2px; padding: 4px; border-radius: 10px; background: color-mix(in oklab, var(--accent) 16%, transparent); flex: 0 2 auto; }
+.vertical .gr { flex-direction: column; }
+.gr .og { height: 26px; border-radius: 6px; }
+.vertical .gr > * { flex: none; }
+.gr .nom { flex: none; height: 26px; border-radius: 6px; padding: 0 10px; font-size: 13px; font-weight: 600; background: var(--accent); color: var(--sur); text-align: left; }
+.plus { width: 34px; height: 34px; border-radius: 10px; font-size: 21px; line-height: 1; flex: none; }
+.plus:hover { background: var(--teinte); }
+.pg { background: var(--page); border-radius: 10px; padding: clamp(18px, 3vw, 40px); overflow: hidden; }
+.pg > i { display: block; height: 104px; border-radius: 12px; margin-bottom: 26px; background: linear-gradient(120deg, oklch(72% .11 var(--t)), oklch(50% .13 var(--t))); }
+.pg h3 { font-size: clamp(24px, 3.4vw, 40px); letter-spacing: -.03em; line-height: 1.1; margin-bottom: 12px; }
+.pg p { max-width: 46ch; color: var(--doux); }
+.ens { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.ens button { text-align: left; font-size: 14px; font-weight: 500; display: grid; gap: 8px; }
+.ens i { height: 92px; border-radius: 12px; background: linear-gradient(160deg, oklch(70% .11 var(--t)), oklch(48% .12 var(--t))); }
+.ens .ici i { box-shadow: 0 0 0 3px var(--page), 0 0 0 5px var(--accent); }
+.etats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 32px; }
+.etats > li { display: grid; gap: 8px; align-content: start; }
+.etats .og { width: 176px; max-width: 100%; }
+.etats p { color: var(--doux); font-size: 16px; line-height: 1.5; }
+
+/* IA */
+.plein { background: var(--accent); color: var(--sur); border-radius: 26px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: clamp(24px, 5vw, 72px); align-items: center; }
+.plein p { opacity: .86; max-width: 46ch; }
+.plein .mots { display: grid; gap: 16px; }
+.jeu { background: var(--carte); color: var(--encre); border-radius: 20px; padding: 12px; display: grid; gap: 12px; }
+.jeu .haut { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+.ia { position: relative; flex: none; width: 56px; height: 56px; border-radius: 28px; background: var(--teinte); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: width .32s var(--courbe); }
+.ia[data-ouvert] { width: 224px; }
+.ia svg { position: absolute; top: 16px; left: 16px; width: 24px; height: 24px; opacity: 0; pointer-events: none; transition: left .32s var(--courbe), opacity .16s, color .16s; }
+.ia[data-ouvert] svg { left: calc(var(--i) * 56px + 16px); opacity: .6; }
+.ia svg[data-on], .ia[data-ouvert] svg[data-on] { opacity: 1; color: var(--sur); }
+.ia i { position: absolute; top: 4px; left: 4px; width: 48px; height: 48px; border-radius: 50%; background: var(--accent); transition: transform .2s var(--courbe); }
+.pan { border-radius: 12px; background: var(--cadre); min-height: 230px; padding: 24px; display: grid; align-content: end; gap: 2px; }
+.pan b { font-size: 34px; letter-spacing: -.03em; line-height: 1.1; }
+.pan span { color: var(--doux); }
+
+/* Palette */
+dialog { border: 0; padding: 8px; width: min(600px, calc(100vw - 24px)); margin: 14vh auto auto; border-radius: 16px; background: var(--carte); color: var(--encre); box-shadow: var(--leve); }
+dialog::backdrop { background: oklch(15% .05 var(--h) / .5); }
+.saisie { display: flex; align-items: center; gap: 12px; padding: 0 12px; height: 48px; }
+.saisie svg { width: 19px; height: 19px; flex: none; }
+.saisie input { flex: 1; border: 0; background: none; outline: 0; font-size: 17px; }
+.res { max-height: 336px; overflow-y: auto; border-top: 1px solid var(--trait); margin: 0 6px; padding-top: 6px; }
+.res li { min-height: 42px; border-radius: 10px; padding: 0 12px; display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 500; cursor: pointer; scroll-margin: 8px; }
+.res li small { font-size: 14px; font-weight: 400; color: var(--doux); }
+.res [aria-selected="true"] { background: var(--teinte); }
+.cmds { display: flex; flex-wrap: wrap; gap: 8px; }
+.cmds li { padding: 7px 14px; border-radius: 10px; background: var(--teinte); font-size: 15px; font-weight: 500; }
+
+/* Sous le doigt */
+.deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.deux .scene { grid-template-rows: auto 1fr auto; }
+.grand { width: min(100%, 324px); aspect-ratio: 36/20; margin: auto; border-radius: 999px; background: var(--champ); position: relative; display: block; touch-action: manipulation; transition: background-color var(--d, .42s); }
+.grand[aria-checked="true"] { background: var(--accent); }
+.grand i { position: absolute; top: 10%; left: 5.5556%; width: 44.444%; height: 80%; border-radius: 999px; background: #fff; }
+.pave { aspect-ratio: 16/10; width: min(100%, 420px); margin: auto; border-radius: 20px; background: var(--carte); box-shadow: var(--leve); position: relative; overflow: hidden; }
+.pave i { position: absolute; width: 64px; height: 64px; margin: -32px; border-radius: 50%; background: var(--accent); opacity: .3; left: 50%; top: 50%; }
+.gestes { display: grid; gap: 2px; }
+.gestes button { width: 100%; min-height: 44px; border-radius: 10px; padding: 7px 12px; text-align: left; font-size: 16px; line-height: 1.4; display: flex; gap: 14px; justify-content: space-between; }
+.gestes button:hover, .gestes [aria-pressed="true"] { background: var(--teinte); }
+.gestes small { font-size: 15px; color: var(--doux); text-align: right; }
+
+/* Détails : une ligne, un échantillon */
+.lignes > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 24px 56px; align-items: center; padding: 34px 0; border-top: 1px solid var(--trait); }
+.lignes h3 { font-size: 25px; margin-bottom: 6px; letter-spacing: -.02em; }
+.ech { background: var(--cadre); border-radius: 20px; padding: 26px 20px; display: grid; place-items: center; min-height: 176px; overflow: hidden; }
+.boite { background: var(--carte); border-radius: 16px; box-shadow: var(--leve); padding: 6px; width: min(100%, 350px); font-size: 15px; font-weight: 500; }
+.boite > div { min-height: 38px; border-radius: 10px; display: flex; align-items: center; gap: 10px; padding: 0 12px; }
+.boite time, .boite small { color: var(--doux); font-weight: 400; font-size: 14px; }
+.boite time { min-width: 40px; font-variant-numeric: tabular-nums; }
+.boite .bout { margin-left: auto; }
+.groupe { margin-left: auto; display: flex; align-items: center; height: 30px; padding: 4px; border-radius: 10px; background: var(--teinte); }
+.groupe button, .groupe output { height: 22px; min-width: 28px; border-radius: 6px; text-align: center; line-height: 22px; font-size: 14px; }
+.groupe button:hover { background: var(--teinte); }
+.groupe output { min-width: 52px; }
+.fav { display: flex; gap: 18px; font-size: 14px; font-weight: 500; text-align: center; }
+.fav div { display: grid; gap: 7px; justify-items: center; }
+.fav b { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; color: #fff; background: oklch(56% .12 var(--t)); }
+.fav .do { background: var(--champ); grid-template-columns: 17px 17px; gap: 3px; place-content: center; }
+.fav .do i { width: 17px; height: 17px; border-radius: 5px; background: oklch(58% .13 var(--t)); }
+.film { width: min(100%, 320px); aspect-ratio: 16/9; border-radius: 16px; background: linear-gradient(150deg, oklch(56% .18 300), oklch(33% .13 268)); color: #fff; padding: 12px; display: grid; align-content: space-between; box-shadow: var(--leve); }
+.film > div { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.film button { width: 38px; height: 38px; border-radius: 10px; background: #fff2; display: grid; place-items: center; }
+.film svg { width: 17px; height: 17px; fill: currentColor; }
+.film .av { flex: 1; height: 4px; border-radius: 2px; background: #fff4; overflow: hidden; }
+.film .av i { display: block; height: 100%; background: #fff; width: 100%; transform-origin: 0 0; transform: scaleX(.3); }
+
+/* Arrondis */
+.arc { width: 100%; height: auto; }
+.somme { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; font-size: clamp(17px, 2.2vw, 24px); color: var(--doux); text-align: center; }
+.somme b { font-size: 1.9em; line-height: 1.1; letter-spacing: -.03em; font-weight: 600; color: var(--encre); }
+
+/* Liste complète */
+.tout { columns: 3 270px; column-gap: 48px; }
+.tout section { break-inside: avoid; padding-bottom: 36px; }
+.tout h3 { padding-bottom: 10px; }
+.tout li { padding: 9px 0; border-top: 1px solid var(--trait); font-size: 16px; line-height: 1.45; color: var(--doux); }
+
+/* Versions précédentes */
+details { border-top: 1px solid var(--trait); }
+details:last-of-type { border-bottom: 1px solid var(--trait); }
+summary { list-style: none; cursor: pointer; padding: 15px 2px; display: flex; gap: 4px 18px; align-items: baseline; flex-wrap: wrap; }
+summary::-webkit-details-marker { display: none; }
+summary .v { font-weight: 600; } summary .d { color: var(--doux); font-size: 15px; } summary .w { flex: 1 1 240px; color: var(--doux); }
+details ul { padding: 0 0 18px 20px; list-style: disc; color: var(--doux); }
+footer { background: var(--cadre); padding: 44px clamp(18px, 4vw, 56px); display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; color: var(--doux); }
+
+@media (max-width: 820px) {
+  .tete, .plein, .deux, .lignes > li { grid-template-columns: minmax(0, 1fr); }
+  .etapes, .etats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plein { gap: 28px; }
+  .scene, .plein { border-radius: 20px; }
+  .nav.vertical { grid-template-columns: 132px minmax(0, 1fr); }
+  .lignes > li { padding: 26px 0; }
+  .tuiles a { width: 92px; }
+}
+@media (max-width: 560px) {
+  .bande:not(.vertical .bande) .og { padding: 0 7px; gap: 5px; }
+  .bande:not(.vertical .bande) .og:not(.actif) > span { display: none; }
+  .bande:not(.vertical .bande) .og:not(.actif) button { display: none; }
+  .bande:not(.vertical .bande) .og:not(.actif), .bande:not(.vertical .bande) .gr { flex: none; }
+  .gestes button { display: grid; gap: 0; } .gestes small { text-align: left; }
+  .ia[data-ouvert] { width: 224px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo-claude" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 2.2l1.6 6.2 5.4-3.5-3.5 5.4 6.3 1.7-6.3 1.7 3.5 5.4-5.4-3.5L12 21.8l-1.6-6.2-5.4 3.5 3.5-5.4L2.2 12l6.3-1.7L5 4.9l5.4 3.5z"/>
+  </symbol>
+  <symbol id="logo-chatgpt" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 3.2a4.3 4.3 0 0 1 4 2.8 4.3 4.3 0 0 1 4.2 6 4.3 4.3 0 0 1-1.4 5.9 4.3 4.3 0 0 1-6.8 2.9 4.3 4.3 0 0 1-4-2.8 4.3 4.3 0 0 1-4.2-6 4.3 4.3 0 0 1 1.4-5.9A4.3 4.3 0 0 1 12 3.2Z"/>
+    <circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+  </symbol>
+  <symbol id="logo-gemini" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 2.5C12.8 8.3 15.7 11.2 21.5 12c-5.8.8-8.7 3.7-9.5 9.5-.8-5.8-3.7-8.7-9.5-9.5 5.8-.8 8.7-3.7 9.5-9.5Z"/>
+  </symbol>
+  <symbol id="logo-mistral" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M4 5h4v4H4zm12 0h4v4h-4zM4 9h8v4H4zm8 0h8v4h-8zM4 13h4v6H4zm6 0h4v4h-4zm6 0h4v6h-4z"/>
+  </symbol>
+  <symbol id="astre" viewBox="0 0 256 256"><path fill="currentColor" d="M152.62 237.85L128 256L103.38 237.85L114.568 151.248L45.05 204.22L17 192L20.425 161.635L101.128 128L20.425 94.365L17 64L45.05 51.78L114.568 104.752L103.38 18.15L128 0L152.62 18.15L141.432 104.752L210.95 51.78L239 64L235.575 94.365L154.872 128L235.575 161.635L239 192L210.95 204.22L141.432 151.248L152.62 237.85Z"/></symbol>
+  <symbol id="loupe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></g></symbol>
+</svg>
+
+<div class="chrome">
+  <nav class="sections" id="sections" aria-label="Sections"></nav>
+  <div class="outils">
+    <button class="adresse" id="adresse" type="button" aria-label="Ouvrir la palette de la page"><svg><use href="#astre"/></svg><span id="chemin">Nouveautés</span></button>
+    <button class="icone" id="mode" type="button" aria-label="Passer du clair au sombre"><svg viewBox="0 0 24 24"><path d="M19.5 14.2A8 8 0 1 1 9.8 4.5a6.4 6.4 0 0 0 9.7 9.7Z"/></svg></button>
+  </div>
+</div>
+
+<main>
+<section class="accueil" id="accueil" data-nom="Nouvel onglet">
+  <div class="lames"></div>
+  <p class="date">24 décembre 2026, version 0.23.4.1 Marron chocolat</p>
+  <h1>Bluelium se redessine</h1>
+  <p class="intro">Onglets, menus, palette, assistants, animations : presque tout ce que vous touchez a changé. Cette page a la forme du navigateur, et tout ce qui bouge se manipule.</p>
+  <button class="recherche" type="button" data-palette><svg><use href="#loupe"/></svg><span>Chercher une nouveauté</span></button>
+  <div class="tuiles" id="tuiles"></div>
+  <div class="couleurs" id="couleurs" role="group" aria-label="Couleur de la page"><span>Votre couleur</span></div>
+</section>
+
+<section class="s" id="ouverture" data-nom="Ouverture">
+  <div class="tete">
+    <h2>L’ouverture, image par image</h2>
+    <div><p>La fenêtre ne surgit plus d’un bloc. La barre arrive vide, les onglets et les boutons s’y posent, le champ d’adresse s’ouvre, puis les lames de Shimmer montent du centre vers les bords.</p><p>Un nouvel onglet reprend ce mouvement en plus court, et s’affiche dans vos couleurs dès la première image.</p><p class="ou">macOS et Linux</p></div>
+  </div>
+  <div class="scene">
+    <div class="fen" id="fen" aria-hidden="true">
+      <div class="rang"><span class="on b">Marées</span><span class="on">Nouvel onglet</span></div>
+      <div class="rang"><span class="p"></span><span class="p"></span><span class="ad"></span><span class="p"></span><span class="p"></span></div>
+      <div class="vue"><div class="lames"></div><div class="mot"><svg><use href="#astre"/></svg>Bonsoir. Doucement.</div><div class="ch"></div><div class="ti"><i style="--t:90"></i><i style="--t:155"></i><i style="--t:70"></i><i style="--t:230"></i></div></div>
+    </div>
+    <div class="temps">
+      <input type="range" id="tete-lecture" min="0" max="1800" value="1800" aria-label="Avancer dans l’animation d’ouverture">
+      <ol class="etapes" id="etapes"><li><b>La fenêtre</b>Une barre vide, à vos couleurs.</li><li><b>Les onglets</b>Ils se posent, puis les boutons.</li><li><b>L’adresse</b>Le champ s’ouvre sur sa largeur.</li><li><b>Shimmer</b>Les lames montent, la page suit.</li></ol>
+      <div class="reglages"><button class="bouton" id="lire" type="button">Rejouer</button><button class="bouton second" id="lent" type="button" aria-pressed="false">Au ralenti</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="onglets" data-nom="Onglets">
+  <div class="tete">
+    <h2>Des onglets qui disent où ils en sont</h2>
+    <div><p>Chaque état se lit sans ouvrir l’onglet. En haut ou sur le côté, les règles sont les mêmes : même hauteur, même arrondi, même mouvement.</p><p class="ou">macOS et Linux</p></div>
+  </div>
+  <div class="scene">
+    <div class="nav" id="nav"><div class="bande" id="bande"></div><div class="pg" id="pg"></div></div>
+    <div class="reglages"><div class="seg" role="group" aria-label="Disposition des onglets"><button type="button" data-v="0" aria-pressed="true">En haut</button><button type="button" data-v="1" aria-pressed="false">Sur le côté</button></div><button class="bouton second" type="button" id="ensemble" aria-pressed="false">Vue d’ensemble</button></div>
+    <p class="texte" style="margin:auto;text-align:center">Glissez un onglet, ouvrez-en un, fermez-en un, repliez le groupe « voyage ».</p>
+  </div>
+  <ul class="etats">
+    <li><div class="og"><i class="rond"></i><span>Marées</span></div><h3>Chargement</h3><p>Un anneau fin remplace l’icône du site jusqu’à l’arrivée de la page.</p></li>
+    <li><div class="og veille"><svg viewBox="0 0 24 24"><path d="M19.5 14.2A8 8 0 1 1 9.8 4.5a6.4 6.4 0 0 0 9.7 9.7Z"/></svg><span>Radio</span></div><h3>Veille</h3><p>Une lune et un simple contour : la page a libéré sa mémoire.</p></li>
+    <li><div class="gr" style="width:max-content;max-width:100%"><span class="nom" style="line-height:26px">voyage</span><div class="og" style="width:100px"><span>Trains</span></div></div><h3>Groupe</h3><p>Une seule pastille teintée réunit le nom et ses onglets.</p></li>
+    <li><div style="display:flex;gap:8px"><kbd>⇧ ⌘ A</kbd><kbd>Ctrl Maj A</kbd></div><h3>Vue d’ensemble</h3><p>Tous les onglets en vignettes, avec les groupes gardés ensemble.</p></li>
+  </ul>
+</section>
+
+<section class="s" id="ia" data-nom="Assistants">
+  <div class="plein">
+    <div class="mots"><h2>Maintenez, glissez, relâchez</h2><p>Quatre assistants tiennent dans un bouton. Restez appuyé et il se déplie dans la barre d’outils ; la pastille suit votre doigt jusqu’à Claude, ChatGPT, Gemini ou Le Chat. Relâchez, le panneau s’ouvre.</p><p>Un clic simple ouvre le dernier assistant utilisé. Relâcher loin de la barre annule. L’assistant occupe maintenant tout le panneau, sans en-tête.</p><p style="opacity:1;font-weight:600">macOS et Linux</p></div>
+    <div class="jeu">
+      <div class="pan" aria-live="polite"><b id="ia-nom">Claude</b><span id="ia-etat">Maintenez le bouton pour changer.</span></div>
+      <div class="haut"><button class="ia" id="ia-bouton" type="button" aria-label="Assistant : Claude. Flèches gauche et droite pour changer."><i></i><svg style="--i:0"><use href="#logo-claude"/></svg><svg style="--i:1"><use href="#logo-chatgpt"/></svg><svg style="--i:2"><use href="#logo-gemini"/></svg><svg style="--i:3"><use href="#logo-mistral"/></svg></button></div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="palette" data-nom="Palette">
+  <div class="tete">
+    <h2>Un champ pour tout retrouver</h2>
+    <div><p>La palette cherche en même temps dans vos onglets ouverts, vos favoris et 33 commandes. Quelques lettres suffisent, les flèches choisissent, Entrée lance.</p><p>Vous lisez cette page dans Bluelium ? <kbd>⌘ K</kbd> ou <kbd>Ctrl K</kbd> ouvre la vraie.</p><p class="ou">macOS et Linux</p></div>
+  </div>
+  <div class="scene">
+    <div class="reglages"><button class="bouton" type="button" data-palette>Ouvrir la palette de cette page</button></div>
+    <ul class="cmds" id="cmds"></ul>
+  </div>
+</section>
+
+<section class="s" id="toucher" data-nom="Sous le doigt">
+  <div class="tete">
+    <h2>Ça répond sous le doigt</h2>
+    <div><p>Les interrupteurs changent de forme au lieu de sauter d’un côté à l’autre. Sur Mac, le trackpad marque d’un léger cran les gestes qui comptent.</p></div>
+  </div>
+  <div class="deux">
+    <div class="scene">
+      <div><h3>L’interrupteur</h3><p class="texte">Le rond s’allonge sous l’appui, traverse la piste en pilule, puis se referme. Le même partout : fenêtres, menus et Paramètres.</p><p class="ou">macOS et Linux</p></div>
+      <button class="grand" id="grand" type="button" role="switch" aria-checked="false" aria-label="Interrupteur de démonstration"><i></i></button>
+      <div class="reglages"><div class="seg" role="group" aria-label="Vitesse"><button type="button" data-x="1" aria-pressed="true">Vitesse réelle</button><button type="button" data-x="6" aria-pressed="false">Ralenti</button></div></div>
+    </div>
+    <div class="scene">
+      <div><h3>Les vibrations</h3><p class="texte">Avec un trackpad Force Touch, doigt posé. Choisissez un geste pour voir où tombent les crans.</p><p class="ou">macOS</p></div>
+      <div class="pave" id="pave" aria-hidden="true"><i></i></div>
+      <div class="gestes" id="gestes"></div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="details" data-nom="Détails">
+  <div class="tete"><h2>Le reste a suivi</h2><div><p>Les fenêtres et les pages que vous croisez chaque jour ont été reprises une par une.</p><p class="ou">macOS et Linux</p></div></div>
+  <ul class="lignes">
+    <li><div><h3>Vos favoris dans Shimmer</h3><p class="texte">Ils s’affichent sous le champ de recherche du nouvel onglet. Un dossier montre un aperçu de ce qu’il contient.</p></div><div class="ech"><div class="fav"><div><b style="--t:75">G</b>GitHub</div><div><b style="--t:155">W</b>Wikipédia</div><div><b class="do"><i style="--t:230"></i><i style="--t:320"></i></b>Cours</div><div><b style="--t:225">L</b>Le Monde</div></div></div></li>
+    <li><div><h3>Un menu ⋯ plus clair</h3><p class="texte">Le zoom et le plein écran tiennent dans un seul groupe. Couper, copier et coller aussi.</p></div><div class="ech"><div class="boite"><div>Téléchargements<small class="bout">Ctrl J</small></div><div>Zoom<span class="groupe"><button type="button" id="moins" aria-label="Réduire">−</button><output id="zoom">100 %</output><button type="button" id="plus" aria-label="Agrandir">+</button></span></div><div>Imprimer<small class="bout">Ctrl P</small></div></div></div></li>
+    <li><div><h3>Traduction en un coup d’œil</h3><p class="texte">La pastille de la barre d’adresse nomme la langue affichée. Un sélecteur passe de l’original à votre langue.</p></div><div class="ech"><div class="boite"><div id="tr-titre">Page en anglais</div><div><div class="seg" style="flex:1" role="group" aria-label="Langue affichée"><button type="button" style="flex:1" data-l="0" aria-pressed="true">Original</button><button type="button" style="flex:1" data-l="1" aria-pressed="false">Français</button></div></div><div style="min-height:58px" id="tr-texte" lang="en"></div></div></div></li>
+    <li><div><h3>L’Historique, jour par jour</h3><p class="texte">Chaque journée tient dans une carte, avec l’heure, le titre et le site sur une même ligne.</p></div><div class="ech"><div class="boite"><div><time>18:47</time>Marées du Mont-Saint-Michel</div><div><time>18:38</time>Trains pour Pontorson</div><div><time>18:26</time>Recette du kouign-amann</div></div></div></li>
+    <li><div><h3>Un lecteur flottant plus lisible</h3><p class="texte">Les commandes sont posées sur l’image, avec des boutons assez grands pour être visés du premier coup.</p></div><div class="ech"><div class="film"><div>Film de la baie</div><div><button type="button" id="jouer" aria-label="Lecture"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></button><span class="av"><i></i></span></div></div></div></li>
+  </ul>
+</section>
+
+<section class="s" id="dessin" data-nom="Dessin">
+  <div class="tete"><h2>Tous les arrondis partagent un centre</h2><div><p>Quand une forme en contient une autre, l’arrondi intérieur vaut celui du dehors moins la marge. L’espace entre les deux reste alors égal, même dans l’angle.</p><p>Cette règle vaut pour la fenêtre, les menus et les groupes. Les icônes les plus utilisées ont été redessinées au même trait.</p><p class="ou">macOS et Linux</p></div></div>
+  <div class="scene">
+    <svg class="arc" id="arc" viewBox="0 0 900 372" role="img" aria-label="Deux coins arrondis partageant le même centre"></svg>
+    <p class="somme" id="somme" aria-live="polite"></p>
+    <div class="reglages"><div class="seg" role="group" aria-label="Forme" id="formes"><button type="button" data-f="16,6,10" aria-pressed="true">Fenêtre et page</button><button type="button" data-f="16,6,10,m" aria-pressed="false">Menu et ligne</button><button type="button" data-f="10,4,6" aria-pressed="false">Groupe et bouton</button></div></div>
+  </div>
+</section>
+
+<section class="s" id="tout" data-nom="Tout">
+  <h2>Tout ce qui change</h2>
+  <div class="tout" id="liste-tout"></div>
+</section>
+
+<section class="s" id="versions" data-nom="Versions">
+  <h2>Versions précédentes</h2>
+  <div>
+      <details>
+        <summary><span class="v">0.23.4.1-bleu-roi</span><span class="d">22 déc.</span><span class="w">Pages traduites sur l’ordinateur</span></summary>
+        <ul><li>Traduction sur votre machine, sans envoyer le texte des pages.</li><li>Le texte devient net dans votre langue au fil du défilement.</li><li>Helium 0.23.4.1 et Chromium 159.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.23.1.1-marron-cafe</span><span class="d">15 déc.</span><span class="w">Menu d’IA au survol, barre d’adresse qui suit le clic</span></summary>
+        <ul><li>Claude, ChatGPT, Gemini ou Le Chat depuis un menu au survol du bouton IA.</li><li>Lueur sous le curseur et logo du moteur dans la barre d’adresse.</li><li>Couleur de la page sur l’onglet actif seulement, au choix.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.7.1-vert-pistache</span><span class="d">7 déc.</span><span class="w">Cadre en verre sur Mac et KDE, Windows, icône par système</span></summary>
+        <ul><li>Cadre en verre à votre teinte sur macOS 26 (Liquid Glass) et KDE Plasma Wayland.</li><li>Arrivée de Bluelium sur Windows x64 avec mises à jour automatiques signées.</li><li>Icône adaptée au style de chaque système et Shimmer Tab 1.4.1.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.5.1-marron-acajou</span><span class="d">30 nov.</span><span class="w">Pré-version Windows</span></summary>
+        <ul><li>Première pré-version pour Windows x64, à tester.</li><li>Mise à jour automatique depuis GitHub.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.5.1-vert-avocat</span><span class="d">29 nov.</span><span class="w">Icône bleue, extension de l’assistant, bulle ⌘Q en verre</span></summary>
+        <ul><li>L’extension Claude ou ChatGPT depuis l’onglet IA.</li><li>Icône bleue « Électrique », bulle ⌘Q en verre sur Mac.</li><li>HDR de retour sous Wayland.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.5.1-vert-celadon</span><span class="d">26 nov.</span><span class="w">Vue divisée au glisser, barre épurée (Linux)</span></summary>
+        <ul><li>Diviser en superposant deux onglets.</li><li>Noirs fidèles sous Wayland, barre d’outils épurée.</li><li>Versions nommées d’après une couleur.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.1.1-g40cee60</span><span class="d">20 nov.</span><span class="w">Helium 22, Shimmer en français (Linux)</span></summary>
+        <ul><li>Nouvel onglet en français, jeu Paquet perdu, pages internes à vos couleurs.</li><li>Mise à jour annoncée dans le navigateur, identité propre à côté de Helium.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.1.1-gd0116bd</span><span class="d">20 nov.</span><span class="w">Helium 22, Shimmer en français (macOS)</span></summary>
+        <ul><li>Nouvel onglet en français, jeu Paquet perdu, pages internes à vos couleurs.</li><li>Barre d’adresse lisible, police Instrument Sans.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.2.1-gc03092a</span><span class="d">16 nov.</span><span class="w">Lecteur PDF, couleurs en dégradé</span></summary>
+        <ul><li>Nouveau lecteur PDF aux couleurs de Bluelium.</li><li>Changements de couleur de l’interface en dégradé fluide.</li><li>Mises à jour automatiques sur Mac.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.2.1-g655a096</span><span class="d">15 nov.</span><span class="w">Geste retour plus calme, nom Bluelium</span></summary>
+        <ul><li>Geste retour « pastille et fondu » sur Mac.</li><li>Icônes de la barre d’adresse lisibles sur toutes les couleurs.</li><li>Le nom Bluelium dans toute l’interface, nouveau .dmg.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.3.1-gc9c926d</span><span class="d">14 nov.</span><span class="w">Mise à jour automatique sous Linux</span></summary>
+        <ul><li>L’AppImage se met à jour d’elle-même depuis GitHub.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.2.1-g6fc51da</span><span class="d">13 nov.</span><span class="w">Première version macOS, mode Nuit rouge</span></summary>
+        <ul><li>Version macOS pour Apple Silicon.</li><li>Mode Nuit rouge et filtre chaud.</li></ul>
+      </details>
+  </div>
+</section>
+
+<footer><span>Bluelium est un projet personnel basé sur Helium 0.23.4.1 et Chromium 159.</span><a class="bouton" href="https://github.com/matthieuleconte1/bluelium/releases" target="_blank" rel="noopener">Toutes les versions</a></footer>
+</main>
+
+<dialog id="pal" aria-label="Palette de commandes">
+  <div class="saisie"><svg><use href="#loupe"/></svg><input id="q" type="text" placeholder="Chercher une section ou une commande" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="res" aria-label="Chercher une section ou une commande"><kbd>Échap</kbd></div>
+  <ul class="res" id="res" role="listbox" aria-label="Résultats"></ul>
+</dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id), tous = (s, r = document) => [...r.querySelectorAll(s)];
+const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, COURBE = 'cubic-bezier(.16, 1, .3, 1)';
+const anime = (e, im, o) => calme ? null : e.animate(im, { easing: COURBE, fill: 'backwards', ...o });
+const presse = (liste, b) => liste.forEach(x => x.setAttribute('aria-pressed', x === b));
+const racine = document.documentElement;
+
+/* ---- Lames de Shimmer ---- */
+const TONS = [34, 62, 46, 24, 58, 14, 30, 8, 40, 26, 52, 38];
+tous('.lames').forEach(l => TONS.forEach(t => { const i = document.createElement('i'); i.style.setProperty('--p', t + '%'); l.append(i); }));
+const montee = (boite, duree, delai) => tous('.lames i', boite).map((l, n) =>
+  anime(l, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: duree, delay: delai + Math.abs(n - 5.5) * duree / 16 }));
+
+/* ---- Sections : onglets, tuiles, adresse ---- */
+const secs = tous('main > section');
+secs.forEach(s => { const a = document.createElement('a'); a.href = '#' + s.id; a.textContent = s.dataset.nom; $('sections').append(a); });
+const liens = tous('#sections a');
+const ICONES = [
+  ['ouverture', 265, 'M4 20V10M8 20V6M12 20V3M16 20V6M20 20V10'], ['onglets', 200, 'M4 9V7a2 2 0 0 1 2-2h5l2 4h7v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z'],
+  ['ia', 35, 'M12 3c.8 6 3 8.200 9 9-6 .8-8.200 3-9 9-.8-6-3-8.200-9-9 6-.8 8.200-3 9-9z'], ['palette', 310, 'M9 9h6v6H9zM9 9H6.500A2.500 2.500 0 1 1 9 6.500zM15 9V6.500A2.500 2.500 0 1 1 17.500 9zM15 15h2.500a2.500 2.500 0 1 1-2.500 2.500zM9 15v2.500A2.500 2.500 0 1 1 6.500 15z'],
+  ['toucher', 155, 'M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7zM16 9.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5z'], ['details', 75, 'M5 6h14M5 12h14M5 18h9'], ['dessin', 5, 'M4 20v-6A10 10 0 0 1 14 4h6M10 20v-5a5 5 0 0 1 5-5h5']
+];
+$('tuiles').innerHTML = ICONES.map(([id, t, d]) => `<a href="#${id}"><b style="--t:${t}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></b>${$(id).dataset.nom}</a>`).join('');
+let ici = null;
+function suit() {
+  let s = secs[0];
+  secs.forEach(x => { if (x.getBoundingClientRect().top < innerHeight * .4) s = x; });
+  if (scrollY + innerHeight > racine.scrollHeight - 4) s = secs[secs.length - 1];
+  if (s === ici) return; ici = s;
+  liens.forEach(a => {
+    const la = a.hash === '#' + s.id; a.toggleAttribute('aria-current', la);
+    if (la) { a.setAttribute('aria-current', 'true'); const b = $('sections'); b.scrollTo({ left: a.offsetLeft - b.clientWidth / 2 + a.offsetWidth / 2, behavior: calme ? 'auto' : 'smooth' }); }
+  });
+  $('chemin').textContent = s.id === 'accueil' ? 'Rechercher dans les nouveautés' : 'Nouveautés / ' + s.dataset.nom;
+}
+addEventListener('scroll', suit, { passive: true }); addEventListener('resize', suit); suit();
+
+/* ---- Couleur et clair/sombre ---- */
+[['Bleu', 268], ['Violet', 315], ['Rose', 10], ['Sable', 65], ['Vert', 155]].forEach(([nom, t], n) => {
+  const b = document.createElement('button'); b.type = 'button'; b.title = nom; b.setAttribute('aria-label', nom); b.setAttribute('aria-pressed', !n); b.dataset.t = t;
+  b.innerHTML = `<i style="--t:${t}"></i>`; $('couleurs').append(b);
+  b.onclick = () => { racine.style.setProperty('--h', t); presse(tous('#couleurs button'), b); };
+});
+const couleurSuivante = () => { const l = tous('#couleurs button'), n = l.findIndex(b => b.getAttribute('aria-pressed') === 'true'); l[(n + 1) % l.length].click(); };
+const mode = () => { const s = racine.dataset.theme ? racine.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; racine.dataset.theme = s ? 'light' : 'dark'; };
+$('mode').onclick = mode;
+
+/* ---- La page s'ouvre comme Bluelium ---- */
+function ouvre() {
+  liens.forEach((a, n) => anime(a, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 60 + n * 35 }));
+  anime($('adresse'), [{ opacity: 0, clipPath: 'inset(0 100% 0 0 round 10px)' }, { opacity: 1, clipPath: 'inset(0 0 0 0 round 10px)' }], { duration: 620, delay: 260 });
+  montee($('accueil'), 900, 420);
+  tous('#accueil > :not(.lames)').forEach((e, n) => anime(e, [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 760 + n * 60 }));
+}
+if (scrollY < 40 && !location.hash) ouvre();
+
+/* ---- Ouverture, image par image ---- */
+const FIN = 1800, lecture = $('tete-lecture'); let film = [], raf = 0, lent = 1;
+function monteFilm() {
+  const f = $('fen'), pose = [{ opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'none' }];
+  film = [
+    ...tous('.on', f).map((e, n) => [e, pose, 380, 200 + n * 70]), ...tous('.p', f).map((e, n) => [e, pose, 380, 340 + n * 45]),
+    [f.querySelector('.ad'), [{ opacity: 0, transform: 'scaleX(.15)' }, { opacity: 1, transform: 'none' }], 480, 560],
+    ...tous('.lames i', f).map((e, n) => [e, [{ transform: 'translateY(100%)' }, { transform: 'none' }], 600, 860 + Math.abs(n - 5.5) * 42]),
+    ...tous('.vue > :not(.lames)', f).map((e, n) => [e, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 460, 1140 + n * 80])
+  ].map(([e, im, duration, delay]) => { const a = e.animate(im, { duration, delay, easing: COURBE, fill: 'both' }); a.pause(); return a; });
+}
+function place(t) {
+  film.forEach(a => { a.currentTime = t; }); lecture.value = t;
+  const n = t < 200 ? 0 : t < 560 ? 1 : t < 860 ? 2 : 3;
+  tous('#etapes li').forEach((l, k) => l.classList.toggle('la', k === n));
+}
+function lit() {
+  cancelAnimationFrame(raf); let avant = 0, t = 0;
+  const pas = m => { t += avant ? Math.min(50, m - avant) / lent : 0; avant = m; place(Math.min(FIN, t)); if (t < FIN) raf = requestAnimationFrame(pas); };
+  raf = requestAnimationFrame(pas);
+}
+monteFilm(); place(FIN);
+lecture.oninput = () => { cancelAnimationFrame(raf); place(+lecture.value); };
+$('lire').onclick = lit;
+$('lent').onclick = e => { lent = lent === 1 ? 4 : 1; e.currentTarget.setAttribute('aria-pressed', lent > 1); e.currentTarget.textContent = lent > 1 ? 'Vitesse réelle' : 'Au ralenti'; lit(); };
+if (!calme) { const vu = new IntersectionObserver(es => { if (es[0].isIntersecting) { vu.disconnect(); lit(); } }, { threshold: .6 }); vu.observe($('fen')); }
+
+/* ---- Onglets ---- */
+const LUNE = '<svg viewBox="0 0 24 24"><path d="M19.500 14.200A8 8 0 1 1 9.800 4.500a6.400 6.400 0 0 0 9.700 9.700Z"/></svg>', GLOBE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/></svg>';
+let onglets = [
+  { id: 1, nom: 'Radio en direct', etat: 'veille', t: 20 },
+  { id: 2, groupe: 'voyage', dans: [{ id: 3, nom: 'Trains', t: 240 }, { id: 4, nom: 'Marées', t: 200 }] },
+  { id: 5, nom: 'Nuit des musées', t: 300 }, { id: 6, nom: 'Kouign-amann', t: 70 }
+], actif = 5, suivant = 7, vue = false;
+const NEUFS = ['Film de la baie', 'Le phare', 'Carte des sentiers', 'Météo du port'];
+const plats = () => onglets.flatMap(o => o.dans || [o]), trouve = id => plats().find(o => o.id === id);
+const dessineOnglet = o => `<div class="og${o.id === actif ? ' actif' : ''}${o.etat === 'veille' ? ' veille' : ''}" data-id="${o.id}">${o.etat === 'charge' ? '<i class="rond"></i>' : o.etat === 'veille' ? LUNE : GLOBE}<span>${o.nom}</span><button type="button" data-ferme="${o.id}" aria-label="Fermer ${o.nom}">×</button></div>`;
+function rend(glisse) {
+  const bande = $('bande'), avant = new Map(tous('[data-id]', bande).map(e => [e.dataset.id, e.getBoundingClientRect()]));
+  bande.innerHTML = onglets.map(o => o.dans ? `<div class="gr" data-id="${o.id}"><button type="button" class="nom" data-replie="${o.id}" aria-expanded="${!o.replie}">${o.groupe}</button>${o.replie ? '' : o.dans.map(dessineOnglet).join('')}</div>` : dessineOnglet(o)).join('') + '<button type="button" class="plus" id="neuf" aria-label="Nouvel onglet">+</button>';
+  tous('[data-id]', bande).forEach(e => {
+    const a = avant.get(e.dataset.id), b = e.getBoundingClientRect();
+    if (e.dataset.id === String(glisse)) { e.classList.add('prise'); return; }
+    if (!a) { if (avant.size) anime(e, [{ opacity: 0, transform: 'translateY(8px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 320 }); }
+    else if (Math.abs(a.left - b.left) + Math.abs(a.top - b.top) > 1) anime(e, [{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: 'none' }], { duration: 320 });
+  });
+  const o = trouve(actif), pg = $('pg');
+  if (vue) pg.innerHTML = '<div class="ens">' + plats().map(x => `<button type="button" data-va="${x.id}" class="${x.id === actif ? 'ici' : ''}"><i style="--t:${x.t}"></i>${x.nom}</button>`).join('') + '</div>';
+  else pg.innerHTML = o ? `<i style="--t:${o.t}"></i><h3>${o.nom}</h3><p>${o.etat === 'charge' ? 'La page arrive.' : 'Une page de démonstration. L’onglet ouvert est posé sur la barre, les autres s’effacent.'}</p>` : '<h3>Plus aucun onglet</h3><p>Ouvrez-en un avec le bouton +.</p>';
+}
+const choisit = id => { const o = trouve(id); if (!o) return; actif = id; vue = false; $('ensemble').setAttribute('aria-pressed', false); if (o.etat === 'veille') charge(o); rend(); };
+function charge(o) { o.etat = 'charge'; setTimeout(() => { delete o.etat; rend(); }, 1400); }
+function ferme(id) {
+  const l = plats(), n = l.findIndex(o => o.id === id);
+  onglets = onglets.map(o => o.dans ? { ...o, dans: o.dans.filter(x => x.id !== id) } : o).filter(o => o.id !== id && (!o.dans || o.dans.length));
+  if (actif === id) actif = (l[n + 1] || l[n - 1] || {}).id; rend();
+}
+$('nav').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'neuf') { if (plats().length > 6) ferme(plats()[plats().length - 1].id); const o = { id: suivant, nom: NEUFS[suivant % 4], t: suivant * 67 % 360 }; suivant++; onglets.push(o); actif = o.id; vue = false; charge(o); rend(); $('neuf').focus({ preventScroll: true }); }
+  else if (b.dataset.ferme) ferme(+b.dataset.ferme);
+  else if (b.dataset.replie) { const g = onglets.find(o => o.id === +b.dataset.replie); g.replie = !g.replie; rend(); tous(`[data-replie="${g.id}"]`)[0].focus({ preventScroll: true }); }
+  else if (b.dataset.va) choisit(+b.dataset.va);
+});
+/* Glisser : l'onglet suit le doigt, les autres lui font place. */
+$('bande').addEventListener('pointerdown', e => {
+  const og = e.target.closest('.og'); if (!og || e.button || e.target.closest('button')) return;
+  const id = +og.dataset.id, haut = onglets.find(o => o.id === id), V = $('nav').classList.contains('vertical'), axe = V ? 'clientY' : 'clientX', bord = V ? 'top' : 'left', cote = V ? 'height' : 'width';
+  choisit(id); if (!haut) return;
+  const el = () => $('bande').querySelector(`[data-id="${id}"]`); const prise = e[axe] - el().getBoundingClientRect()[bord]; let bouge = false; const x0 = e[axe];
+  const suitDoigt = m => {
+    if (!bouge && Math.abs(m[axe] - x0) < 5) return; bouge = true;
+    let k = onglets.findIndex(o => o.id === id); const enfants = [...$('bande').children], voulu = m[axe] - prise;
+    const boite = n => { const c = enfants[n], r = c && !c.classList.contains('plus') ? c.getBoundingClientRect() : null; return r; };
+    const g = k && boite(k - 1), d = boite(k + 1), moi = el().getBoundingClientRect()[cote];
+    let vers = g && voulu < g[bord] + g[cote] / 2 ? k - 1 : d && voulu + moi > d[bord] + d[cote] / 2 ? k + 1 : k;
+    if (vers !== k) { onglets.splice(vers, 0, onglets.splice(k, 1)[0]); rend(id); }
+    const c = el(); c.classList.add('prise'); c.style.transform = 'none'; const base = c.getBoundingClientRect()[bord];
+    c.style.transform = V ? `translateY(${voulu - base}px)` : `translateX(${voulu - base}px)`;
+  };
+  const fin = () => {
+    removeEventListener('pointermove', suitDoigt); removeEventListener('pointerup', fin); removeEventListener('pointercancel', fin);
+    const c = el(); if (!c) return; const de = c.style.transform; c.style.transform = ''; c.classList.remove('prise'); if (de && de !== 'none') anime(c, [{ transform: de }, { transform: 'none' }], { duration: 280 });
+  };
+  addEventListener('pointermove', suitDoigt); addEventListener('pointerup', fin); addEventListener('pointercancel', fin);
+});
+const dispo = v => { $('nav').classList.toggle('vertical', v); presse(tous('[data-v]'), tous('[data-v]')[+v]); rend(); };
+tous('[data-v]').forEach(b => { b.onclick = () => dispo(b.dataset.v === '1'); });
+$('ensemble').onclick = () => { vue = !vue; $('ensemble').setAttribute('aria-pressed', vue); rend(); if (vue) tous('.ens i').forEach((e, n) => anime(e, [{ opacity: 0, transform: 'scale(1.18)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: n * 22 })); };
+rend();
+
+/* ---- Bouton IA ---- */
+const ia = $('ia-bouton'), logos = tous('svg', ia), NOMS = ['Claude', 'ChatGPT', 'Gemini', 'Le Chat']; let choisi = 0, vise = 0, minuteur = 0, appui = false;
+const montre = n => { vise = n; logos.forEach((l, k) => l.toggleAttribute('data-on', k === n)); ia.querySelector('i').style.transform = ia.hasAttribute('data-ouvert') ? `translateX(${n * 56}px)` : 'none'; };
+const deplie = () => { ia.setAttribute('data-ouvert', ''); montre(vise); };
+const replie = () => { clearTimeout(minuteur); appui = false; ia.removeAttribute('data-ouvert'); };
+const garde = n => { choisi = n; montre(n); $('ia-nom').textContent = NOMS[n]; $('ia-etat').textContent = 'Ouvert dans le panneau.'; ia.setAttribute('aria-label', `Assistant : ${NOMS[n]}. Flèches gauche et droite pour changer.`); };
+ia.addEventListener('pointerdown', e => { if (e.button) return; appui = true; ia.setPointerCapture(e.pointerId); minuteur = setTimeout(deplie, 220); });
+ia.addEventListener('pointermove', e => { if (appui && ia.hasAttribute('data-ouvert')) montre(Math.max(0, Math.min(3, Math.floor((224 - (ia.getBoundingClientRect().right - e.clientX)) / 56)))); });
+ia.addEventListener('pointerup', e => {
+  if (!appui) return; const r = ia.getBoundingClientRect(), loin = e.clientY < r.top - 60 || e.clientY > r.bottom + 60;
+  replie(); if (loin) { montre(choisi); $('ia-etat').textContent = 'Geste annulé.'; } else garde(vise);
+});
+ia.addEventListener('pointercancel', () => { replie(); montre(choisi); });
+ia.addEventListener('contextmenu', e => e.preventDefault());
+ia.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); ia.setAttribute('data-ouvert', ''); garde((choisi + d + 4) % 4); } });
+ia.addEventListener('blur', () => { replie(); montre(choisi); });
+montre(0);
+
+/* ---- Palette de la page ---- */
+$('cmds').innerHTML = ['Nouvel onglet', 'Nouvelle fenêtre', 'Nouvelle fenêtre privée', 'Rouvrir l’onglet fermé', 'Vue d’ensemble des onglets', 'Diviser l’onglet', 'Dupliquer l’onglet', 'Épingler l’onglet', 'Couper le son du site', 'Fermer les autres onglets', 'Onglets verticaux ou horizontaux', 'Traduire la page', 'Rechercher dans la page', 'Ajouter la page aux favoris', 'Copier l’adresse', 'Imprimer', 'Enregistrer la page', 'Ouvrir l’onglet IA', 'Passer en mode Nuit', 'Historique', 'Téléchargements', 'Gérer les favoris', 'Barre de favoris', 'Gérer les extensions', 'Effacer les données de navigation', 'Changer de profil', 'Paramètres', 'Plein écran', 'Agrandir la page', 'Taille réelle', 'Outils de développement', 'Gestionnaire de tâches', 'Quitter Bluelium'].map(c => `<li>${c}</li>`).join('');
+const va = id => $(id).scrollIntoView({ behavior: calme ? 'auto' : 'smooth' });
+const CHOIX = [
+  ...secs.slice(1).map(s => [s.dataset.nom, 'Section', () => va(s.id), s.querySelector('h2').textContent]),
+  ['Passer du clair au sombre', 'Commande', mode, 'thème nuit'], ['Changer de couleur', 'Commande', couleurSuivante, 'thème teinte'],
+  ['Onglets verticaux ou horizontaux', 'Commande', () => { va('onglets'); dispo(!$('nav').classList.contains('vertical')); }, 'côté'],
+  ['Vue d’ensemble des onglets', 'Commande', () => { va('onglets'); $('ensemble').click(); }, 'vignettes'],
+  ['Rejouer l’ouverture de la page', 'Commande', () => { scrollTo({ top: 0, behavior: 'instant' }); ouvre(); }, 'animation']
+];
+const net = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'").toLowerCase(); let rang = 0, res = [];
+function liste() {
+  $('res').innerHTML = res.map((c, n) => `<li role="option" id="r${n}" data-n="${n}" aria-selected="${n === rang}"><span>${c[0]}</span><small>${c[1]}</small></li>`).join('') || '<li style="cursor:default;color:var(--doux)">Rien à ce nom.</li>';
+  if (res.length) { $('q').setAttribute('aria-activedescendant', 'r' + rang); $('r' + rang).scrollIntoView({ block: 'nearest' }); } else $('q').removeAttribute('aria-activedescendant');
+}
+const cherche = () => { const q = net($('q').value.trim()); res = CHOIX.filter(c => net(c[0] + ' ' + c[3]).includes(q)); rang = 0; liste(); };
+const lance = n => { const c = res[n]; if (c) { $('pal').close(); c[2](); } };
+const ouvrePalette = () => { $('q').value = ''; $('pal').showModal(); cherche(); anime($('pal'), [{ opacity: 0, transform: 'translateY(-8px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 200 }); };
+$('q').oninput = cherche;
+$('q').onkeydown = e => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d && res.length) { e.preventDefault(); rang = (rang + d + res.length) % res.length; liste(); } else if (e.key === 'Enter') { e.preventDefault(); lance(rang); } };
+$('res').onclick = e => { const l = e.target.closest('[data-n]'); if (l) lance(+l.dataset.n); };
+$('pal').onclick = e => { if (e.target === $('pal')) $('pal').close(); };
+tous('[data-palette]').concat($('adresse')).forEach(b => { b.onclick = ouvrePalette; });
+
+/* ---- Interrupteur : appui 24, trajet 26, repos 16, sur une piste de 36 ---- */
+const grand = $('grand'), rond = grand.querySelector('i'), pc = v => v / 36 * 100 + '%'; let allonge = null, vitesse = 1;
+const forme = (g, l, ec = 1) => ({ left: pc(g), width: pc(l), transform: `scaleY(${ec})` });
+const repos = () => grand.getAttribute('aria-checked') === 'true' ? forme(18, 16) : forme(2, 16);
+grand.addEventListener('pointerdown', () => { const on = grand.getAttribute('aria-checked') === 'true'; if (!calme) allonge = rond.animate([repos(), on ? forme(10, 24) : forme(2, 24)], { duration: 160 * vitesse, easing: COURBE, fill: 'forwards' }); });
+grand.addEventListener('click', () => {
+  const on = grand.getAttribute('aria-checked') !== 'true', st = getComputedStyle(rond), w = grand.clientWidth, de = { left: parseFloat(st.left) / w * 100 + '%', width: parseFloat(st.width) / w * 100 + '%', transform: 'scaleY(1)' };
+  if (allonge) { allonge.cancel(); allonge = null; }
+  grand.style.setProperty('--d', .42 * vitesse + 's'); grand.setAttribute('aria-checked', on); Object.assign(rond.style, repos());
+  if (!calme) rond.animate([de, { ...forme(5, 26, .93), offset: .38 }, { ...(on ? forme(15, 19) : forme(2, 19)), offset: .72 }, repos()], { duration: 420 * vitesse, easing: 'ease-out' });
+});
+['pointercancel', 'pointerleave'].forEach(t => grand.addEventListener(t, () => { if (allonge) { allonge.cancel(); allonge = null; } }));
+tous('[data-x]').forEach(b => { b.onclick = () => { vitesse = +b.dataset.x; presse(tous('[data-x]'), b); grand.click(); }; });
+
+/* ---- Vibrations : le geste rejoué sur le trackpad ---- */
+const GESTES = [
+  ['Déplacer un onglet', 'à chaque place franchie', [[15, 55], [85, 55]], [.3, .55, .8]], ['Détacher un onglet', 'quand il quitte la barre', [[50, 25], [58, 80]], [.6]],
+  ['Diviser la vue', 'quand l’onglet s’aimante', [[30, 30], [84, 60]], [.85]], ['Choisir une IA', 'à chaque logo, puis au relâchement', [[82, 50], [20, 50]], [.1, .4, .65, .95]],
+  ['Basculer un réglage', 'juste après le clic', [[50, 50], [50, 50]], [.5]], ['Revenir en arrière', 'quand le geste est validé', [[22, 50], [76, 50]], [.75]], ['Quitter avec ⌘Q', 'quand c’est confirmé', [[50, 50], [50, 50]], [.7]]
+];
+$('gestes').innerHTML = GESTES.map((g, n) => `<button type="button" data-g="${n}" aria-pressed="false"><span>${g[0]}</span><small>${g[1]}</small></button>`).join('');
+let crans = [];
+tous('[data-g]').forEach(b => { b.onclick = () => {
+  const [, , [a, z], c] = GESTES[b.dataset.g], doigt = $('pave').querySelector('i'), D = 1300; presse(tous('[data-g]'), b); crans.forEach(clearTimeout);
+  if (calme) return;
+  doigt.getAnimations().forEach(x => x.cancel());
+  doigt.animate([{ left: a[0] + '%', top: a[1] + '%', opacity: 0 }, { left: a[0] + '%', top: a[1] + '%', opacity: .5, offset: .08 }, { left: z[0] + '%', top: z[1] + '%', opacity: .5, offset: .92 }, { left: z[0] + '%', top: z[1] + '%', opacity: 0 }], { duration: D });
+  crans = c.map(t => setTimeout(() => {
+    doigt.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 200 });
+    $('pave').animate([{ transform: 'none' }, { transform: 'translateY(3px)' }, { transform: 'translateY(-1px)' }, { transform: 'none' }], { duration: 150 });
+  }, t * D));
+}; });
+
+/* ---- Détails ---- */
+let z = 100; const zoom = d => { z = Math.max(50, Math.min(200, z + d)); $('zoom').textContent = z + ' %'; };
+$('moins').onclick = () => zoom(-10); $('plus').onclick = () => zoom(10);
+const TXT = ['The bay has the largest tides in continental Europe.', 'La baie connaît les plus grandes marées d’Europe continentale.'];
+const langue = n => { const t = $('tr-texte'); t.textContent = TXT[n]; t.lang = n ? 'fr' : 'en'; $('tr-titre').textContent = n ? 'Page en français' : 'Page en anglais'; presse(tous('[data-l]'), tous('[data-l]')[n]); if (n) anime(t, [{ filter: 'blur(6px)', opacity: .3 }, { filter: 'blur(0)', opacity: 1 }], { duration: 420 }); };
+tous('[data-l]').forEach(b => { b.onclick = () => langue(+b.dataset.l); }); langue(0);
+const barre = document.querySelector('.av i').animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 24000, iterations: Infinity }); barre.pause(); barre.currentTime = 7200;
+$('jouer').onclick = e => { const joue = barre.playState !== 'running'; joue ? barre.play() : barre.pause(); e.currentTarget.setAttribute('aria-label', joue ? 'Pause' : 'Lecture'); e.currentTarget.innerHTML = `<svg viewBox="0 0 24 24"><path d="${joue ? 'M7 5h4v14H7zM14 5h4v14h-4z' : 'M7 4.500v15l12-7.500z'}"/></svg>`; };
+
+/* ---- Arrondis de même centre ---- */
+function arrondi(R, m, r) {
+  const k = 300 / 16, x = 60, y = 30, coin = (d, q) => `M${x + d} 372V${y + d + q}A${q} ${q} 0 0 1 ${x + d + q} ${y + d}H900`;
+  const cx = x + R * k, cy = y + R * k, a = Math.SQRT1_2, ex = cx - R * k * a, ey = cy - R * k * a, ix = cx - r * k * a, iy = cy - r * k * a;
+  $('somme').innerHTML = `<span><b>${R}</b> dehors</span><span><b>− ${m}</b> de marge</span><span><b>= ${r}</b> dedans</span>`;
+  $('arc').innerHTML = `<path d="${coin(0, R * k)}V372Z" fill="var(--champ)"/><path d="${coin(m * k, r * k)}V372Z" fill="var(--page)"/>
+    <g fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="${cx}" cy="${cy}" r="${R * k}" stroke-dasharray="3 7"/><circle cx="${cx}" cy="${cy}" r="${r * k}" stroke-dasharray="3 7"/><path d="M${cx} ${cy}L${ex} ${ey}" /></g>
+    <circle cx="${cx}" cy="${cy}" r="6" fill="var(--accent)"/><circle cx="${ix}" cy="${iy}" r="5" fill="var(--accent)"/><circle cx="${ex}" cy="${ey}" r="5" fill="var(--accent)"/>`;
+}
+tous('#formes button').forEach(b => { b.onclick = () => { presse(tous('#formes button'), b); arrondi(...b.dataset.f.split(',').slice(0, 3).map(Number)); }; });
+arrondi(16, 6, 10);
+
+/* ---- Liste complète ---- */
+$('liste-tout').innerHTML = Object.entries({
+  'Fenêtre et mouvement': ['Ouverture animée de la fenêtre', 'Nouvel onglet animé avec Shimmer', 'Onglets, menus et liste d’adresses sur une même courbe', 'Coins de la fenêtre et de la page accordés à chaque système'],
+  'Onglets': ['Anneau de chargement', 'Lune et contour pour la veille', 'Groupes en pastille teintée', 'Onglets verticaux redessinés', 'Vue d’ensemble en vignettes'],
+  'Barre d’outils': ['Assistants dans le bouton IA', 'Extensions centrées et plus espacées', 'Icônes recharger, favori, bouclier et extensions redessinées', 'Liste d’adresses à lignes plus hautes', 'Langue de la page affichée dans la barre d’adresse'],
+  'Nouvel onglet': ['Favoris et dossiers', 'Champ et tuiles redessinés', 'Vos couleurs dès la première image'],
+  'Menus et fenêtres': ['Palette de commandes', 'Zoom et plein écran réunis', 'Infos du site, extensions et profils repris', 'Lecteur flottant redessiné'],
+  'Pages internes': ['Historique par jour', 'Interrupteurs, curseurs et sélecteurs communs', 'Icônes du menu des Paramètres'],
+  'Sur Mac': ['Vibrations du trackpad'],
+  'Corrigé': ['Un nouvel onglet ne passe plus par le bleu avant de prendre votre thème', 'L’icône des extensions n’est plus décalée', 'Les épingles du menu des extensions sont alignées']
+}).map(([t, l]) => `<section><h3>${t}</h3><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('');
+}
+</script>
+</body>
+</html>
