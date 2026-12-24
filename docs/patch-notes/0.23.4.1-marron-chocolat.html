@@ -466,6 +466,20 @@ footer { background: var(--cadre); padding: 44px clamp(18px, 4vw, 56px); display
 <footer><span>Bluelium est un projet personnel basé sur Helium 0.23.4.1 et Chromium 159.</span><a class="bouton" href="https://github.com/matthieuleconte1/bluelium/releases" target="_blank" rel="noopener">Toutes les versions</a></footer>
 </main>
 
+<template id="resume-release"><!-- Lu par tools/release-body.py pour le texte de la release GitHub. -->
+<span>Basé sur Helium 0.23.4.1 · Chromium 159</span>
+<p class="lede">Bluelium se redessine : onglets, menus, palette, assistants et animations ont été repris.</p>
+<div class="feature-text"><span class="label">macOS · Linux</span><h2>Une ouverture en mouvement</h2><p>La barre se met en place, puis les lames de Shimmer montent du centre vers les bords. Un nouvel onglet reprend ce mouvement en plus court, dans vos couleurs dès la première image.</p></div>
+<div class="feature-text"><span class="label">macOS · Linux</span><h2>Des onglets qui disent où ils en sont</h2><p>Anneau de chargement, lune pour la veille, groupes en pastille teintée. La vue d’ensemble (⇧⌘A ou Ctrl Maj A) montre tous les onglets en vignettes.</p></div>
+<div class="feature-text"><span class="label">macOS · Linux</span><h2>Maintenez, glissez, relâchez</h2><p>Le bouton IA se déplie dans la barre d’outils : glissez jusqu’à Claude, ChatGPT, Gemini ou Le Chat, relâchez, le panneau s’ouvre.</p></div>
+<div class="feature-text"><span class="label">macOS · Linux</span><h2>Une palette de commandes</h2><p>⌘K ou Ctrl K cherche dans les onglets ouverts, les favoris et 33 commandes.</p></div>
+<ul class="also-list">
+<li><span class="plat">macOS</span><h3>Vibrations du trackpad</h3><p>Un léger cran quand vous déplacez un onglet, changez d’IA ou basculez un réglage.</p></li>
+<li><span class="plat">macOS · Linux</span><h3>Favoris dans Shimmer</h3><p>Vos favoris et leurs dossiers s’affichent dans le nouvel onglet.</p></li>
+<li><span class="plat">macOS · Linux</span><h3>Interrupteurs plus fluides</h3><p>Ils s’allongent sous l’appui et glissent d’un côté à l’autre.</p></li>
+<li><span class="plat">macOS · Linux</span><h3>Pages et fenêtres reprises</h3><p>Historique par jour, menu ⋯, traduction, lecteur flottant et extensions.</p></li>
+</ul></template>
+
 <dialog id="pal" aria-label="Palette de commandes">
   <div class="saisie"><svg><use href="#loupe"/></svg><input id="q" type="text" placeholder="Chercher une section ou une commande" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="res" aria-label="Chercher une section ou une commande"><kbd>Échap</kbd></div>
   <ul class="res" id="res" role="listbox" aria-label="Résultats"></ul>
