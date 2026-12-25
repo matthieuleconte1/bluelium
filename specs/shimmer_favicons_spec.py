@@ -19,7 +19,6 @@ S'applique après shimmer-appearance et shimmer-search.
 """
 
 UI = 'chrome/browser/ui/webui/new_tab_page/glyphe_shimmer_ui.cc'
-JS = 'third_party/shimmer/assets/index-DwBHeBUD.js'
 DRIVER = 'components/favicon/core/favicon_driver_impl.cc'
 
 NEW_FILES = {}
@@ -226,20 +225,4 @@ EDITS = [
         "        : Promise.resolve(''),\n",
     ),
     (UI, OLD_FAVICON_METHODS, NEW_FAVICON_METHODS),
-    (
-        JS,
-        'function em(e){let t=new URL(chrome.runtime.getURL(`/_favicon/`));'
-        'return t.searchParams.set(`pageUrl`,e),t.searchParams.set(`size`,`64`),t.toString()}',
-        'function em(e){let t=new URL(chrome.runtime.getURL(`/_favicon/`));'
-        'let s=Math.min(256,Math.max(64,Math.round(64*(window.devicePixelRatio||1))));'
-        'return t.searchParams.set(`pageUrl`,e),t.searchParams.set(`size`,String(s)),t.toString()}'
-        '/* Bluelium : HiDPI */',
-    ),
-    (
-        JS,
-        'async function rm(e){let n=await window.glypheBrowser.getFavicon(e);'
-        'return{src:n,fullBleed:!1,...(n?await Ap(n)??{}:{})}}/* Bluelium : PNG natif. */',
-        'async function rm(e){let n=await window.glypheBrowser.getFavicon(e,64);'
-        'return{src:n,fullBleed:!1,...(n?await Ap(n)??{}:{})}}/* Bluelium : PNG natif HiDPI. */',
-    ),
 ]

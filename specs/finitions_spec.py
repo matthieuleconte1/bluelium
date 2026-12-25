@@ -8,7 +8,6 @@
 - Téléchargements : survol inséré de 6 au rayon 10, titre 13 demi-gras.
 - Thèmes : le choix est marqué par un anneau, sans coche.
 - Paramètres : entrées du menu de 34 au rayon 10, champ de recherche de 38.
-- Nouvel onglet : tuiles au rayon 16 et ombre fine, comme le champ.
 
 En dernier : modifie des lignes écrites par d'autres specs.
 """
@@ -26,10 +25,6 @@ DIALOG = V + 'download/bubble/download_dialog_view.cc'
 CR = 'ui/webui/resources/cr_elements/'
 PICKER = 'ui/webui/resources/cr_components/theme_color_picker/'
 CC = 'chrome/browser/resources/side_panel/customize_chrome/'
-SHIMMER = 'third_party/shimmer/assets/index-Df-yEg5a.css'
-
-OMBRE = ('box-shadow:0 1px 2px rgba(13,28,100,.12),'
-         '0 0 0 .5px rgba(13,28,100,.08)')
 
 EDITS = [
     # --- Survol 8 %, appui 14 % de la couleur du texte ------------------------
@@ -285,12 +280,4 @@ EDITS = [
      '  mixer[kColorToolbarSearchFieldBackground] = {kColorSysBaseContainerElevated};\n',
      '  // Bluelium : même fond que la barre d’adresse.\n'
      '  mixer[kColorToolbarSearchFieldBackground] = {kColorSysOmniboxContainer};\n'),
-    # --- Nouvel onglet --------------------------------------------------------
-    (SHIMMER,
-     'border-radius:calc(var(--size) * .28);flex-shrink:0;',
-     f'border-radius:calc(var(--size) / 3);{OMBRE};flex-shrink:0;'),
-    (SHIMMER,
-     '.search.svelte-1n46o8q .keyword .input-accessory{',
-     f'.search.svelte-1n46o8q .input-field{{{OMBRE}}}'
-     '.search.svelte-1n46o8q .keyword .input-accessory{'),
 ]

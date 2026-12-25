@@ -61,7 +61,7 @@ SHIM = r'''// Bluelium : API d'extension attendues par Shimmer, sur chrome.send.
         ? 'chrome://favicon2/' : new URL(path, location.href).href;
   }
   if (!chrome.runtime.getManifest) {
-    chrome.runtime.getManifest = () => ({name: 'Shimmer', version: '1.4.1'});
+    chrome.runtime.getManifest = () => ({name: 'Shimmer', version: '2.0.0'});
   }
 })();
 '''
@@ -231,8 +231,4 @@ EDITS = [
    '                   profile, chrome::FaviconUrlFormat::kFavicon2));\n'
    '  web_ui->AddMessageHandler(\n'
    '      std::make_unique<GlypheShimmerHandler>(profile));  // Bluelium\n'),
-  ('third_party/shimmer/index.html',
-   '      <script type="module" crossorigin src="./assets/index-DwBHeBUD.js"></script>\n',
-   '      <script src="./glyphe-shim.js"></script>\n'
-   '      <script type="module" crossorigin src="./assets/index-DwBHeBUD.js"></script>\n'),
 ]

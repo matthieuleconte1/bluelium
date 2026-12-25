@@ -8,14 +8,12 @@ natif construit l'adresse avec le moteur par défaut du profil
 (TemplateURLService), et la page y navigue. Sans moteur par défaut (politique),
 Shimmer garde son repli.
 
-Raccourcis : les profils neufs commencent avec Claude et ChatGPT, puis GitHub
-et YouTube. Les raccourcis déjà enregistrés ne changent pas.
+Les raccourcis des profils neufs sont dans la source de Shimmer (shimmer/).
 
 S'applique après shimmer-sessions et shimmer-appearance (même fichier).
 """
 
 UI = 'chrome/browser/ui/webui/new_tab_page/glyphe_shimmer_ui.cc'
-JS = 'third_party/shimmer/assets/index-DwBHeBUD.js'
 
 NEW_FILES = {}
 EDITS = [
@@ -66,7 +64,4 @@ EDITS = [
    '\n'
    '  raw_ptr<Profile> profile_;\n'
    '  base::CancelableTaskTracker favicon_tasks_;\n'),
-  (JS,
-   'links:[{title:`GitHub`,url:`https://github.com/`},{title:`YouTube`,url:`https://www.youtube.com/`},{title:`Helium`,url:`https://helium.computer/`}]',
-   'links:[{title:`Claude`,url:`https://claude.ai/`},{title:`ChatGPT`,url:`https://chatgpt.com/`},{title:`GitHub`,url:`https://github.com/`},{title:`YouTube`,url:`https://www.youtube.com/`}]'),
 ]

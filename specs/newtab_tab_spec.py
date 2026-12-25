@@ -4,7 +4,7 @@ Deux corrections pour l'onglet du nouvel onglet (Shimmer) :
 1. Titre : third_party/shimmer/index.html figeait <title>New Tab</title> en
    anglais, qui écrasait le titre initial de SearchTabHelper dès le chargement.
    GlypheShimmerUI expose désormais IDS_NEW_TAB_TITLE sous la clé « title » et
-   index.html utilise <title>$i18n{title}</title> : l'onglet affiche « Nouvel
+   index.html (source dans shimmer/) utilise <title>$i18n{title}</title> : l'onglet affiche « Nouvel
    onglet » en français et suit la langue de l'interface dans toutes les
    locales Chromium.
 2. Favicon : NewTabPageUI renvoyait IDR_NTP_FAVICON (l'astérisque Bluelium),
@@ -15,7 +15,6 @@ Deux corrections pour l'onglet du nouvel onglet (Shimmer) :
 """
 
 SHIMMER_UI = 'chrome/browser/ui/webui/new_tab_page/glyphe_shimmer_ui.cc'
-SHIMMER_HTML = 'third_party/shimmer/index.html'
 TAB_UI_HELPER = 'chrome/browser/ui/tab_ui_helper.cc'
 UI_BUILD = 'chrome/browser/ui/BUILD.gn'
 
@@ -32,10 +31,6 @@ EDITS = [
      '  // Bluelium : titre localisé du nouvel onglet ($i18n{title}).\n'
      '  source->AddLocalizedString("title", IDS_NEW_TAB_TITLE);\n'
      '  source->SetDefaultResource(IDR_SHIMMER_INDEX_HTML);\n'),
-    (SHIMMER_HTML,
-     '        <title>New Tab</title>\n',
-     '        <!-- Bluelium : titre localisé par WebUIDataSource -->\n'
-     '        <title>$i18n{title}</title>\n'),
 
     # 2. Icône vectorielle discrète (maison) pour le nouvel onglet.
     (UI_BUILD,

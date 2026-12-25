@@ -4,7 +4,7 @@
 +Name: Shimmer Tab
 +Short Name: shimmer
 +URL: https://github.com/dmitthedazed/shimmer-tab
-+Version: 1.4.1
++Version: 2.0.0-bluelium.1
 +License: GPL-3.0
 +License File: LICENSE
 +Shipped: yes
@@ -14,7 +14,7 @@
 +A new tab page for the Helium browser, built with Helium Prism.
 +
 +Local Modifications:
-+Patched in a public key into manifest so the component ID is stable.
++Built from source with Bluelium's changes: see shimmer/ in its repository.
 --- /dev/null
 +++ b/third_party/shimmer/BUILD.gn
 @@ -0,0 +1,43 @@
@@ -87,16 +87,6 @@
 +
 +with open(out_file, 'w') as f:
 +  json.dump({'base_dir': shimmer_src.as_posix(), 'files': sorted(files)}, f)
---- a/third_party/shimmer/manifest.json
-+++ b/third_party/shimmer/manifest.json
-@@ -30,5 +30,6 @@
-         "http://*/*",
-         "file:///etc/chromium/policies/*"
-     ],
--    "default_locale": "en"
-+    "default_locale": "en",
-+    "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuk778aS3t7xuDSlDHiZA908KmdJwmrZByfc1vg7Ic58vTge7eCPeWBINdyg8tiF/B8I8m5DtWRAgCDGqjLAR8FIXhayCIsPbsD41gIuQKJSn0Yf+tHpFmNcnvxn5KH+5400iQPrH1n+JXCHnUxbK0q5CrdvXuiLHmWSYfbY3kCp4wmfw2Xw55umOLRV6ATaOu6HD8lxJSX6mu2dq/j05/jdUeDqwz/1YjW+F5FaDwZ3bbgidrylQtmmaUXSAy8L5UWYbxXxaeMmA7qXxGA8V13A0/9Cv39B6slZaJSCF7R7OGWVgEy7Cbp6WFpFgQXHSSrv7i4kVkjyqVZDt4oXtfwIDAQAB"
- }
 --- a/tools/gritsettings/resource_ids.spec
 +++ b/tools/gritsettings/resource_ids.spec
 @@ -236,7 +236,7 @@

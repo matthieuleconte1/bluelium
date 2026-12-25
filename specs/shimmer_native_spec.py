@@ -151,19 +151,4 @@ EDITS = [
    '    AddUBlock();\n    AddShimmerTab();\n',
    '    AddUBlock();\n'
    '    // Helium Glyphe : Shimmer servi en page interne (glyphe_shimmer_ui).\n'),
-
-  # Pas de favicon propre à Shimmer : l'onglet garde l'icône du nouvel onglet.
-  ('third_party/shimmer/index.html',
-   '<link rel="icon" type="image/svg+xml" href="./favicon.svg" />',
-   '<!-- Helium Glyphe : pas de favicon Shimmer (icône du nouvel onglet) -->'),
-]
-
-# Shimmer suit le thème Glyphe : la « stratégie BrowserThemeColor » qu'il
-# cherchait dans /etc est remplacée par glyphe-theme.json (couleur du thème),
-# et l'option « Couleurs du navigateur » est activée par défaut.
-EDITS += [
-  ('third_party/shimmer/assets/index-DwBHeBUD.js',
-   'async function Uh(){for(let e of Dh){let t=await Hh(e);if(!t)continue;let n=[...t.matchAll(/addRow\\("([^"]+\\.json)"/g)].map(e=>e[1]);for(let t of n.sort())try{let n=JSON.parse(await Hh(e+t)??`{}`).BrowserThemeColor;if(typeof n==`string`&&/^#[0-9a-f]{6}$/i.test(n))return n}catch{}}return null}',
-   'async function Uh(){try{let e=await fetch(`glyphe-theme.json`,{cache:`no-store`});if(e.ok){let t=(await e.json()).seed;if(typeof t==`string`&&/^#[0-9a-f]{6}$/i.test(t))return t}}catch{}return null}/*Glyphe*/'),
-  ('third_party/shimmer/assets/index-DwBHeBUD.js', 'browserTheme:!1,themeColor:``', 'browserTheme:!0/*Glyphe*/,themeColor:``'),
 ]
