@@ -21,7 +21,8 @@ Usage (depuis n'importe où) :
       depuis, et met meta.env à la version demandée. Les éditions des
       fichiers de Chromium ne sont pas rejouées, sauf retouches REPRISE d'une
       spec (chemin, ancien texte, nouveau texte), et fichiers propres à Helium
-      cités dans FICHIERS_HELIUM, refaits depuis sa copie.
+      cités dans FICHIERS_HELIUM, refaits depuis sa copie. Shimmer Tab est
+      remplacé si downloads.ini en donne une autre version.
   build-windows.py package  <helium-windows> <dossier de sortie>
       Installateur non signé bluelium-<version>-windows-x64-installer.exe
       (+ .sha256), à partir du script NSIS de Helium renommé, et paquet de
@@ -207,6 +208,35 @@ def write_meta(build_dir, repo, version):
       f'NOM="{nom}"\nARCH=x64\n', encoding='utf-8', newline='\n')
 
 
+def refresh_shimmer(source_tree, repo):
+  """Remplace third_party/shimmer si sa version n'est plus celle du dépôt."""
+  import urllib.request
+  import zipfile
+  downloads = configparser.ConfigParser()
+  downloads.read(repo / 'downloads.ini', encoding='utf-8')
+  wanted = downloads['shimmer-tab']
+  folder = source_tree / 'third_party' / 'shimmer'
+  readme = (folder / 'README.chromium').read_text(encoding='utf-8')
+  if f'Version: {wanted["version"]}\n' in readme:
+    return 0
+  with urllib.request.urlopen(wanted['url'], timeout=120) as response:
+    data = response.read()
+  if hashlib.sha256(data).hexdigest() != wanted['sha256']:
+    sys.exit(f'ÉCHEC : somme de contrôle de {wanted["url"]}')
+  # Fichiers de compilation ajoutés par shimmer-tab-component.patch.
+  kept = {name: (folder / name).read_text(encoding='utf-8')
+          for name in ('BUILD.gn', 'generate_file_list.py')}
+  kept['README.chromium'] = re.sub(r'^Version: .*$', f'Version: {wanted["version"]}',
+                                   readme, flags=re.M)
+  shutil.rmtree(folder)
+  with zipfile.ZipFile(io.BytesIO(data)) as archive:
+    archive.extractall(folder)
+  for name, content in kept.items():
+    (folder / name).write_text(content, encoding='utf-8', newline='\n')
+  print(f'remplacé : third_party/shimmer ({wanted["version"]})')
+  return 1
+
+
 def refresh(root, repo, version):
   """Remet à jour, dans un arbre déjà préparé, les fichiers neufs de la série."""
   import runpy
@@ -239,7 +269,7 @@ def refresh(root, repo, version):
         sys.exit(f'ÉCHEC : motif introuvable dans {path} (fichier neuf de la série)')
       expected[path] = text.replace(old, new, 1)
     expected.update(s.get('NEW_FILES', {}))
-  changed = 0
+  changed = refresh_shimmer(SOURCE_TREE, repo)
   for path, content in expected.items():
     target = SOURCE_TREE / path
     if target.is_file() and target.read_text(encoding='utf-8') == content:
