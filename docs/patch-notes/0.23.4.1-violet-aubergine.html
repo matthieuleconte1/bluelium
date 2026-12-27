@@ -1,0 +1,456 @@
+<title>Nouveautés Bluelium</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Mise en page : notes de version sobres. Une colonne ; chaque nouveauté
+   majeure a sa démo interactive à côté du texte, le reste tient en une ligne. */
+:root {
+  --bg: #f6f7fa;
+  --surface: #ffffff;
+  --ink: #171b2e;
+  --muted: #5f6579;
+  --line: #e3e6ee;
+  --accent: #4c5fe8;
+  --accent-soft: #eceeff;
+  --stage: #eef0f6;
+  --mini-ink: #d3d8e5;
+  --page-a: #fbf1e6;
+  --page-b: #eef1fb;
+  --on-accent: #ffffff;
+  --font-body: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --spring: cubic-bezier(.2, .8, .2, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f111a; --surface: #171a26; --ink: #e8eaf3; --muted: #9a9fb5; --line: #262a3a;
+    --accent: #8f9cff; --accent-soft: #1f2447; --stage: #12141f; --mini-ink: #343a52;
+    --page-a: #2a2430; --page-b: #1f2436; --on-accent: #0f111a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f111a; --surface: #171a26; --ink: #e8eaf3; --muted: #9a9fb5; --line: #262a3a;
+  --accent: #8f9cff; --accent-soft: #1f2447; --stage: #12141f; --mini-ink: #343a52;
+  --page-a: #2a2430; --page-b: #1f2436; --on-accent: #0f111a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--font-body); -webkit-font-smoothing: antialiased; }
+p { margin: 0; }
+a { color: var(--accent); }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+.wrap {
+  max-width: 920px; margin: 0 auto; display: grid; gap: 64px;
+  padding-block: 64px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* En-tête */
+header { display: grid; gap: 14px; max-width: 640px; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 15px; }
+.brand svg { width: 20px; height: 20px; color: var(--accent); }
+h1 { margin: 0; font: 600 clamp(34px, 6vw, 48px)/1.08 var(--font-body); letter-spacing: -0.025em; text-wrap: balance; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; color: var(--muted); font-size: 14px; }
+.ver { font: 500 12.5px/1 var(--font-mono); padding: 6px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.lede { font-size: 18px; color: var(--muted); }
+
+/* Nouveautés */
+.feature {
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: center;
+}
+.feature.flip .demo { order: 2; }
+.feature-text { display: grid; gap: 12px; align-content: center; min-width: 0; }
+.label { font: 500 12px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+h2 { margin: 0; font: 600 26px/1.2 var(--font-body); letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 0; font: 600 18px/1.3 var(--font-body); }
+.feature-text p { color: var(--muted); }
+.hint { font-size: 13.5px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.kbd { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+
+.demo {
+  background: var(--stage); border: 1px solid var(--line); border-radius: 22px;
+  padding: 28px; display: grid; gap: 18px; justify-items: center; min-width: 0;
+}
+
+/* Démos */
+.demo { align-content: center; }
+.nt {
+  --a: #151932; --b: #2d3c7f; --i: #e3e6f2; --s: #8f9bcb; --c: #b3beec;
+  width: 100%; max-width: 470px; aspect-ratio: 16 / 10.4; border-radius: 14px; overflow: hidden; position: relative;
+  background: var(--a); color: var(--i); display: grid; align-content: center; justify-items: center; gap: 16px;
+  box-shadow: 0 30px 60px -34px rgba(20, 30, 80, .45), inset 0 0 0 1px rgba(128, 128, 150, .22); transition: color .4s;
+}
+.lames { position: absolute; inset: 0; display: flex; }
+.lames i { flex: 1; background: linear-gradient(to top, var(--b), var(--a) 85%); transform-origin: bottom; opacity: var(--o, 1); }
+.lames.monte i { animation: monte .8s var(--ease-out) backwards; animation-delay: calc(var(--d) * 55ms); }
+@keyframes monte { from { transform: translateY(100%); } }
+.nt > :not(.lames) { position: relative; }
+.salut { display: flex; align-items: center; gap: 9px; font: 600 20px/1.2 var(--font-body); letter-spacing: -.01em; }
+.salut svg { width: 21px; height: 21px; }
+.champ {
+  width: 62%; height: 30px; border-radius: 9px; padding: 0 11px; display: flex; align-items: center;
+  background: color-mix(in srgb, var(--c) 20%, transparent); color: var(--s); font-size: 12px; transition: background .4s, color .4s;
+}
+.tuiles { display: flex; gap: 14px; }
+.tuiles i { width: 28px; height: 28px; border-radius: 9px; background: color-mix(in srgb, var(--c) var(--p), var(--a)); transition: background .4s; }
+.themes { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; max-width: 400px; }
+.themes button {
+  width: 36px; height: 28px; border-radius: 9px; border: 0; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;
+  background: linear-gradient(var(--a), var(--b)); box-shadow: inset 0 0 0 1px rgba(128, 128, 150, .35); transition: transform 160ms var(--ease-out);
+}
+.themes button i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); } .themes button i + i { background: var(--i); }
+.themes button:active { transform: scale(.95); }
+.themes button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--stage), 0 0 0 4px var(--accent); }
+.nom { font: 500 13px/1 var(--font-body); color: var(--muted); }
+
+.hiver { cursor: crosshair; touch-action: pan-y; }
+.hiver canvas { position: absolute !important; inset: 0; width: 100%; height: 100%; }
+.hiver .champ { width: 74%; height: 38px; border-radius: 11px; font-size: 13px; }
+
+.cadre { background: #0b0d16; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.cadre.tenu { cursor: grabbing; }
+.cadre .flou, .cadre .photo { position: absolute !important; background-image: var(--photo); background-size: 100% 100%; }
+.cadre .flou { inset: -12%; filter: blur(22px) brightness(.55); }
+.cadre .photo { left: 0; top: 0; will-change: transform; }
+.cadre .salut, .cadre .champ { pointer-events: none; }
+.cadre .champ { background: rgba(10, 12, 24, .42); color: #e8eaf6; }
+.cadre .salut { color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, .5); }
+.reglage { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.reglage label { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+input[type="range"] { accent-color: var(--accent); width: 130px; }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; justify-self: center; background: var(--surface); }
+.seg button {
+  border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500;
+  padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 160ms var(--ease-out);
+}
+.seg button:active { transform: scale(0.97); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+
+/* Également */
+.also { display: grid; gap: 18px; }
+.also-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.also-list li { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 6px; align-content: start; }
+.also-list h3 { font-size: 16px; }
+.also-list p { color: var(--muted); font-size: 14.5px; }
+.plat { font: 500 11px/1 var(--font-mono); color: var(--muted); }
+
+/* Historique */
+.history { display: grid; gap: 14px; }
+details { border-top: 1px solid var(--line); }
+details:last-of-type { border-bottom: 1px solid var(--line); }
+summary { list-style: none; cursor: pointer; padding: 14px 2px; display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
+summary::-webkit-details-marker { display: none; }
+summary .v { font: 500 13px/1 var(--font-mono); }
+summary .d { color: var(--muted); font-size: 14px; }
+summary .w { flex: 1 1 200px; min-width: 0; }
+summary::after { content: "+"; color: var(--muted); margin-left: auto; font-size: 20px; line-height: 1; transition: transform .25s var(--spring); }
+details[open] summary::after { transform: rotate(45deg); }
+details ul { margin: 0 0 16px; padding-left: 20px; color: var(--muted); display: grid; gap: 4px; font-size: 15px; }
+@supports (interpolate-size: allow-keywords) {
+  details {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    transition:
+      block-size 220ms var(--ease-out),
+      opacity 180ms ease,
+      content-visibility 220ms allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
+
+footer { display: flex; flex-wrap: wrap; gap: 12px 20px; justify-content: space-between; align-items: center; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 22px; }
+.btn { font-weight: 600; font-size: 14.5px; color: var(--on-accent); background: var(--accent); border-radius: 999px; padding: 11px 18px; text-decoration: none; }
+
+@media (max-width: 760px) {
+  .feature { grid-template-columns: 1fr; gap: 22px; }
+  .feature.flip .demo { order: 0; }
+  .demo { padding: 18px; }
+  .wrap { gap: 52px; padding-block: 40px 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .seg button { transition: background-color 160ms ease, color 160ms ease !important; }
+  .seg button:active { transform: none !important; }
+  details::details-content { transition: opacity 160ms ease, content-visibility 160ms allow-discrete !important; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M152.62 237.85L128 256L103.38 237.85L114.568 151.248L45.05 204.22L17 192L20.425 161.635L101.128 128L20.425 94.365L17 64L45.05 51.78L114.568 104.752L103.38 18.15L128 0L152.62 18.15L141.432 104.752L210.95 51.78L239 64L235.575 94.365L154.872 128L235.575 161.635L239 192L210.95 204.22L141.432 151.248L152.62 237.85Z"/></svg>
+      Bluelium
+    </div>
+    <h1>Votre nouvel onglet, à votre goût</h1>
+    <div class="meta">
+      <span class="ver">0.23.4.1-violet-aubergine</span>
+      <span>28 décembre 2026</span>
+      <span>Basé sur Helium 0.23.4.1 · Chromium 159</span>
+    </div>
+    <p class="lede">Shimmer Tab passe en version 2.0 : des thèmes, vos photos et vos vidéos en fond, et un peu de neige pour les fêtes.</p>
+  </header>
+
+  <section class="feature" aria-labelledby="f1">
+    <div class="demo">
+      <div class="nt" id="nt"><div class="lames" id="lames"></div><div class="salut"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M152.62 237.85L128 256L103.38 237.85L114.568 151.248L45.05 204.22L17 192L20.425 161.635L101.128 128L20.425 94.365L17 64L45.05 51.78L114.568 104.752L103.38 18.15L128 0L152.62 18.15L141.432 104.752L210.95 51.78L239 64L235.575 94.365L154.872 128L235.575 161.635L239 192L210.95 204.22L141.432 151.248L152.62 237.85Z"/></svg><span>Bonsoir.</span></div><div class="champ">Rechercher ou saisir une adresse</div><div class="tuiles"><i style="--p:78%"></i><i style="--p:58%"></i><i style="--p:40%"></i><i style="--p:26%"></i></div></div>
+      <div class="themes" id="themes" role="group" aria-label="Thème"></div>
+      <span class="nom" id="nom" aria-live="polite"></span>
+    </div>
+    <div class="feature-text">
+      <span class="label">macOS · Windows · Linux</span>
+      <h2 id="f1">Quatorze thèmes pour le nouvel onglet</h2>
+      <p>Nord, Dracula, Catppuccin, un vrai noir pour les écrans OLED : le fond, les textes et les icônes changent ensemble. Sans thème choisi, le nouvel onglet garde les couleurs du navigateur.</p>
+      <p class="hint">Essayez : choisissez un thème.</p>
+    </div>
+  </section>
+
+  <section class="feature flip" aria-labelledby="f2">
+    <div class="demo">
+      <div class="nt hiver" id="hiver"><div class="salut"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M152.62 237.85L128 256L103.38 237.85L114.568 151.248L45.05 204.22L17 192L20.425 161.635L101.128 128L20.425 94.365L17 64L45.05 51.78L114.568 104.752L103.38 18.15L128 0L152.62 18.15L141.432 104.752L210.95 51.78L239 64L235.575 94.365L154.872 128L235.575 161.635L239 192L210.95 204.22L141.432 151.248L152.62 237.85Z"/></svg><span>Joyeuses fêtes.</span></div><div class="champ" id="barre">Rechercher ou saisir une adresse</div><canvas id="neige" aria-hidden="true"></canvas></div>
+    </div>
+    <div class="feature-text">
+      <span class="label">macOS · Windows · Linux</span>
+      <h2 id="f2">La neige se pose sur la recherche</h2>
+      <p>Du 20 décembre au 8 janvier, il neige sur le nouvel onglet. Les flocons s’accumulent sur le champ de recherche et le curseur les balaie. Un interrupteur la coupe dans les réglages de la page.</p>
+      <p class="hint">Essayez : passez le curseur sur la neige.</p>
+    </div>
+  </section>
+
+  <section class="feature" aria-labelledby="f3">
+    <div class="demo">
+      <div class="nt cadre" id="cadre" tabindex="0" role="application" aria-label="Démo du cadrage : faites glisser la photo, ou utilisez les flèches"><div class="flou"></div><div class="photo" id="photo"></div><div class="salut"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M152.62 237.85L128 256L103.38 237.85L114.568 151.248L45.05 204.22L17 192L20.425 161.635L101.128 128L20.425 94.365L17 64L45.05 51.78L114.568 104.752L103.38 18.15L128 0L152.62 18.15L141.432 104.752L210.95 51.78L239 64L235.575 94.365L154.872 128L235.575 161.635L239 192L210.95 204.22L141.432 151.248L152.62 237.85Z"/></svg><span>Bon dimanche.</span></div><div class="champ">Rechercher ou saisir une adresse</div></div>
+      <div class="reglage"><label>Taille <input type="range" id="taille" min="0" max="200" value="100"></label>
+        <div class="seg" role="group" aria-label="Cadrage"><button type="button" id="entiere" aria-pressed="false">Image entière</button><button type="button" id="remplir" aria-pressed="true">Remplir</button></div></div>
+    </div>
+    <div class="feature-text">
+      <span class="label">macOS · Windows · Linux</span>
+      <h2 id="f3">Votre fond, bien cadré</h2>
+      <p>Une photo prise au téléphone ne remplit pas un écran large. Déplacez-la et changez sa taille directement sur la page ; une copie floutée comble les bords. Les vidéos marchent aussi, jusqu’à 100 Mo.</p>
+      <p class="hint">Essayez : faites glisser la photo, ou réglez sa taille.</p>
+    </div>
+  </section>
+
+  <section class="also" aria-labelledby="also">
+    <h2 id="also">Également</h2>
+    <ul class="also-list">
+      <li><span class="plat">macOS · Windows · Linux</span><h3>Des réglages repensés</h3><p>L’apparence et le contenu de la page viennent d’abord, les détails sont à un clic. Tout est en français.</p></li>
+      <li><span class="plat">macOS · Windows · Linux</span><h3>Une icône à votre goût</h3><p>Choisissez votre propre image pour n’importe quel raccourci.</p></li>
+      <li><span class="plat">macOS · Windows · Linux</span><h3>Dossiers en onglets</h3><p>Vos dossiers de raccourcis peuvent s’afficher en onglets, au-dessus des icônes.</p></li>
+      <li><span class="plat">macOS · Windows · Linux</span><h3>Placez la page</h3><p>Contenu en haut, au centre ou en bas, à gauche ou à droite.</p></li>
+      <li><span class="plat">macOS · Windows · Linux</span><h3>Météo détaillée</h3><p>Un clic sur la température montre les prochaines heures et les prochains jours.</p></li>
+      <li><span class="plat">macOS · Windows · Linux</span><h3>Rien à refaire</h3><p>Vos raccourcis, vos réglages et votre image de fond sont conservés.</p></li>
+    </ul>
+    <p class="hint">Shimmer Tab est un projet libre de Dmytrii Savin, <a href="https://github.com/dmitthedazed/shimmer-tab" target="_blank" rel="noopener">sur GitHub</a>.</p>
+  </section>
+
+  <section class="history" aria-labelledby="hist">
+    <h2 id="hist">Versions précédentes</h2>
+    <div>
+      <details>
+        <summary><span class="v">0.23.4.1-marron-chocolat</span><span class="d">24 déc.</span><span class="w">Bluelium se redessine</span></summary>
+        <ul><li>Animation d’ouverture, états d’onglet et vue d’ensemble.</li><li>Bouton IA à glisser, palette de commandes ⌘K ou Ctrl K.</li><li>Vibrations du trackpad sur Mac.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.23.4.1-bleu-roi</span><span class="d">22 déc.</span><span class="w">Pages traduites sur l’ordinateur</span></summary>
+        <ul><li>Traduction sur votre machine, sans envoyer le texte des pages.</li><li>Le texte devient net dans votre langue au fil du défilement.</li><li>Helium 0.23.4.1 et Chromium 159.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.23.1.1-marron-cafe</span><span class="d">15 déc.</span><span class="w">Menu d’IA au survol, barre d’adresse qui suit le clic</span></summary>
+        <ul><li>Claude, ChatGPT, Gemini ou Le Chat depuis un menu au survol du bouton IA.</li><li>Lueur sous le curseur et logo du moteur dans la barre d’adresse.</li><li>Couleur de la page sur l’onglet actif seulement, au choix.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.7.1-vert-pistache</span><span class="d">7 déc.</span><span class="w">Cadre en verre sur Mac et KDE, Windows, icône par système</span></summary>
+        <ul><li>Cadre en verre à votre teinte sur macOS 26 (Liquid Glass) et KDE Plasma Wayland.</li><li>Arrivée de Bluelium sur Windows x64 avec mises à jour automatiques signées.</li><li>Icône adaptée au style de chaque système et Shimmer Tab 1.4.1.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.5.1-marron-acajou</span><span class="d">30 nov.</span><span class="w">Pré-version Windows</span></summary>
+        <ul><li>Première pré-version pour Windows x64, à tester.</li><li>Mise à jour automatique depuis GitHub.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.5.1-vert-avocat</span><span class="d">29 nov.</span><span class="w">Icône bleue, extension de l’assistant, bulle ⌘Q en verre</span></summary>
+        <ul><li>L’extension Claude ou ChatGPT depuis l’onglet IA.</li><li>Icône bleue « Électrique », bulle ⌘Q en verre sur Mac.</li><li>HDR de retour sous Wayland.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.5.1-vert-celadon</span><span class="d">26 nov.</span><span class="w">Vue divisée au glisser, barre épurée (Linux)</span></summary>
+        <ul><li>Diviser en superposant deux onglets.</li><li>Noirs fidèles sous Wayland, barre d’outils épurée.</li><li>Versions nommées d’après une couleur.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.1.1-g40cee60</span><span class="d">20 nov.</span><span class="w">Helium 22, Shimmer en français (Linux)</span></summary>
+        <ul><li>Nouvel onglet en français, jeu Paquet perdu, pages internes à vos couleurs.</li><li>Mise à jour annoncée dans le navigateur, identité propre à côté de Helium.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.22.1.1-gd0116bd</span><span class="d">20 nov.</span><span class="w">Helium 22, Shimmer en français (macOS)</span></summary>
+        <ul><li>Nouvel onglet en français, jeu Paquet perdu, pages internes à vos couleurs.</li><li>Barre d’adresse lisible, police Instrument Sans.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.2.1-gc03092a</span><span class="d">16 nov.</span><span class="w">Lecteur PDF, couleurs en dégradé</span></summary>
+        <ul><li>Nouveau lecteur PDF aux couleurs de Bluelium.</li><li>Changements de couleur de l’interface en dégradé fluide.</li><li>Mises à jour automatiques sur Mac.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.2.1-g655a096</span><span class="d">15 nov.</span><span class="w">Geste retour plus calme, nom Bluelium</span></summary>
+        <ul><li>Geste retour « pastille et fondu » sur Mac.</li><li>Icônes de la barre d’adresse lisibles sur toutes les couleurs.</li><li>Le nom Bluelium dans toute l’interface, nouveau .dmg.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.3.1-gc9c926d</span><span class="d">14 nov.</span><span class="w">Mise à jour automatique sous Linux</span></summary>
+        <ul><li>L’AppImage se met à jour d’elle-même depuis GitHub.</li></ul>
+      </details>
+      <details>
+        <summary><span class="v">0.21.2.1-g6fc51da</span><span class="d">13 nov.</span><span class="w">Première version macOS, mode Nuit rouge</span></summary>
+        <ul><li>Version macOS pour Apple Silicon.</li><li>Mode Nuit rouge et filtre chaud.</li></ul>
+      </details>
+    </div>
+  </section>
+
+  <footer>
+    <span>Bluelium est un projet personnel basé sur Helium.</span>
+    <a class="btn" href="https://github.com/matthieuleconte1/bluelium/releases" target="_blank" rel="noopener">Toutes les versions</a>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- Démo 1 : thèmes ---------- */
+  var THEMES = [{"n":"Bluelium","a":"#151932","b":"#2d3c7f","i":"#e3e6f2","s":"#8f9bcb","c":"#b3beec"},{"n":"Black","a":"#000000","b":"#333333","i":"#ffffff","s":"#b4b4b4","c":"#e6e6e6"},{"n":"White","a":"#ffffff","b":"#c8c8c8","i":"#000000","s":"#4a4a4a","c":"#1f1f1f"},{"n":"Brave Night","a":"#0f0f13","b":"#2b1917","i":"#f4f4f5","s":"#a1a1aa","c":"#fb542b"},{"n":"Catppuccin Latte","a":"#eff1f5","b":"#ccd0da","i":"#4c4f69","s":"#5c5f77","c":"#8839ef"},{"n":"Catppuccin Mocha","a":"#11111b","b":"#313244","i":"#cdd6f4","s":"#bac2de","c":"#cba6f7"},{"n":"Dracula","a":"#21222c","b":"#44475a","i":"#f8f8f2","s":"#d6d8e5","c":"#bd93f9"},{"n":"Everforest Dark","a":"#232a2e","b":"#3d484d","i":"#d3c6aa","s":"#c5b99e","c":"#a7c080"},{"n":"Gruvbox Dark","a":"#1d2021","b":"#3c3836","i":"#ebdbb2","s":"#d5c4a1","c":"#d79921"},{"n":"Kanagawa Wave","a":"#16161d","b":"#2d4f67","i":"#dcd7ba","s":"#c8c093","c":"#7e9cd8"},{"n":"Nord","a":"#242933","b":"#3b4252","i":"#eceff4","s":"#d8dee9","c":"#88c0d0"},{"n":"One Dark","a":"#21252b","b":"#353b45","i":"#abb2bf","s":"#9da5b4","c":"#61afef"},{"n":"Rosé Pine","a":"#13111c","b":"#26233a","i":"#e0def4","s":"#c5c0df","c":"#c4a7e7"},{"n":"Solarized Dark","a":"#00212b","b":"#073642","i":"#eee8d5","s":"#93a1a1","c":"#2aa198"},{"n":"Tokyo Night Storm","a":"#1f2335","b":"#2e3c64","i":"#c0caf5","s":"#a9b1d6","c":"#7aa2f7"}];
+  var nt = $('nt'), lames = $('lames'), themes = $('themes'), nom = $('nom'), N = 9;
+  for (var i = 0; i < N; i++) {
+    var l = document.createElement('i');
+    l.style.setProperty('--d', Math.abs(i - (N - 1) / 2));
+    l.style.setProperty('--o', [.55, .9, .4, .75, 1, .6, .85, .45, .7][i]);
+    lames.appendChild(l);
+  }
+  function choisir(t) {
+    ['a', 'b', 'i', 's', 'c'].forEach(function (k) { nt.style.setProperty('--' + k, t[k]); });
+    nom.textContent = t.n;
+    THEMES.forEach(function (x, j) { themes.children[j].setAttribute('aria-pressed', String(x === t)); });
+    lames.classList.remove('monte'); void lames.offsetWidth; lames.classList.add('monte');
+  }
+  THEMES.forEach(function (t) {
+    var b = document.createElement('button'); b.type = 'button'; b.title = t.n; b.setAttribute('aria-label', t.n);
+    ['a', 'b', 'i', 'c'].forEach(function (k) { b.style.setProperty('--' + k, t[k]); });
+    b.innerHTML = '<i></i><i></i>'; b.addEventListener('click', function () { choisir(t); });
+    themes.appendChild(b);
+  });
+  choisir(THEMES[0]);
+
+  /* ---------- Démo 2 : neige ---------- */
+  var zone = $('hiver'), toile = $('neige'), barre = $('barre'), ctx = toile.getContext('2d');
+  var W = 0, H = 0, bx = 0, by = 0, bw = 0, tas = [], flocons = [], envol = [], PAS = 3, vu = false, tour = 0, avant = 0;
+  function limite(k) {
+    var x = k * PAS, bord = Math.min(1, Math.max(0, (Math.min(x, bw - x) - 3) / 40));
+    return bord * (8 + 2.4 * Math.sin(x * .03 + 1) + 1.6 * Math.sin(x * .08 + 4));
+  }
+  function mesurer() {
+    var z = zone.getBoundingClientRect(), b = barre.getBoundingClientRect(), r = Math.min(2, devicePixelRatio || 1);
+    W = z.width; H = z.height; bx = b.left - z.left; by = b.top - z.top; bw = b.width;
+    toile.width = W * r; toile.height = H * r; ctx.setTransform(r, 0, 0, r, 0, 0);
+    var n = Math.floor(bw / PAS) + 1;
+    if (tas.length !== n) { tas = []; for (var k = 0; k < n; k++) tas.push(limite(k) * .8); }
+    if (!flocons.length) for (var j = 0; j < 46; j++) flocons.push({ x: Math.random() * W, y: Math.random() * H, r: .8 + Math.random() * 1.7, v: 14 + Math.random() * 22, p: Math.random() * 6 });
+    peindre();
+  }
+  function peindre() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#eef2fa';
+    flocons.concat(envol).forEach(function (f) { ctx.globalAlpha = f.a === undefined ? .7 : f.a; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill(); });
+    ctx.globalAlpha = 1; ctx.beginPath(); ctx.moveTo(bx, by + 5);
+    tas.forEach(function (h, k) { ctx.lineTo(bx + k * PAS, by + (h > .4 ? 1.5 : 5) - h); });
+    ctx.lineTo(bx + bw, by + 5);
+    for (var k = tas.length - 1; k >= 0; k--) ctx.lineTo(bx + k * PAS, by + (tas[k] > .4 ? 1.5 : 5));
+    ctx.fill();
+  }
+  function pas(t) {
+    tour = 0;
+    var dt = Math.min(.05, (t - avant) / 1000 || .016); avant = t;
+    flocons.forEach(function (f) {
+      f.y += f.v * dt; f.x += Math.sin(t / 1100 + f.p) * 7 * dt;
+      var k = Math.round((f.x - bx) / PAS);
+      if (k >= 0 && k < tas.length && f.y > by - tas[k] && f.y < by + 6) {
+        for (var d = -3; d <= 3; d++) if (tas[k + d] !== undefined) tas[k + d] = Math.min(limite(k + d), tas[k + d] + 1.1 - Math.abs(d) * .25);
+        f.y = -4; f.x = Math.random() * W;
+      }
+      if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
+    });
+    envol = envol.filter(function (f) { f.vy += 260 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a -= dt * 1.3; return f.a > 0; });
+    peindre();
+    if (vu) tour = requestAnimationFrame(pas);
+  }
+  var px = null;
+  function balayer(e) {
+    var z = zone.getBoundingClientRect(), x = e.clientX - z.left, y = e.clientY - z.top, dx = px === null ? 0 : x - px;
+    if (y > by - 22 && y < by + 16) {
+      var de = Math.min(x, x - dx) - 12, a = Math.max(x, x - dx) + 12;
+      for (var k = Math.max(0, Math.floor((de - bx) / PAS)); k < tas.length && bx + k * PAS < a; k++) {
+        if (tas[k] > 1 && envol.length < 160 && !reduce) envol.push({ x: bx + k * PAS, y: by - tas[k] * Math.random(), r: 1 + Math.random() * 1.6, vx: dx * 7 + (Math.random() - .5) * 60, vy: -40 - Math.random() * 70, a: 1 });
+        tas[k] = 0;
+      }
+      if (reduce) peindre();
+    }
+    px = x;
+  }
+  zone.addEventListener('pointermove', balayer);
+  zone.addEventListener('pointerleave', function () { px = null; });
+  addEventListener('resize', mesurer); mesurer();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(mesurer);
+  if (!reduce) new IntersectionObserver(function (e) {
+    vu = e[0].isIntersecting; if (vu && !tour) { avant = performance.now(); tour = requestAnimationFrame(pas); }
+  }).observe(zone);
+
+  /* ---------- Démo 3 : cadrage ---------- */
+  // Une photo de montagne en hauteur, dessinée ici : rien à télécharger.
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900" preserveAspectRatio="none"><defs><linearGradient id="c" x2="0" y2="1"><stop stop-color="#233a78"/><stop offset=".45" stop-color="#d9849a"/><stop offset=".62" stop-color="#ffc58f"/></linearGradient></defs><path fill="url(#c)" d="M0 0h600v900H0z"/><circle cx="410" cy="330" r="46" fill="#fff1d6"/><path fill="#8d6a9c" d="M0 520l120-130 90 90 130-180 120 170 140-90v520H0z"/><path fill="#564a80" d="M0 620l150-110 130 120 120-90 200 130v230H0z"/><path fill="#2b2b57" d="M0 740l180-90 170 90 250-110v270H0z"/><path fill="#161a3a" d="M0 830l220-60 380 50v80H0z"/></svg>';
+  var cadre = $('cadre'), photo = $('photo'), taille = $('taille'), entiere = $('entiere'), remplir = $('remplir'), RATIO = 600 / 900;
+  cadre.style.setProperty('--photo', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+  var fx = .5, fy = .62, prise = null;
+  function dims() {
+    var w = cadre.clientWidth, h = cadre.clientHeight, petit = Math.min(w, h * RATIO), grand = Math.max(w, h * RATIO), v = +taille.value;
+    var pw = v <= 100 ? petit + (grand - petit) * v / 100 : grand * (1 + (v - 100) / 100);
+    return { w: w, h: h, pw: pw, ph: pw / RATIO };
+  }
+  function poser() {
+    var d = dims();
+    photo.style.width = d.pw + 'px'; photo.style.height = d.ph + 'px';
+    photo.style.transform = 'translate(' + (d.w - d.pw) * fx + 'px,' + (d.h - d.ph) * fy + 'px)';
+    entiere.setAttribute('aria-pressed', String(+taille.value === 0)); remplir.setAttribute('aria-pressed', String(+taille.value === 100));
+  }
+  var borne = function (v) { return Math.max(0, Math.min(1, v)); };
+  function bouger(dx, dy) {
+    var d = dims();
+    if (Math.abs(d.w - d.pw) > 1) fx = borne(fx + dx / (d.w - d.pw));
+    if (Math.abs(d.h - d.ph) > 1) fy = borne(fy + dy / (d.h - d.ph));
+    poser();
+  }
+  cadre.addEventListener('pointerdown', function (e) { prise = [e.clientX, e.clientY]; cadre.setPointerCapture(e.pointerId); cadre.classList.add('tenu'); });
+  cadre.addEventListener('pointermove', function (e) { if (prise) { bouger(e.clientX - prise[0], e.clientY - prise[1]); prise = [e.clientX, e.clientY]; } });
+  ['pointerup', 'pointercancel'].forEach(function (n) { cadre.addEventListener(n, function () { prise = null; cadre.classList.remove('tenu'); }); });
+  cadre.addEventListener('keydown', function (e) {
+    var v = { ArrowLeft: [-14, 0], ArrowRight: [14, 0], ArrowUp: [0, -14], ArrowDown: [0, 14] }[e.key];
+    if (v) { e.preventDefault(); bouger(v[0], v[1]); }
+  });
+  taille.addEventListener('input', poser);
+  entiere.addEventListener('click', function () { taille.value = 0; fx = .5; poser(); });
+  remplir.addEventListener('click', function () { taille.value = 100; poser(); });
+  addEventListener('resize', poser); poser();
+})();
+</script>
